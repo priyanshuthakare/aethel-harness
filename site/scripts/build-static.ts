@@ -9,7 +9,7 @@
  *   4. Pre-generates the search index (search.json)
  *   5. Copies docs CSS and client JS
  *
- * Run with: bun ./site/scripts/build-static.ts
+ * Run from the site directory with: bun run build
  */
 
 import { rmSync, mkdirSync, cpSync, writeFileSync } from "node:fs";
@@ -18,8 +18,7 @@ import { renderIndex, renderPage, renderNotFound } from "../src/docs/render";
 import { allSlugs } from "../src/docs/pages";
 import { buildIndex } from "../src/docs/search";
 
-const ROOT = resolve(import.meta.dir, "../..");
-const SITE = resolve(ROOT, "site");
+const SITE = resolve(import.meta.dir, "..");
 const DIST = resolve(SITE, process.env.AETHEL_SITE_DIST ?? "dist");
 const PUBLIC = resolve(SITE, "public");
 const DOCS_SRC = resolve(SITE, "src/docs");
