@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "bun --hot server.ts",
+    "dev": "bun --hot dev-server.ts",
     "build": "bun scripts/build-static.ts"
   },
   "dependencies": {

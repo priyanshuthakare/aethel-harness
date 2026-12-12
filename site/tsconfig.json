@@ -1,10 +1,14 @@
 {
-  "extends": "../tsconfig.json",
   "compilerOptions": {
-    // The CLI targets Bun only; the landing page is the one part that needs DOM.
+    "target": "ESNext",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "jsx": "react-jsx",
     "lib": ["ESNext", "DOM", "DOM.Iterable"],
-    "types": ["bun", "react", "react-dom"]
+    "types": ["bun", "react", "react-dom"],
+    "noEmit": true,
+    "skipLibCheck": true
   },
   "include": ["./**/*.ts", "./**/*.tsx"],
-  "exclude": ["dist", "../node_modules"]
+  "exclude": ["dist", "node_modules", ".tmp"]
 }
