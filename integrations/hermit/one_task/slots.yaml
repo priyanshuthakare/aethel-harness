@@ -1,0 +1,14 @@
+work: >-
+  Reconcile invoice records after an interrupted export and return the requested JSON object.
+domain_word: record category
+deliverable_word: JSON object
+inv_levers: >-
+  Preserve the required answer format. A short arithmetic check can catch a
+  mistake with signed amounts or status filtering.
+dom_levers: >-
+  Posted negative adjustments reduce the total and still count as one entry.
+  Pending or void entries are excluded.
+yardstick: >-
+  Check the complete task contract, including the reconciliation and recovery fields.
+domain_guidance: Work in cents and preserve the sign of each posted entry.
+selection_checks: Check field names, integer types, status and signed arithmetic.

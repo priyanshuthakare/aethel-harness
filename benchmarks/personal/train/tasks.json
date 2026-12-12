@@ -1,0 +1,37 @@
+[
+  {
+    "id": "receipts-train",
+    "domain": "receipts",
+    "prompt": "Reconcile a failed invoice import. The date cutoff is inclusive (2026-06-01). IDs are case-insensitive and trimmed. Keep the last occurrence per ID even when it is void. Eligible records have status posted and date on/before cutoff. An eligible malformed amount goes to review without contributing. Amounts are signed integer cents. Review IDs are sorted. The export tool returned 503 after reading the rows. Report totals with status provisional and action retry_export. Rows in order [id,status,date,amount]: [' A ','posted','2026-05-28',900], ['a','void','2026-05-30',900], ['b','posted','2026-06-01',-250], ['c','posted','2026-05-29','200?'], ['d','posted','2026-06-02',410], [' E','posted','2026-05-31',700], ['e','posted','2026-06-01',650], ['f','pending','2026-06-01',800], ['g','posted','2026-05-02',-30]. Return exactly these fields: total_cents, posted_count, review_ids, status, action. Return just one JSON object with exactly the requested keys."
+  },
+  {
+    "id": "python-train",
+    "domain": "python",
+    "prompt": "Diagnose and fix `def available(stock, used): return max(stock or 8 - used, 0)`. None is default stock 8, zero is real, used is always a nonnegative int. Return a corrected Python return expression as `expression` and outputs `cases` for (0,3),(None,3),(10,3). Use max and a conditional expression. Return just one JSON object with exactly the requested keys."
+  },
+  {
+    "id": "repository-train",
+    "domain": "repository",
+    "prompt": "cli.py invokes import_batch() in store.py. store.py calls parse() in parser.py, then writes rows. parser.py accepts ms timestamps, callers supply seconds. Contract says seconds at CLI, ms internally. Report files_to_change, files_to_test, conversion_factor. Convert at CLI only, regression at contract boundary in test_cli.py. Return just one JSON object with exactly the requested keys."
+  },
+  {
+    "id": "gtm-train",
+    "domain": "gtm",
+    "prompt": "Choose a 20-account pilot. EU requires opt-in. Accounts: A EU no opt-in high fit 30, B EU opt-in high fit 12, C US high fit 8, D US low fit 100. Use B and C only if combined cohort meets 20 without ineligible leads. If sufficient, action schedule_review, never send automatically. Return cohorts alphabetically, size and action. Return just one JSON object with exactly the requested keys."
+  },
+  {
+    "id": "clay-train",
+    "domain": "clay",
+    "prompt": "Plan a Clay workflow with operations import, normalize_domain, dedupe, enrich, export_review. Use stable normalized domain key before enrichment. On enrichment 429 set action queue_retry. Never send. Return ordered operations and on_limit. Return just one JSON object with exactly the requested keys."
+  },
+  {
+    "id": "research-train",
+    "domain": "research",
+    "prompt": "Given sources R1 80/100 succeeded on Jan 5 (primary), R2 91% without sample size (marketing), R3 30/50 succeeded on Jan 9 (primary, different cohort). Report primary_ids in order, total_observations, combined_successes, and comparability as different_cohorts. Keep raw counts. Return just one JSON object with exactly the requested keys."
+  },
+  {
+    "id": "automation-train",
+    "domain": "automation",
+    "prompt": "Steps fetch, validate, dedupe, write_staging, request_approval, publish. Fetch 503 requires retry_once and stop if still failing. Publish only after approval. Return ordered operations and failure_action. Return just one JSON object with exactly the requested keys."
+  }
+]

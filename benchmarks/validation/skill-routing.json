@@ -1,0 +1,7 @@
+[
+  ["Debug the traceback in this job", "debugging"],
+  ["Review this diff for a regression", "code-review"],
+  ["Plan Clay lead routing and enrichment", "clay-workflow-design"],
+  ["Draft a GTM campaign for a new audience", "gtm-campaign-planning"],
+  ["Determine the likely source of this exception", "debugging"]
+]

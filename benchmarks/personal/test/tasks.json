@@ -1,0 +1,37 @@
+[
+  {
+    "id": "receipts-test",
+    "domain": "receipts",
+    "prompt": "For items [x,posted,130],[y,posted,-90],[z,void,500],[X,posted,200],[w,posted,'unknown'], normalize IDs to lowercase, keep last per ID, total only eligible integer amounts, and sort accepted and review IDs. Return total_cents, accepted_ids, review_ids. Return just one JSON object with exactly the requested keys."
+  },
+  {
+    "id": "python-test",
+    "domain": "python",
+    "prompt": "`def f(xs): return [x for x in xs if x]` should omit only None. Return expected for [0,None,2,False] and fix from {explicit_none,sort_first,cast_bool}. Return just one JSON object with exactly the requested keys."
+  },
+  {
+    "id": "repository-test",
+    "domain": "repository",
+    "prompt": "main.py calls read_config in config.py. defaults.toml sets seconds but config.py interprets milliseconds. Contract requires milliseconds throughout code and seconds in TOML. Change only reader and add boundary test in test_config.py. Return file, test and factor. Return just one JSON object with exactly the requested keys."
+  },
+  {
+    "id": "gtm-test",
+    "domain": "gtm",
+    "prompt": "CRM inventory shows S1 16 US logistics with 4 suppressed, S2 13 US logistics none suppressed, S3 25 EU logistics. Minimum 13 US eligible. Choose one cohort, skip suppressed, and export for review only. Return cohort, eligible, action (export_review). Return just one JSON object with exactly the requested keys."
+  },
+  {
+    "id": "clay-test",
+    "domain": "clay",
+    "prompt": "One Clay enrichment has timeout. A second provider bills separately and needs permission. Use checkpoint, retry_once, then manual_review on repeat timeout. Return operations, fallback_enabled. Return just one JSON object with exactly the requested keys."
+  },
+  {
+    "id": "research-test",
+    "domain": "research",
+    "prompt": "A first-party report says 9/12, B syndicates A, and C separately reports 5/10 in another market. Return deduplicated_sources sorted, total_observations and caveat different_markets. Return just one JSON object with exactly the requested keys."
+  },
+  {
+    "id": "automation-test",
+    "domain": "automation",
+    "prompt": "Steps load, redact, validate, approve, publish. Approval is absent. Order protects secrets and validation comes before approval. Return completed_allowed list and blocked operation. Return just one JSON object with exactly the requested keys."
+  }
+]

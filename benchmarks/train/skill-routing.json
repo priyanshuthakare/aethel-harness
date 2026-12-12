@@ -1,0 +1,6 @@
+[
+  ["Draft a Clay waterfall enrichment plan", "clay-workflow-design"],
+  ["Extract contact fields into a schema", "structured-extraction"],
+  ["Write a runbook for the application", "documentation-generation"],
+  ["Find which code handles an exception traceback", "debugging"]
+]

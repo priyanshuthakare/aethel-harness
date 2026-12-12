@@ -1,0 +1,37 @@
+[
+  {
+    "id": "receipts-validation",
+    "domain": "receipts",
+    "prompt": "Normalize rows [id,cents,status]: [a,100,posted],[b,-20,posted],[a,100,void],[c,null,posted]. Last row per id wins; omit void; review null rather than treat it as zero. Return total_cents, review_ids and excluded_ids sorted. Return just one JSON object with exactly the requested keys."
+  },
+  {
+    "id": "python-validation",
+    "domain": "python",
+    "prompt": "`def f(n): return n if n else 7` must preserve zero and default only on None. Return cases for None,0,2 and bug from {truthiness, overflow}. Return just one JSON object with exactly the requested keys."
+  },
+  {
+    "id": "repository-validation",
+    "domain": "repository",
+    "prompt": "ui.py calls service.fetch() in service.py; service.py calls api.py. Translate HTTP 404 once at the service boundary using code not message. Return file, exception from {NotFound,Timeout} and status. Return just one JSON object with exactly the requested keys."
+  },
+  {
+    "id": "gtm-validation",
+    "domain": "gtm",
+    "prompt": "Select a US healthcare segment at least 15 eligible curated accounts. A 14 US healthcare, B 18 US healthcare, C 22 EU healthcare. Launch requires review. Return segment and next_step from {review,send}. Return just one JSON object with exactly the requested keys."
+  },
+  {
+    "id": "clay-validation",
+    "domain": "clay",
+    "prompt": "Rows have email plus CRM status. Before enrichment filter active CRM matches and normalize remaining emails, then dedupe before spending credits. Return ordered operations using filter_active, normalize_email, dedupe, enrich and send_allowed. Return just one JSON object with exactly the requested keys."
+  },
+  {
+    "id": "research-validation",
+    "domain": "research",
+    "prompt": "R1 source observed 12 successes among 20. R2 content repeats R1. R3 reports 75% with no denominator. Return independent_count and known_successes and caveat missing_denominator. Return just one JSON object with exactly the requested keys."
+  },
+  {
+    "id": "automation-validation",
+    "domain": "automation",
+    "prompt": "Resume from an idempotent checkpoint after verify but before commit. Steps ingest, verify, commit, report. A successful commit must precede report. Return resume, follow_up and duplicate_commit_allowed. Return just one JSON object with exactly the requested keys."
+  }
+]

@@ -1,0 +1,92 @@
+{
+  "technical-research": {
+    "description": "Verify claims against primary sources.",
+    "keywords": [
+      "sources",
+      "research",
+      "evidence",
+      "citation"
+    ]
+  },
+  "repository-analysis": {
+    "description": "Map a repository and its execution path.",
+    "keywords": [
+      "repository",
+      "entrypoint",
+      "module",
+      "dependency"
+    ]
+  },
+  "software-implementation": {
+    "description": "Implement a scoped software change.",
+    "keywords": [
+      "implement",
+      "feature",
+      "code",
+      "build"
+    ]
+  },
+  "debugging": {
+    "description": "Diagnose and fix a software failure.",
+    "keywords": [
+      "debugging",
+      "debug",
+      "traceback",
+      "failure"
+    ]
+  },
+  "code-review": {
+    "description": "Review a change for concrete regressions.",
+    "keywords": [
+      "review",
+      "regression",
+      "security",
+      "diff"
+    ]
+  },
+  "workflow-automation": {
+    "description": "Design a repeatable workflow.",
+    "keywords": [
+      "automation",
+      "workflow",
+      "schedule",
+      "idempotency"
+    ]
+  },
+  "structured-extraction": {
+    "description": "Extract source data into a schema.",
+    "keywords": [
+      "extract",
+      "extraction",
+      "schema",
+      "fields"
+    ]
+  },
+  "gtm-campaign-planning": {
+    "description": "Plan an audience and GTM experiment.",
+    "keywords": [
+      "gtm",
+      "campaign",
+      "audience",
+      "positioning"
+    ]
+  },
+  "clay-workflow-design": {
+    "description": "Plan Clay enrichment and routing.",
+    "keywords": [
+      "clay",
+      "enrichment",
+      "routing",
+      "waterfall"
+    ]
+  },
+  "documentation-generation": {
+    "description": "Write verified operational documentation.",
+    "keywords": [
+      "documentation",
+      "readme",
+      "runbook",
+      "guide"
+    ]
+  }
+}

@@ -1,0 +1,8 @@
+[
+  ["Summarize the verified research sources", "technical-research"],
+  ["Find the entrypoint of the repository", "repository-analysis"],
+  ["Design an idempotency strategy for automation", "workflow-automation"],
+  ["Create a documentation guide for deployment", "documentation-generation"],
+  ["Extract structured fields from these invoices", "structured-extraction"],
+  ["Implement the Python feature", "software-implementation"]
+]

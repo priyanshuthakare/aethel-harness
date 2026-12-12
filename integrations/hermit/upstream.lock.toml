@@ -1,0 +1,22 @@
+[hermit]
+url = "https://github.com/Infini-AI-Lab/hermit.git"
+commit = "8281daebf1f6af8b9531d13495926bf3fb9d7e3a"
+version = "0.2.0"
+license = "Apache-2.0"
+
+[harness2]
+url = "https://github.com/google-research/harness2.git"
+commit = "1cfe254e8d25b15f37048c3730134686abe60335"
+version = "0.1.0"
+license = "Apache-2.0"
+
+[codex]
+url = "https://github.com/openai/codex.git"
+commit = "68bee04c62461278e97c4b88a9b04770aaa8539b"
+version = "0.177.1"
+license = "Apache-2.0"
+
+[offline_image]
+base = "docker.io/library/python@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016"
+python = "3.12.16"
+

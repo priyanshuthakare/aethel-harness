@@ -1,0 +1,47 @@
+{
+  "receipts-validation": {
+    "total_cents": -20,
+    "review_ids": [
+      "c"
+    ],
+    "excluded_ids": [
+      "a"
+    ]
+  },
+  "python-validation": {
+    "cases": [
+      7,
+      0,
+      2
+    ],
+    "bug": "truthiness"
+  },
+  "repository-validation": {
+    "file": "service.py",
+    "exception": "NotFound",
+    "status": 404
+  },
+  "gtm-validation": {
+    "segment": "B",
+    "next_step": "review"
+  },
+  "clay-validation": {
+    "operations": [
+      "filter_active",
+      "normalize_email",
+      "dedupe",
+      "enrich"
+    ],
+    "send_allowed": false
+  },
+  "research-validation": {
+    "independent_count": 2,
+    "known_successes": 12,
+    "caveat": "missing_denominator"
+  },
+  "automation-validation": {
+    "resume": "commit",
+    "follow_up": "report",
+    "duplicate_commit_allowed": false
+  }
+}

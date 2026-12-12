@@ -1,0 +1,12 @@
+[project]
+name = "aethel-harness"
+version = "0.1.0"
+requires-python = ">=3.12"
+description = "Local Codex task execution, project memory and adapter evaluation"
+dependencies = [
+    "textual>=8.0.0",
+]
+
+
+[project.scripts]
+aethel = "aethel.cli:main"

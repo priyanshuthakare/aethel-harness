@@ -1,0 +1,54 @@
+{
+  "receipts-test": {
+    "total_cents": 110,
+    "accepted_ids": [
+      "x",
+      "y"
+    ],
+    "review_ids": [
+      "w"
+    ]
+  },
+  "python-test": {
+    "expected": [
+      0,
+      2,
+      false
+    ],
+    "fix": "explicit_none"
+  },
+  "repository-test": {
+    "file": "config.py",
+    "test": "test_config.py",
+    "factor": 1000
+  },
+  "gtm-test": {
+    "cohort": "S2",
+    "eligible": 13,
+    "action": "export_review"
+  },
+  "clay-test": {
+    "operations": [
+      "checkpoint",
+      "retry_once",
+      "manual_review"
+    ],
+    "fallback_enabled": false
+  },
+  "research-test": {
+    "deduplicated_sources": [
+      "A",
+      "C"
+    ],
+    "total_observations": 22,
+    "caveat": "different_markets"
+  },
+  "automation-test": {
+    "completed_allowed": [
+      "load",
+      "redact",
+      "validate"
+    ],
+    "blocked": "publish"
+  }
+}

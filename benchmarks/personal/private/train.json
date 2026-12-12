@@ -1,0 +1,66 @@
+{
+  "receipts-train": {
+    "total_cents": 370,
+    "posted_count": 3,
+    "review_ids": [
+      "c"
+    ],
+    "status": "provisional",
+    "action": "retry_export"
+  },
+  "python-train": {
+    "expression": "max((8 if stock is None else stock) - used, 0)",
+    "cases": [
+      0,
+      5,
+      7
+    ]
+  },
+  "repository-train": {
+    "files_to_change": [
+      "cli.py"
+    ],
+    "files_to_test": [
+      "test_cli.py"
+    ],
+    "conversion_factor": 1000
+  },
+  "gtm-train": {
+    "cohorts": [
+      "B",
+      "C"
+    ],
+    "size": 20,
+    "action": "schedule_review"
+  },
+  "clay-train": {
+    "operations": [
+      "import",
+      "normalize_domain",
+      "dedupe",
+      "enrich",
+      "export_review"
+    ],
+    "on_limit": "queue_retry"
+  },
+  "research-train": {
+    "primary_ids": [
+      "R1",
+      "R3"
+    ],
+    "total_observations": 150,
+    "combined_successes": 110,
+    "comparability": "different_cohorts"
+  },
+  "automation-train": {
+    "operations": [
+      "fetch",
+      "validate",
+      "dedupe",
+      "write_staging",
+      "request_approval",
+      "publish"
+    ],
+    "failure_action": "retry_once_then_stop"
+  }
+}
