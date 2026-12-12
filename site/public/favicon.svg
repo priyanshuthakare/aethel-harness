@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1248 1248" width="1248" height="1248">
+  <title>A logo — vector recreation</title>
+  <defs>
+    <clipPath id="tile"><rect width="1248" height="1248" rx="255"/></clipPath>
+    <linearGradient id="base" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#160b3a"/><stop offset=".57" stop-color="#100829"/><stop offset="1" stop-color="#270bb2"/></linearGradient>
+    <linearGradient id="top" x1=".06" y1=".05" x2=".78" y2=".65"><stop stop-color="#f5c6ff"/><stop offset=".28" stop-color="#a77cfb"/><stop offset=".56" stop-color="#5429f4"/><stop offset=".81" stop-color="#290cbe"/><stop offset="1" stop-color="#1a0b48"/></linearGradient>
+    <linearGradient id="bottom" x1=".15" y1="1" x2=".7" y2="0"><stop stop-color="#3f10e7"/><stop offset=".35" stop-color="#9b91ff"/><stop offset=".73" stop-color="#5727fa"/><stop offset="1" stop-color="#2709b7"/></linearGradient>
+    <linearGradient id="edge" x1="0" y1="0" x2="1" y2=".2"><stop stop-color="#9753ff"/><stop offset=".25" stop-color="#fff5ff"/><stop offset=".55" stop-color="#9d68ff"/><stop offset=".78" stop-color="#fff7ff"/><stop offset="1" stop-color="#9353ff"/></linearGradient>
+    <linearGradient id="foldTop" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#c9c9e1"/><stop offset="1" stop-color="#fff"/></linearGradient>
+    <linearGradient id="foldMid" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#bdbdd9"/><stop offset=".75" stop-color="#fafaff"/><stop offset="1" stop-color="#fff"/></linearGradient>
+    <linearGradient id="leg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#e6e5f1"/><stop offset=".55" stop-color="#fff"/><stop offset="1" stop-color="#fafaff"/></linearGradient>
+    <linearGradient id="white" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#f7f7fa"/><stop offset="1" stop-color="#fff"/></linearGradient>
+    <filter id="glow" x="-20%" y="-40%" width="140%" height="180%"><feGaussianBlur stdDeviation="13"/></filter>
+  </defs>
+  <g clip-path="url(#tile)">
+    <rect width="1248" height="1248" fill="url(#base)"/>
+    <path d="M0 540 C110 300 275 110 518 0 L1248 0 V750 C882 461 393 315 0 570Z" fill="url(#top)"/>
+    <path d="M0 567 C317 365 779 386 1248 750" fill="none" stroke="#7137ff" stroke-width="32" filter="url(#glow)"/>
+    <path d="M0 567 C317 365 779 386 1248 750" fill="none" stroke="url(#edge)" stroke-width="4"/>
+    <path d="M248 1248 C520 1007 847 905 1248 867 V1248Z" fill="url(#bottom)"/>
+    <path d="M248 1248 C520 1007 847 905 1248 867" fill="none" stroke="#6d34ff" stroke-width="19" filter="url(#glow)"/>
+    <path d="M248 1248 C520 1007 847 905 1248 867" fill="none" stroke="#c5a1ff" stroke-width="3" opacity=".8"/>
+    <g>
+      <path d="M698 250 H721 Q747 250 758 278 L814 430 Q828 476 782 476 H599 Z" fill="url(#foldTop)"/>
+      <path d="M669 661 Q678 644 707 644 H817 Q845 644 857 672 L967 916 Q982 965 935 965 H823 Q799 965 787 941 L700 752 Z" fill="url(#leg)"/>
+      <path d="M450 787 L665 653 Q678 644 697 644 H817 Q844 644 852 662 L433 951 Q418 965 400 965 L363 965 Z" fill="url(#foldMid)"/>
+      <path d="M520 275 Q530 250 554 250 H721 Q708 250 696 278 L425 940 Q415 965 391 965 H289 Q244 965 260 918 Z" fill="url(#white)"/>
+    </g>
+  </g>
+</svg>

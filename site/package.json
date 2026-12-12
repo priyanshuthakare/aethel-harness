@@ -1,0 +1,15 @@
+{
+  "name": "aethel-harness-site",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "bun --hot server.ts",
+    "build": "bun scripts/build-static.ts"
+  },
+  "dependencies": {
+    "marked": "^15.0.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "simplex-noise": "^4.0.3"
+  }
+}

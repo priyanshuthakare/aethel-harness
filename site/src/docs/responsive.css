@@ -1,0 +1,18 @@
+﻿/* Compact documentation controls without hiding access to search or the menu. */
+@media (max-width: 600px) {
+  .topbar { gap: 8px; padding-inline: 12px; }
+  .topbar__brand { gap: 6px; white-space: nowrap; }
+  .topbar__name { font-size: 14px; }
+  .topbar__mark { width: 19px; height: 19px; }
+  .topbar__actions { gap: 6px; }
+  .search-trigger { padding-inline: 8px; }
+  .search-trigger__key { display: none; }
+  .topbar__menu, .topbar__theme { padding-inline: 8px; }
+  .layout__main { min-width: 0; padding-inline: 18px; }
+  .page img { max-width: 100%; height: auto; }
+}
+@media (max-width: 370px) {
+  .topbar__name { font-size: 12px; }
+  .topbar__actions { gap: 4px; }
+  .topbar__menu, .topbar__theme, .search-trigger { font-size: 12px; padding-inline: 6px; }
+}

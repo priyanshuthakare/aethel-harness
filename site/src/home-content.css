@@ -1,0 +1,23 @@
+﻿.home-content{width:var(--frame);margin:0 auto;padding:0 12px 64px;color:#17151f}
+.intro-section,.workflow,.foundation{border:1px solid var(--rule);border-radius:16px;background:rgba(255,255,255,.78)}
+.intro-section{padding:clamp(32px,6vw,80px)}
+.section-heading{max-width:660px}
+.eyebrow,.feature__number{color:#7462bf;font-family:var(--mono);font-size:11px;font-weight:600;letter-spacing:.09em}
+.section-heading h2,.workflow h2,.foundation h2{margin:14px 0;font-size:clamp(26px,3vw,40px);font-weight:450;line-height:1.16;letter-spacing:-.035em}
+.section-heading>p,.workflow__intro>p,.foundation p{color:#666174;font-size:15px;line-height:1.7;max-width:540px}
+.feature-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin-top:clamp(35px,5vw,66px)}
+.feature{padding:0 30px;border-left:1px solid rgba(38,32,74,.14)}
+.feature:first-child{padding-left:0;border-left:0}.feature:last-child{padding-right:0}
+.feature h3,.workflow__steps h3{margin:16px 0 8px;font-size:18px;font-weight:550;letter-spacing:-.025em}
+.feature p,.workflow__steps p{margin:0;color:#696575;font-size:14px;line-height:1.7}
+.feature a,.foundation a,.workflow__link{display:inline-flex;gap:8px;margin-top:20px;color:#52428e;font-size:13px;font-weight:600}
+.feature a:hover,.foundation a:hover,.workflow__link:hover{text-decoration:underline}
+.workflow{display:grid;grid-template-columns:1fr 1fr;gap:clamp(32px,7vw,100px);margin-top:16px;padding:clamp(32px,6vw,80px);background:#f6f4ff}
+.workflow__steps{list-style:none;padding:0;margin:0}
+.workflow__steps li{display:grid;grid-template-columns:38px 1fr;gap:12px;padding:18px 0;border-bottom:1px solid rgba(38,32,74,.12)}
+.workflow__steps li:first-child{padding-top:0}.workflow__steps li:last-child{border-bottom:0;padding-bottom:0}
+.workflow__steps li>span{color:#8b7bba;font:12px var(--mono);padding-top:4px}
+.workflow__steps h3{margin:0 0 5px;font-size:16px}
+.foundation{display:grid;grid-template-columns:1fr 1fr;gap:32px;margin-top:16px;padding:clamp(32px,5vw,64px) clamp(32px,6vw,80px)}
+.foundation h2{font-size:clamp(24px,2.4vw,32px)}.foundation p{margin:0}.foundation a{margin-top:12px}
+@media(max-width:700px){.feature-grid,.workflow,.foundation{grid-template-columns:1fr}.feature{padding:24px 0;border-left:0;border-top:1px solid rgba(38,32,74,.14)}.feature:first-child{padding-top:0;border-top:0}.feature:last-child{padding-bottom:0}.home-content{padding-bottom:32px}}
