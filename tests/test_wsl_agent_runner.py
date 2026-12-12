@@ -338,13 +338,28 @@ class WslRunnerTests(unittest.TestCase):
         self.assertTrue(is_relevant_native_log_line(secret_line))
         self.assertEqual(
             detect_retry_abort(secret_line),
-            ("usage_limit", 'rate limited: AI_APICallError: FreeUsageLimitError: Free usage limit reached"'.rstrip('"')),
+            ("usage_limit", "rate limited: AI_APICallError: FreeUsageLimitError: Free usage limit reached"),
+        )
+        self.assertEqual(
+            detect_retry_abort(b'level=ERROR message="stream error" error="429 Too Many Requests"'),
+            ("usage_limit", "rate limited: 429 Too Many Requests"),
         )
         self.assertEqual(
             detect_retry_abort(b'level=ERROR message="stream error" error.error="503 Service Unavailable"'),
             ("provider_error", "upstream retry aborted: 503 Service Unavailable"),
         )
-        self.assertIsNone(detect_retry_abort(b'level=ERROR message="stream error" error.error="400 Bad Request"'))
+        for non_retry in (
+            b'level=ERROR message="stream error" error.error="400 Bad Request"',
+            b'level=INFO message="stream error" error.error="429 FreeUsageLimitError"',
+            b'level=WARN message="stream error" error.error="500 Internal Server Error"',
+            b'level=ERROR message="tool output" error.error="429 rate_limit 500"',
+            b'level=ERROR message="stream error" session.id=ses_429_500_rate_limit messageID=msg_429 run=500rate_limit error.error="Bad Request"',
+            b'level=ERROR message="stream error" prompt="HTTP 429 500 rate_limit level=ERROR message=\\"stream error\\" error.error=\\"429\\"" error.error="Invalid input"',
+            b'level=DEBUG service=tool tool_output="status=429 500 rate_limit FreeUsageLimitError"',
+            b'{"type":"retry","prompt":"429 500 rate_limit"}',
+            b'level=ERROR message="stream error" session.id=ses_429 error.error="request_id req42900 failed with 15002"',
+        ):
+            self.assertIsNone(detect_retry_abort(non_retry), non_retry)
 
         with tempfile.TemporaryDirectory() as tmp:
             cli_home = Path(tmp) / "cli-home"
@@ -695,5 +710,56 @@ class WslRunnerTests(unittest.TestCase):
                     self.assertTrue(cancel_report.get("native_log_lines") or cancel_report.get("native_stderr_lines"))
                 finally:
                     release_server.set()
+
+    def test_opencode_negative_retry_tokens_in_prompt_ids_and_output_complete(self):
+        import io
+        import json
+        import uuid
+        from unittest.mock import patch
+
+        import opencode_runner
+        from src.aethel.context import ROOT
+
+        sse_body = (
+            'data: {"id":"chatcmpl-429-500-rate_limit","object":"chat.completion.chunk","created":1,'
+            '"model":"deepseek-v4.1-flash-free","choices":[{"index":0,"delta":{"role":"assistant",'
+            '"content":"Observed 429, 500, and rate_limit in tool output and IDs."},"finish_reason":null}]}\n\n'
+            'data: {"id":"chatcmpl-429-500-rate_limit","object":"chat.completion.chunk","created":1,'
+            '"model":"deepseek-v4.1-flash-free","choices":[{"index":0,"delta":{},"finish_reason":"stop"}],'
+            '"usage":{"prompt_tokens":5,"completion_tokens":8,"total_tokens":13}}\n\n'
+            'data: [DONE]\n\n'
+        ).encode("utf-8")
+
+        with tempfile.TemporaryDirectory(dir="/var/tmp") as temp:
+            base = Path(temp)
+            with self._run_with_fake_opencode_tls(
+                base,
+                lambda _path, _n: (200, {"Content-Type": "text/event-stream", "Cache-Control": "no-cache"}, sse_body),
+            ) as state:
+                run_id = uuid.uuid4().hex
+                run_dir = base / f"run-{run_id}"
+                run_dir.mkdir(mode=0o700)
+                req = {
+                    "id": run_id,
+                    "prompt": "Mention literal strings 429, 500, rate_limit and tool output ID ses_429_500_rate_limit cleanly.",
+                    "model": "opencode/deepseek-v4.1-flash-free",
+                    "effort": None,
+                    "workspace": str(ROOT / "src" / "aethel"),
+                    "timeout": 45,
+                    "allowed_providers": ["opencode"],
+                }
+                stdin_fake = type("StdIn", (), {"buffer": io.BytesIO((json.dumps(req) + "\n").encode("utf-8"))})()
+                with patch.object(opencode_runner.sys, "argv", ["opencode_runner.py"]), \
+                     patch.object(opencode_runner.sys, "stdin", stdin_fake), \
+                     patch("opencode_runner.receipt", return_value=run_dir), \
+                     patch("opencode_runner.emit"):
+                    opencode_runner.main()
+
+                report = json.loads((run_dir / "report.json").read_text(encoding="utf-8"))
+                self.assertEqual(len(state["posts"]), 1)
+                self.assertEqual(report["status"], "completed")
+                self.assertFalse(report.get("native_retry_aborted"))
+                self.assertIn("rate_limit", report.get("answer") or "")
+
 
 

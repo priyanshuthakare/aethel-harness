@@ -114,27 +114,23 @@ _RATE_LIMIT_RETRY_MARKERS = (
     "resource exhausted",
     "resource_exhausted",
     "quota exceeded",
-    "429",
 )
+_RATE_LIMIT_STATUS_RE = re.compile(r"\b429\b")
 _TRANSIENT_RETRY_MARKERS = (
-    "500",
-    "502",
-    "503",
-    "504",
-    "524",
     "overloaded",
     "service unavailable",
     "service_unavailable",
     "internal server error",
     "at capacity",
 )
+_TRANSIENT_STATUS_RE = re.compile(r"\b(?:500|502|503|504|524)\b")
 _MAX_NATIVE_LOG_LINES = 64
 
 
 def redact_native_log_line(raw):
     text = raw.decode("utf-8", errors="replace") if isinstance(raw, (bytes, bytearray)) else str(raw)
     cleaned = terminal_text(_EXTRA_SECRET_RE.sub(lambda m: f"{m.group(1) or m.group(2)}[redacted]", text))
-    return " ".join(cleaned.splitlines()).strip()[:320]
+    return " ".join(cleaned.splitlines()).strip()[:512]
 
 
 def is_relevant_native_log_line(raw):
@@ -144,20 +140,61 @@ def is_relevant_native_log_line(raw):
     return bool(_HTTP_STATUS_RE.search(line.decode("ascii", errors="ignore")))
 
 
+def _parse_logfmt_fields(text: str) -> dict[str, str]:
+    """Parse top-level logfmt key=value pairs without inspecting nested quoted payloads as keys."""
+    fields: dict[str, str] = {}
+    i, n = 0, len(text)
+    while i < n:
+        while i < n and text[i].isspace():
+            i += 1
+        if i >= n:
+            break
+        eq = text.find("=", i)
+        sp = i
+        while sp < n and not text[sp].isspace():
+            sp += 1
+        if eq == -1 or eq > sp or eq == i:
+            # Bare token; advance past any quoted span if needed, otherwise skip token.
+            i = sp
+            continue
+        key = text[i:eq]
+        i = eq + 1
+        if i < n and text[i] == '"':
+            i += 1
+            buf = []
+            while i < n:
+                ch = text[i]
+                if ch == "\\" and i + 1 < n:
+                    buf.append(text[i + 1])
+                    i += 2
+                elif ch == '"':
+                    i += 1
+                    break
+                else:
+                    buf.append(ch)
+                    i += 1
+            fields[key] = "".join(buf)
+        else:
+            start = i
+            while i < n and not text[i].isspace():
+                i += 1
+            fields[key] = text[start:i]
+    return fields
+
+
 def detect_retry_abort(raw):
-    """Detect an OpenCode native retry trigger on the first attempt so Aethel can abort before retry sleep."""
+    """Match only structured level=ERROR 'stream error' lines and inspect only their error field."""
     text = redact_native_log_line(raw)
-    low = text.lower()
-    is_stream_error = 'message="stream error"' in low or '"type":"retry"' in low or '"type": "retry"' in low
-    if not is_stream_error:
+    fields = _parse_logfmt_fields(text)
+    if fields.get("level") != "ERROR" or fields.get("message") != "stream error":
         return None
-    detail = text
-    marker_idx = low.find("error.error=")
-    if marker_idx >= 0:
-        detail = text[marker_idx + len("error.error="):].strip('" ')
-    if any(marker in low for marker in _RATE_LIMIT_RETRY_MARKERS):
+    detail = (fields.get("error.error") or fields.get("error") or "").strip()
+    if not detail:
+        return None
+    detail_low = detail.lower()
+    if _RATE_LIMIT_STATUS_RE.search(detail_low) or any(marker in detail_low for marker in _RATE_LIMIT_RETRY_MARKERS):
         return "usage_limit", f"rate limited: {detail[:200]}"
-    if any(marker in low for marker in _TRANSIENT_RETRY_MARKERS):
+    if _TRANSIENT_STATUS_RE.search(detail_low) or any(marker in detail_low for marker in _TRANSIENT_RETRY_MARKERS):
         return "provider_error", f"upstream retry aborted: {detail[:200]}"
     return None
 
