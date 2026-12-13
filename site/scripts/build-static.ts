@@ -12,7 +12,7 @@
  * Run from the site directory with: bun run build
  */
 
-import { rmSync, mkdirSync, cpSync, writeFileSync } from "node:fs";
+import { rmSync, mkdirSync, cpSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve, dirname } from "node:path";
 import { renderIndex, renderPage, renderNotFound } from "../src/docs/render";
 import { allSlugs } from "../src/docs/pages";
@@ -53,6 +53,17 @@ console.log(`   → ${buildResult.outputs.length} files`);
 
 console.log("📂  Copying static assets…");
 cpSync(PUBLIC, DIST, { recursive: true });
+
+// Social crawlers read absolute image URLs from the generated HTML.
+const configuredHost = process.env.SITE_URL || process.env.VERCEL_PROJECT_PRODUCTION_URL || process.env.VERCEL_URL;
+if (configuredHost) {
+  const origin = new URL(configuredHost.includes("://") ? configuredHost : `https://${configuredHost}`).origin;
+  const indexPath = resolve(DIST, "index.html");
+  const html = readFileSync(indexPath, "utf8");
+  writeFileSync(indexPath, html.replaceAll('content="/linkPreview.png"', `content="${origin}/linkPreview.png"`));
+}
+
+
 
 // ─── 3. Pre-render docs ────────────────────────────────────────────────────
 
