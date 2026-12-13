@@ -4,6 +4,16 @@ A local CLI for bounded Codex tasks, project-scoped memory, skill routing and ev
 
 [Daily use](docs/DAILY_USE.md) covers the terminal and the WSL Codex and OpenCode backends. [Performance and diagnostics](docs/PERFORMANCE.md) covers `/perf`, offline measurements and the approval-only live plan.
 
+## Provider status
+
+| Provider | Verified scope and current gate |
+| --- | --- |
+| Codex | The planner, read-only builder, and separately approved patch application were verified on the timeout fixture only. The patch changed `request_timeout_seconds` from 15 to 20 on a temporary copy. |
+| OpenCode | The bounded WSL sandbox checks pass. Live Zen free-tier turns are blocked by the reported free usage limit. Managed WSL attempts timed out without provider output, so their exact failure cause remains unconfirmed. |
+| Antigravity | Discovery only. Live execution remains blocked because agent-controlled processes with the same UID can read the staged OAuth credential. |
+
+Next steps are to preserve the fixture evidence, wait until Zen free usage is available before seeking approval for another bounded OpenCode turn, and verify an independent Antigravity credential boundary before enabling execution. [Current evidence and next steps](docs/PROJECT_STATE.md#next-steps)
+
 ## Start
 
 Use Python 3.12 or newer with SQLite FTS5 and the official Codex CLI installed. Noninteractive CLI commands work with standard-library Python; the interactive Textual + Rich TUI uses the project `.venv` (`textual>=8.0.0`, `uv.lock`) with automatic plain REPL fallback (`--plain`) when Textual is absent. Use the same OS account that owns your Codex login.
@@ -74,7 +84,7 @@ The commands exercise the upstream implementations without model access. Docker 
 
 ## Interactive Aethel terminal
 
-Use `.\aethel.cmd` from the Windows checkout, `sh bin/aethel` in WSL, or install the reversible user-level launcher (`python aethel.py launcher install --wsl`). The terminal-native Textual + Rich TUI (`ansi-dark`/`ansi-light` themes, transparent terminal background, borderless transcript, inline tool activity, compact composer, and single-line footer) supports a searchable provider picker (`F2`), searchable model picker (`F3`, distinguishing `prior_live_verification` from `account_available`, `free_tier`, and `metered_api`), reasoning selector (`F4`), session browser and portable cross-provider handoffs (`F5`), optional hidden-by-default session sidebar (`Ctrl+B` / `/sidebar`), `$EDITOR` composer (`Ctrl+G`), `Ctrl+X` leader chords, command palette (`Ctrl+P`), slash autocomplete, streaming Markdown, and turn cancellation (`Ctrl+C`). Codex 0.177.1, Antigravity 1.5.29, and OpenCode 1.19.6 all have verified Linux outer-sandbox proofs in Ubuntu-24.04 WSL (`model_sessions: 0`); Antigravity isolated WSL login and OpenCode subscription/free-tier authorization remain required before live execution on those two backends. See [daily use](docs/DAILY_USE.md) and the [Phase 4 verification record](docs/PHASE4.md).
+Use `.\aethel.cmd` from the Windows checkout, `sh bin/aethel` in WSL, or install the reversible user-level launcher (`python aethel.py launcher install --wsl`). The terminal-native Textual + Rich TUI (`ansi-dark`/`ansi-light` themes, transparent terminal background, borderless transcript, inline tool activity, compact composer, and single-line footer) supports a searchable provider picker (`F2`), searchable model picker (`F3`, distinguishing `prior_live_verification` from `account_available`, `free_tier`, and `metered_api`), reasoning selector (`F4`), session browser and portable cross-provider handoffs (`F5`), optional hidden-by-default session sidebar (`Ctrl+B` / `/sidebar`), `$EDITOR` composer (`Ctrl+G`), `Ctrl+X` leader chords, command palette (`Ctrl+P`), slash autocomplete, streaming Markdown, and turn cancellation (`Ctrl+C`). [Daily use](docs/DAILY_USE.md) and the [Phase 4 verification record](docs/PHASE4.md) describe the WSL backends and their isolation checks.
 
 ## Review and improve everyday runs
 
