@@ -223,6 +223,7 @@ class CapabilityRegistry:
             if e.backend in enabled
             and e.authorized
             and e.blocked_reason is None
+            and e.quota.remaining_quota != 0
             and (allow_metered or e.billing_class != "metered_api")
             and required_profile in e.allowed_profiles
             and (not requires_image or e.modalities.image is True)
@@ -500,6 +501,9 @@ def select_model(
         if not entry.authorized:
             excluded.append((f"{entry.backend}:{entry.model}", "not authorized"))
             continue
+        if entry.quota.remaining_quota == 0:
+            excluded.append((f"{entry.backend}:{entry.model}", "known quota is 0"))
+            continue
         if entry.billing_class == "metered_api" and not allow_metered:
             excluded.append((f"{entry.backend}:{entry.model}", "metered API disabled"))
             continue
@@ -550,6 +554,8 @@ def select_model(
         raise ValueError(f"Manual selection {manual_backend}/{manual_model} is not authorized or eligible")
 
     if not candidates:
+        if any(reason == "known quota is 0" for _, reason in excluded):
+            raise ValueError("No authorized eligible models available for Smart Mode (known quota is 0)")
         raise ValueError("No authorized eligible models available for Smart Mode")
 
     def _perf_penalty(entry: ModelCapability) -> int:
@@ -616,13 +622,13 @@ def select_model(
 
 
 def select_execution_route(prompt, *, state, project, preset, requires_image=False,
-                           required_profile="read_only_workspace", verify_proof=True):
+                           required_profile="read_only_workspace"):
     """Only offer the currently live-qualified subscription transport and effort."""
     from .agent_service import settings
     from .wsl_codex import proof_ready
 
     config = settings(state)
-    if "codex" not in config["enabled"] or (verify_proof and not proof_ready()):
+    if "codex" not in config["enabled"] or not proof_ready():
         raise ValueError("No execution-qualified backend is ready for Smart Mode")
     registry = CapabilityRegistry.from_cached_discovery(
         state=state, project=project, telemetry_task_kind=classify_task(prompt),
@@ -653,22 +659,41 @@ def preview_route(
     requires_image: bool = False,
     execution_qualified: bool = False,
 ) -> dict:
-    """Offline non-blocking routing preview using cached discovery and telemetry."""
-    if execution_qualified and mode == "smart":
-        decision = select_execution_route(
-            prompt or "hi", state=state, project=project, preset=preset,
-            required_profile=required_profile, requires_image=requires_image, verify_proof=False,
-        )
-    else:
-        registry = CapabilityRegistry.from_cached_discovery(
-            state=state, project=project, allowed_opencode_providers=allowed_opencode_providers,
-            telemetry_task_kind=classify_task(prompt or "hi"),
-        )
-        decision = select_model(
-            registry, prompt or "hi", mode=mode, preset=preset, enabled_backends=enabled_backends,
-            manual_backend=manual_backend, manual_model=manual_model, manual_effort=manual_effort,
-            required_profile=required_profile, requires_image=requires_image,
-        )
+    """Preview the route from cached capabilities and check readiness for execution previews."""
+    prompt = prompt or "hi"
+    try:
+        if execution_qualified and mode == "smart":
+            decision = select_execution_route(
+                prompt, state=state, project=project, preset=preset,
+                required_profile=required_profile, requires_image=requires_image,
+            )
+        else:
+            if execution_qualified and mode == "manual":
+                from .agent_service import _backend_ready, settings
+
+                if not _backend_ready(manual_backend, settings(state)):
+                    raise ValueError(f"Backend '{manual_backend}' is not ready for isolated WSL execution")
+            registry = CapabilityRegistry.from_cached_discovery(
+                state=state, project=project, allowed_opencode_providers=allowed_opencode_providers,
+                telemetry_task_kind=classify_task(prompt),
+            )
+            decision = select_model(
+                registry, prompt, mode=mode, preset=preset, enabled_backends=enabled_backends,
+                manual_backend=manual_backend, manual_model=manual_model, manual_effort=manual_effort,
+                required_profile=required_profile, requires_image=requires_image,
+            )
+    except ValueError as error:
+        if not execution_qualified:
+            raise
+        return {
+            "mode": mode,
+            "preset": preset,
+            "task_kind": classify_task(prompt),
+            "required_profile": required_profile,
+            "eligible": False,
+            "reason": str(error),
+            "autonomous_multi_model_enabled": AUTONOMOUS_MULTI_MODEL_ENABLED,
+        }
     return {
         "mode": decision.mode,
         "preset": decision.preset,

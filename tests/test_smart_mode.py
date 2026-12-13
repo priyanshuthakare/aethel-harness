@@ -1,6 +1,7 @@
 import json
 import tempfile
 import unittest
+from dataclasses import replace
 from pathlib import Path
 from unittest.mock import patch
 
@@ -11,6 +12,8 @@ from src.aethel.smart_mode import (
     PerformanceStats,
     classify_task,
     opaque_account_id,
+    preview_route,
+    select_execution_route,
     select_model,
 )
 
@@ -105,6 +108,72 @@ class SmartModeTests(unittest.TestCase):
                 reg = CapabilityRegistry.from_cached_discovery(cache_dir=cdir)
             cx = next(e for e in reg.entries if e.backend == "codex")
             self.assertEqual(cx.provenance.freshness, "stale")
+
+    def test_zero_quota_excludes_candidates_without_blocking_unknown_quota(self):
+        exhausted = CapabilityRegistry(
+            replace(entry, quota=replace(entry.quota, remaining_quota=0)) if entry.backend == "codex" else entry
+            for entry in self.registry.entries
+        )
+        self.assertTrue(exhausted.eligible())
+        self.assertTrue(all(entry.backend == "opencode" for entry in exhausted.eligible()))
+        decision = select_model(exhausted, "Design a specification")
+        self.assertEqual(decision.backend, "opencode")
+        self.assertEqual(decision.quota.remaining_quota, "unknown")
+        self.assertIn(("codex:gpt-6.2-sol", "known quota is 0"), decision.excluded)
+
+        from src.aethel.state import State
+
+        with tempfile.TemporaryDirectory() as root, \
+             patch("src.aethel.wsl_codex.proof_ready", return_value=True), \
+             patch.object(CapabilityRegistry, "from_cached_discovery", return_value=exhausted):
+            state = State(root)
+            result = preview_route("hi", state=state, execution_qualified=True)
+            self.assertFalse(result["eligible"])
+            self.assertIn("known quota is 0", result["reason"])
+            with self.assertRaisesRegex(ValueError, "known quota is 0"):
+                select_execution_route("hi", state=state, project="default", preset="balanced")
+
+    def test_route_command_checks_the_same_proof_as_submission(self):
+        import io
+        from contextlib import redirect_stdout
+        from src.aethel.interactive import Terminal
+        from src.aethel.state import State
+
+        with tempfile.TemporaryDirectory() as root, \
+             patch("src.aethel.wsl_codex.proof_ready", return_value=False) as proof, \
+             patch.object(CapabilityRegistry, "from_cached_discovery", return_value=self.registry), \
+             patch("src.aethel.interactive.run_turn") as dispatch:
+            term = Terminal(State(Path(root) / "state"), "default", Path(root))
+            self.addCleanup(term.close)
+            term.slash("/mode smart balanced")
+            output = io.StringIO()
+            with redirect_stdout(output):
+                term.slash("/route hi")
+            blocked = json.loads(output.getvalue())
+            self.assertFalse(blocked["eligible"])
+            with self.assertRaises(ValueError) as error:
+                term.task("hi")
+            self.assertEqual(blocked["reason"], str(error.exception))
+            dispatch.assert_not_called()
+
+            proof.return_value = True
+            output = io.StringIO()
+            with redirect_stdout(output):
+                term.slash("/route hi")
+            ready = json.loads(output.getvalue())
+            self.assertTrue(ready["eligible"])
+            self.assertEqual(ready["model"], "gpt-6.2-sol")
+            dispatch.assert_not_called()
+
+    def test_manual_route_preview_rejects_missing_backend_proof(self):
+        from src.aethel.state import State
+
+        with tempfile.TemporaryDirectory() as root, \
+             patch("src.aethel.agent_service.backend_proof_ready", return_value=False):
+            result = preview_route("hi", state=State(root), mode="manual", manual_backend="opencode",
+                                   execution_qualified=True)
+        self.assertFalse(result["eligible"])
+        self.assertIn("'opencode' is not ready", result["reason"])
 
     def test_manual_mode_rejects_blocked_antigravity(self):
         with self.assertRaises(ValueError):
