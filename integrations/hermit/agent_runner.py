@@ -4,7 +4,6 @@ import fcntl
 import inspect
 import json
 import os
-import shutil
 import signal
 import socket
 import stat
@@ -19,10 +18,10 @@ from auth_check import check as check_auth
 from credential_probe import CHECK, inline_profile
 from exec_config_probe import check_exec_policy
 from guarded_codex import deny_unlisted_egress, protected_exec, protected_options
-from runner_common import cached_runtime
+from runner_common import cached_runtime, stage_codex_release
 from src.aethel.agent_events import AgentEvents, classification, terminal_text
 from src.aethel.backends import MODEL_ID
-from src.aethel.credential_check import LINUX_CODEX, NATIVE_RUNTIME
+from src.aethel.credential_check import NATIVE_RUNTIME
 from src.aethel.session_gate import SessionGate
 from src.aethel.wsl_codex import EFFORTS, HOSTS, fingerprint
 
@@ -115,21 +114,25 @@ def run_in_sandbox(request, root, deadline, runtime_ms=0.0):
 
     probe = request.get("mode") == "probe"
     t_sandbox0 = time.monotonic()
-    codex = (ROOT / LINUX_CODEX).resolve()
-    release = root / "release"
-    (release / "bin").mkdir(parents=True)
-    (release / "codex-resources").mkdir()
-    for source, target in ((codex, release / "bin/codex"),
-                           (codex.with_name("codex-code-mode-host"), release / "bin/codex-code-mode-host"),
-                           (codex.parent.parent / "codex-resources/bwrap", release / "codex-resources/bwrap")):
-        shutil.copyfile(source, target)
-        target.chmod(0o500)
+    executable_digests = {}
+    verified_fingerprint = fingerprint(executable_digests=executable_digests)
+    if not probe:
+        proof = json.loads((ROOT / ".aethel/security/wsl-codex.json").read_text(encoding="utf-8"))
+        if (proof.get("status") != "verified" or proof.get("fingerprint") != verified_fingerprint
+                or proof.get("kernel") != os.uname().release):
+            raise ValueError("The live sandbox differs from the verified Codex isolation probe")
+    stop_path = ROOT / ".aethel/turn-control" / request.get("id", "probe")
+    interrupted = lambda: stop_path.exists() or time.monotonic() >= deadline
+
+    def check_deadline():
+        if interrupted():
+            raise TimeoutError("Deadline reached during executable staging")
+
+    release, _ = stage_codex_release(root, executable_digests, check_deadline)
     cli = release / "bin/codex"
     cli_home, work, private = root / "cli-home", root / "work", root / "private"
     for directory in (cli_home, work, private):
         directory.mkdir(mode=0o700)
-    stop_path = ROOT / ".aethel/turn-control" / (request.get("id", "probe"))
-    interrupted = lambda: stop_path.exists() or time.monotonic() >= deadline
     host_path = f"{release / 'codex-resources'}:/usr/bin:/bin"
     outer_env = {"PATH": host_path, "HOME": str(cli_home), "CODEX_HOME": str(cli_home), "LANG": "C.UTF-8"}
     os.environ["PATH"] = host_path
@@ -196,12 +199,9 @@ def run_in_sandbox(request, root, deadline, runtime_ms=0.0):
             report["provider_egress"] = json.loads(check.stdout)
         verified = verified and check.returncode == 0
         return {"status": "verified" if verified else "sandbox_probe_failed",
-                "fingerprint": fingerprint(), "kernel": os.uname().release, "checks": report, "model_sessions": 0}
-    proof = json.loads((ROOT / ".aethel/security/wsl-codex.json").read_text(encoding="utf-8"))
-    if (proof.get("status") != "verified" or proof.get("fingerprint") != fingerprint()
-            or proof.get("kernel") != os.uname().release):
-        raise ValueError("The live sandbox differs from the verified Codex isolation probe")
-    if check_auth(codex)["status"] != "chatgpt_file_login_ready":
+                "fingerprint": verified_fingerprint, "kernel": os.uname().release, "checks": report, "model_sessions": 0}
+    check_deadline()
+    if check_auth(cli, timeout=max(0.001, min(30, deadline - time.monotonic())))["status"] != "chatgpt_file_login_ready":
         return {"status": "authentication_required", "sessions": 0}
     t_copy0 = time.monotonic()
     copied = copy_workspace(request["workspace"], work, interrupted)

@@ -18,6 +18,7 @@ EFFORTS = {None, "none", "minimal", "low", "medium", "high", "xhigh", "max", "ul
 HOSTS = ("chatgpt.com", "auth.openai.com")
 PROOF = ROOT / ".aethel/security/wsl-codex.json"
 CONTROL = ROOT / ".aethel/turn-control"
+STARTUP_TIMEOUT = 120
 INPUTS = (LINUX_CODEX, NATIVE_RUNTIME, "integrations/hermit/runner_common.py",
           "integrations/hermit/agent_runner.py", "integrations/hermit/codex_app_runner.py",
           "integrations/hermit/auth_check.py", "integrations/hermit/guarded_codex.py",
@@ -26,15 +27,19 @@ INPUTS = (LINUX_CODEX, NATIVE_RUNTIME, "integrations/hermit/runner_common.py",
           "src/aethel/wsl_codex.py", "src/aethel/agent_events.py", "src/aethel/session_gate.py")
 
 
-def fingerprint(*, timings=None):
+def fingerprint(*, timings=None, executable_digests=None):
     from .verified_cache import hash_file
 
     digest = hashlib.sha256()
     binary = ROOT / LINUX_CODEX
-    for path in [*(ROOT / value for value in INPUTS), binary.with_name("codex-code-mode-host"),
-                 binary.parent.parent / "codex-resources" / "bwrap"]:
+    executables = (binary, binary.with_name("codex-code-mode-host"),
+                   binary.parent.parent / "codex-resources" / "bwrap")
+    for path in [*(ROOT / value for value in INPUTS), *executables[1:]]:
         started = time.monotonic()
-        digest.update(bytes.fromhex(hash_file(path)))
+        sha256 = hash_file(path)
+        digest.update(bytes.fromhex(sha256))
+        if executable_digests is not None and path in executables:
+            executable_digests[path] = sha256
         if timings is not None and path == binary:
             timings["executable_verify_ms"] = round((time.monotonic() - started) * 1000, 2)
     return digest.hexdigest()
@@ -164,7 +169,11 @@ class WslCodex:
 class PersistentWslCodex:
     """Scoped warm WSL app-server controller for an interactive session with one-shot fallback."""
 
-    def __init__(self, *, idle_ttl: float = 300.0, allow_fallback: bool = True):
+    def __init__(self, *, idle_ttl: float = 300.0, allow_fallback: bool = True,
+                 startup_timeout: int = STARTUP_TIMEOUT):
+        if type(startup_timeout) is not int or not 1 <= startup_timeout <= STARTUP_TIMEOUT:
+            raise ValueError("Invalid Codex startup timeout")
+        self._startup_timeout = startup_timeout
         self._idle_ttl = idle_ttl
         self._allow_fallback = allow_fallback
         self._lock = threading.Lock()
@@ -249,6 +258,9 @@ class PersistentWslCodex:
 
     def execute_turn(self, workspace, profile, prompt, timeout, cancelled, *, model, effort, on_event,
                      strict=False, prewarm=False):
+        startup_started = time.monotonic()
+        startup_budget = min(timeout, STARTUP_TIMEOUT) if prewarm else self._startup_timeout
+        startup_deadline = startup_started + startup_budget
         if not proof_ready():
             return {
                 "provider": "codex", "backend": "codex", "model_provider": "openai",
@@ -262,7 +274,7 @@ class PersistentWslCodex:
         stop_path = CONTROL / launch_id
         with self._lock:
             t0 = time.monotonic()
-            deadline = t0 + timeout
+            deadline = startup_deadline
             if cancelled() or time.monotonic() >= deadline:
                 return {
                     "provider": "codex", "backend": "codex", "model_provider": "openai",
@@ -282,11 +294,14 @@ class PersistentWslCodex:
             request = {
                 "mode": "prewarm" if prewarm else "turn", "workspace": native_path(workspace), "prompt": prompt,
                 "id": launch_id, "model": model, "effort": effort_val,
-                "timeout": max(1, min(720, int(remaining))),
+                "timeout": timeout if not prewarm else 10,
+                "startup_timeout": max(1, int(remaining)),
             }
             report = {}
             dispatched = {"value": False}
             report_ready = threading.Event()
+            worker_ready = threading.Event()
+            turn_started = None
 
             def _wait_turn():
                 while True:
@@ -300,7 +315,9 @@ class PersistentWslCodex:
                         continue
                     if not isinstance(row, dict):
                         continue
-                    if row.get("kind") == "dispatched":
+                    if row.get("kind") == "ready" and row.get("id") == launch_id:
+                        worker_ready.set()
+                    elif row.get("kind") == "dispatched":
                         dispatched["value"] = True
                     elif row.get("kind") == "event" and on_event:
                         on_event(row["data"])
@@ -310,11 +327,11 @@ class PersistentWslCodex:
                         return
 
             waiter = threading.Thread(target=_wait_turn, daemon=True)
-            waiter.start()
             stopping = None
             try:
                 proc.stdin.write((json.dumps(request) + "\n").encode("utf-8"))
                 proc.stdin.flush()
+                waiter.start()
                 while not report_ready.is_set():
                     if proc.poll() is not None:
                         break
@@ -323,11 +340,18 @@ class PersistentWslCodex:
                         stop_path.touch()
                         report_ready.wait(timeout=2.0)
                         break
+                    if worker_ready.is_set() and turn_started is None and not prewarm:
+                        turn_started = time.monotonic()
+                        deadline = turn_started + timeout
+                        proc.stdin.write((json.dumps({"mode": "go", "id": launch_id}) + "\n").encode("utf-8"))
+                        proc.stdin.flush()
                     report_ready.wait(timeout=0.05)
                 waiter.join(timeout=2.0)
             except (OSError, BrokenPipeError):
                 report = {}
             finally:
+                if stopping:
+                    self.close()
                 stop_path.unlink(missing_ok=True)
                 self._last_used = time.monotonic()
             if not report:
@@ -353,7 +377,7 @@ class PersistentWslCodex:
                         "sessions": 0, "status": "provider_error",
                         "error": "Persistent Codex app-server failed before dispatch; strict persistent mode forbids one-shot fallback.",
                     }
-                remaining = deadline - time.monotonic()
+                remaining = timeout if turn_started is None else deadline - time.monotonic()
                 if cancelled() or remaining <= 0:
                     return {
                         "provider": "codex", "backend": "codex", "model_provider": "openai",
@@ -365,7 +389,6 @@ class PersistentWslCodex:
                 )
             if prewarm:
                 if stopping:
-                    self.close()
                     return {**report, "status": stopping}
                 self._active_thread = self._active_thread and report.get("active_thread") is True
             elif report.get("status") == "completed":
@@ -384,8 +407,11 @@ class PersistentWslCodex:
             report.setdefault("quota_group", "chatgpt")
             report.setdefault("model", model)
             report.setdefault("reasoning_effort", effort_val)
+            if dispatched["value"]:
+                report["sessions"] = max(1, report.get("sessions", 0))
             report["timings"] = {
                 **(report.get("timings") or {}),
+                "host_startup_ms": round(((turn_started or t_done) - startup_started) * 1000, 2),
                 "host_process_spawn_ms": round((t_spawned - t0) * 1000, 2),
                 "host_wall_ms": round((t_done - t0) * 1000, 2),
             }

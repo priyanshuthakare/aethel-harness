@@ -1,5 +1,7 @@
 # Project state
 
+Protected Codex builder startup now verifies an ext4 executable cache, initializes App Server and opens the ephemeral thread before the turn budget or session admission starts. The model-free startup check reached thread readiness with zero sessions. [Startup measurements](PERFORMANCE.md#model-free-codex-prewarm)
+
 OpenCode CLI and ACP now disable native title generation. The pinned fixture confirmed that a retryable HTTP 503 still causes two inference POSTs in one native turn. The finalized Zen comparison stays blocked by request enforcement and native baseline prerequisites. Smart Mode remains single-model and the accepted planner specification is preserved. [Request-count verification](OPENCODE_DIAGNOSTICS.md)
 
 The model-free root-cause pass verified native JSON POST and SSE delivery over Hermit's proxy and Bubblewrap in CLI and ACP. A denied background npm plugin install did not prevent fixture completion. The provider-side inference boundary remains unverified. Native stage capture and the inert planner/builder flow now have deterministic coverage. Smart Mode still routes ordinary prompts to one live-qualified Codex backend, with autonomous orchestration disabled. [Diagnostic evidence](OPENCODE_DIAGNOSTICS.md)

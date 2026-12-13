@@ -4,9 +4,26 @@ OpenCode's pinned Windows and WSL CLI and Bubblewrap CLI and ACP completed a syn
 
 ## Model-free Codex prewarm
 
+The builder now has a 120-second startup budget. The worker verifies the proof, checks the existing login, initializes the protected App Server and opens an ephemeral read-only thread. It then waits for the host to acknowledge readiness. The 90-second builder turn budget starts with that acknowledgment. Session admission occurs after the acknowledgment.
+
+These model-free Sol Medium measurements used separate workers and the same source workspace. All samples reported zero sessions. Both new samples negotiated `thread/start`. The first populated the ext4 executable cache and the second reused all three executables. Each staged release was checked against the SHA-256 digests bound by the isolation proof.
+
+| Stage | Inherited prewarm | Cache population | Fresh worker, cached binaries |
+| --- | ---: | ---: | ---: |
+| Runtime preparation | 1.87 s | 2.36 s | 0.059 s |
+| Runtime cache verification, included above | — | 2.16 s | 0.038 s |
+| Executable staging | 17.76 s | 13.72 s | 1.09 s |
+| Source staging from `/mnt/e`, included above | — | 13.12 s | 0 s |
+| Sandbox and proxy setup, measured separately | — | 0.79 s | 0.51 s |
+| `initialize` | 0.30 s | 3.04 s | 0.57 s |
+| `thread/start` | — | 1.38 s | 0.70 s |
+| Host prewarm call through report | 48.73 s | 48.48 s | 8.80 s |
+
+The final proof's two cached measurements took 5.53 and 9.38 seconds through the host report, with 1.01 and 1.08 seconds in executable staging. Run `python scripts/time_codex_cold_start.py` for two fresh-worker samples. The existing cache state determines whether the first sample copies from `/mnt/e`. Cold WSL boot and live model latency were outside this measurement.
+
 The strict planner previously spent 39.03 s outside its 5.80 s native turn. Measured contributions included runtime preparation (3.27 s), sandbox preparation (11.19 s, including 10.22 s executable staging, 0.22 s workspace copy and 0.14 s credential staging), App Server initialization (3.58 s), admission preparation (1.54 s, including 1.30 s of thread setup), worker proof hashing (0.37 s) and login check (0.66 s). Those nested counters cannot be added twice. The historical trace did not separately isolate every WSL launch, interpreter/import or controller transport interval.
 
-`/prewarm` prepares the existing scoped Codex worker before a turn. It does not start a native conversation, dispatch a prompt, or reserve a model lease. The measured first prewarm was **26.78 s** from host wrapper start, including **1.91 s** of runtime extraction before request processing and **8.20 s** of worker request handling. Within the latter, sandbox setup took 6.22 s, including 4.23 s of executable staging and 1.06 s of workspace copy. Initialization took 0.34 s. The remainder includes cold WSL launch, startup/import and transport outside measured handling. The second model-free request reused the same worker in **1.04 s** host time, with zero extraction, staging, copying or App Server initialization. It still checked the proof, native login and current workspace signature. Prewarming shifts setup ahead of turn submission. No new live latency measurement was made.
+The earlier `/prewarm` implementation stopped after App Server initialization. Its first sample took **26.78 s** from host wrapper start, including **1.91 s** of runtime extraction before request processing and **8.20 s** of worker request handling. Within the latter, sandbox setup took 6.22 s, including 4.23 s of executable staging and 1.06 s of workspace copy. Initialization took 0.34 s. The remainder includes WSL launch, startup/import and transport outside measured handling. The second request reused the same worker in **1.04 s** host time, with zero extraction, staging, copying or App Server initialization. It still checked the proof, native login and current workspace signature.
 
 ## Accepted Codex runtime validation
 

@@ -1,5 +1,7 @@
 # Next actions
 
+The Codex Sol Medium builder requires explicit approval of the new builder-only digest. Startup now has its own 120-second budget, with the 90-second turn budget starting at worker readiness. Preserve the accepted specification and fixture base hash. Apply a validated patch only after separate approval of its patch digest. [Startup measurements](PERFORMANCE.md#model-free-codex-prewarm)
+
 The finalized native WSL versus Aethel Zen plan is blocked by native retries. Do not request approval until the one-POST-per-arm limit and an independently restricted native baseline are verified. The builder remains unstarted. [Plan digest and model-free results](OPENCODE_DIAGNOSTICS.md)
 
 The retained Zen timeout is still unresolved. Use the [isolated diagnostic comparison](OPENCODE_DIAGNOSTICS.md) only with separate approval and an eligible baseline. The prior smoke and comparison plans are spent. Preserve the accepted Codex specification (file SHA-256 187198a56b19332d106f1c8651ccea86415bf58435e8878d0074c5dbab9a3922), the fixture base hash and the unused conditional builder allowance. Do not promote OpenCode ACP into ordinary execution.

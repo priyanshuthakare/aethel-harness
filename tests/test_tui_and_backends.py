@@ -9,7 +9,7 @@ import threading
 import time
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 from src.aethel.agent_service import run_turn, select_opencode_provider, settings
 from src.aethel.backends import AGY_EFFORTS, NativeCLI
@@ -823,10 +823,30 @@ class HardeningAuditTests(unittest.TestCase):
         # 1. Crash AFTER 'dispatched' MUST NOT fall back to WslCodex (prevents double model execution)
         class _FakeProcAfterDispatch:
             def __init__(self):
-                import io
-                self.stdin = io.BytesIO()
-                self.stdout = io.BytesIO(b'{"kind":"dispatched","id":"abc"}\n')
+                import queue
+                self.rows = queue.Queue()
+                self.stdin = self
+                self.stdout = self
                 self._poll = None
+
+            def write(self, data):
+                request = json.loads(data)
+                if request["mode"] == "turn":
+                    self.rows.put(json.dumps({"kind": "ready", "id": request["id"]}).encode())
+                elif request["mode"] == "go":
+                    self.rows.put(b'{"kind":"dispatched","id":"abc"}\n')
+                    self.rows.put(self.final_row)
+
+            final_row = b""
+
+            def readline(self):
+                return self.rows.get(timeout=2)
+
+            def flush(self):
+                pass
+
+            def close(self):
+                pass
 
             def poll(self):
                 return self._poll
@@ -847,10 +867,8 @@ class HardeningAuditTests(unittest.TestCase):
 
         # 2. Crash BEFORE 'dispatched' falls back cleanly once
         class _FakeProcBeforeDispatch(_FakeProcAfterDispatch):
-            def __init__(self):
-                super().__init__()
-                import io
-                self.stdout = io.BytesIO(b"")
+            def write(self, data):
+                self.rows.put(b"")
 
         ctrl2 = PersistentWslCodex(idle_ttl=60.0)
         with patch("src.aethel.wsl_codex.proof_ready", return_value=True), \
@@ -863,10 +881,10 @@ class HardeningAuditTests(unittest.TestCase):
 
         # 3. Scope/config/model invalidation + idle reaper timer
         class _FakeProcAlive(_FakeProcAfterDispatch):
+            final_row = b'{"kind":"report","data":{"status":"completed","sessions":1}}\n'
+
             def __init__(self):
                 super().__init__()
-                import io
-                self.stdout = io.BytesIO(b'{"kind":"dispatched","id":"1"}\n{"kind":"report","data":{"status":"completed","sessions":1}}\n')
                 self.closed = False
 
             def poll(self):
@@ -890,6 +908,75 @@ class HardeningAuditTests(unittest.TestCase):
             self.assertFalse(ctrl3.has_active_thread(self.workspace, "gpt-6.3-astra", "medium", scope_key="sig-a"))
             time.sleep(1.25)
             self.assertIsNone(ctrl3._process)
+
+    def test_persistent_codex_startup_timeout_never_releases_turn(self):
+        from src.aethel.wsl_codex import PersistentWslCodex
+
+        clock = [100.0]
+        requests = []
+        proc = MagicMock()
+        proc.poll.return_value = None
+
+        def write(data):
+            request = json.loads(data)
+            requests.append(request["mode"])
+            if request["mode"] == "turn":
+                clock[0] += 121
+
+        proc.stdin.write.side_effect = write
+
+        def read():
+            # The worker acknowledges cancellation when the controller posts the stop file.
+            deadline = time.perf_counter() + 2
+            while not any((self.root / "control").iterdir()) and time.perf_counter() < deadline:
+                time.sleep(0.001)
+            return b""
+
+        proc.stdout.readline.side_effect = read
+        controller = PersistentWslCodex(allow_fallback=False)
+        with patch("src.aethel.wsl_codex.proof_ready", return_value=True), \
+             patch("src.aethel.wsl_codex.subprocess.Popen", return_value=proc), \
+             patch("src.aethel.wsl_codex.CONTROL", self.root / "control"), \
+             patch("src.aethel.wsl_codex.time.monotonic", side_effect=lambda: clock[0]):
+            result = controller.execute_turn(self.workspace, "execution", "hi", 90, lambda: False,
+                                             model="gpt-6.2-sol", effort="medium", on_event=None)
+        self.assertEqual((result["status"], result["sessions"]), ("timeout", 0))
+        self.assertEqual(requests, ["turn", "close"])
+
+    def test_persistent_codex_ready_worker_gets_full_turn_deadline(self):
+        import queue
+        from src.aethel.wsl_codex import PersistentWslCodex
+
+        clock = [100.0]
+        requests = []
+        rows = queue.Queue()
+        proc = MagicMock()
+        proc.poll.return_value = None
+        proc.stdout.readline.side_effect = lambda: rows.get(timeout=2)
+
+        def write(data):
+            request = json.loads(data)
+            requests.append(request)
+            if request["mode"] == "turn":
+                clock[0] += 110
+                rows.put(json.dumps({"kind": "ready", "id": request["id"]}).encode())
+            elif request["mode"] == "go":
+                clock[0] += 89
+                rows.put(b'{"kind":"report","data":{"status":"completed","sessions":1}}\n')
+
+        proc.stdin.write.side_effect = write
+        controller = PersistentWslCodex(allow_fallback=False)
+        self.addCleanup(controller.close)
+        with patch("src.aethel.wsl_codex.proof_ready", return_value=True), \
+             patch("src.aethel.wsl_codex.subprocess.Popen", return_value=proc), \
+             patch("src.aethel.wsl_codex.CONTROL", self.root / "control"), \
+             patch("src.aethel.wsl_codex.time.monotonic", side_effect=lambda: clock[0]):
+            result = controller.execute_turn(self.workspace, "execution", "hi", 90, lambda: False,
+                                             model="gpt-6.2-sol", effort="medium", on_event=None)
+        self.assertEqual((result["status"], result["sessions"]), ("completed", 1))
+        self.assertEqual(requests[0]["timeout"], 90)
+        self.assertEqual(requests[1], {"mode": "go", "id": requests[0]["id"]})
+        self.assertEqual(result["timings"]["host_startup_ms"], 110000)
 
     def test_provider_cache_atomic_and_symlink_safe_and_split_secret_streaming(self):
         from src.aethel import provider_cache

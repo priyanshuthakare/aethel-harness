@@ -95,12 +95,13 @@ def _write_executable_marker(path: Path, digest: str) -> None:
 
 
 def stage_verified_executable(source, fallback, *, name: str, proof=None, expected_sha256: str | None = None,
-                              cache_dir=None):
+                              cache_dir=None, verify_bytes=False):
     """Stage a pinned executable into a read-only private cache after verifying digest and proof."""
     source = Path(source)
     fallback = Path(fallback)
     resolved_cache = cache_dir if cache_dir is not None else _safe_private_cache_base(os.geteuid())
     cache = Path(resolved_cache) if resolved_cache is not None else fallback
+    verify = _verified_executable if verify_bytes else _verified_cached_executable
     with os.fdopen(os.open(source, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), "rb") as binary:
         identity = binary_identity(os.fstat(binary.fileno()))
         if proof is not None:
@@ -110,8 +111,12 @@ def stage_verified_executable(source, fallback, *, name: str, proof=None, expect
                     or (expected_sha256 and digest != expected_sha256)):
                 raise ValueError(f"{name} executable changed since the isolation probe")
             cached = cache / f"{name}-{digest}"
-            if _verified_cached_executable(cached, digest):
+            if verify(cached, digest):
                 return cached, proof, "verified_hit"
+        elif verify_bytes and expected_sha256:
+            cached = cache / f"{name}-{expected_sha256}"
+            if verify(cached, expected_sha256):
+                return cached, {"source_identity": identity, "sha256": expected_sha256}, "verified_hit"
         with tempfile.NamedTemporaryFile(dir=cache, prefix=f".{name}-", delete=False) as staged:
             staged_path = Path(staged.name)
             try:
@@ -135,6 +140,41 @@ def stage_verified_executable(source, fallback, *, name: str, proof=None, expect
             finally:
                 staged_path.unlink(missing_ok=True)
     return cached, {"source_identity": identity, "sha256": digest}, "staged"
+
+
+def stage_codex_release(root, digests, check_deadline):
+    """Copy the verified private cache into a release that can be mounted read-only."""
+    started = time.monotonic()
+    release = root / "release"
+    (release / "bin").mkdir(parents=True)
+    (release / "codex-resources").mkdir()
+    source_stage_ms = 0.0
+    hits = 0
+    upstream = (ROOT / LINUX_CODEX).parent.parent
+    for relative in ("bin/codex", "bin/codex-code-mode-host", "codex-resources/bwrap"):
+        check_deadline()
+        source = upstream / relative
+        target = release / relative
+        expected = digests[source]
+        stage_started = time.monotonic()
+        cached, _, status = stage_verified_executable(
+            source, root, name=f"codex-{target.name}", expected_sha256=expected, verify_bytes=True,
+        )
+        if status == "verified_hit":
+            hits += 1
+        else:
+            source_stage_ms += (time.monotonic() - stage_started) * 1000
+        shutil.copyfile(cached, target)
+        with target.open("rb") as handle:
+            if hashlib.file_digest(handle, "sha256").hexdigest() != expected:
+                raise ValueError(f"Staged {target.name} SHA-256 differs from the isolation proof")
+        target.chmod(0o500)
+    check_deadline()
+    return release, {
+        "executable_staging_ms": round((time.monotonic() - started) * 1000, 2),
+        "binary_source_stage_ms": round(source_stage_ms, 2),
+        "binary_cache_hits": hits,
+    }
 
 
 def _build_runtime_manifest(cache_root: Path, uid: int) -> dict[str, str]:

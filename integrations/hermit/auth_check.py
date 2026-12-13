@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 
-def check(codex):
+def check(codex, *, timeout=30):
     result = {"provider": "codex", "environment": "linux", "authentication_store": "file"}
     uid = os.geteuid()
     if uid == 0:
@@ -30,7 +30,7 @@ def check(codex):
     try:
         process = subprocess.run(
             [str(codex), "-c", 'cli_auth_credentials_store="file"', "login", "status"],
-            env=env, stdin=subprocess.DEVNULL, capture_output=True, timeout=30, check=False,
+            env=env, stdin=subprocess.DEVNULL, capture_output=True, timeout=timeout, check=False,
         )
     except subprocess.TimeoutExpired:
         return dict(result, status="login_status_timeout")
