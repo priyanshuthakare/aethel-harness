@@ -92,13 +92,17 @@ class Sessions:
         row = self.get(session)
         payload = self.handoff(session)
         last_turn = payload["history"][-1] if payload["history"] else None
+        with self.state.connect() as db:
+            total_turns = db.execute("""SELECT COUNT(*) FROM runs
+                                        WHERE project = ? AND json_extract(report, '$.aethel_session_id') = ?""",
+                                     (self.project, session)).fetchone()[0]
         return {
             "session_id": session,
             "workspace": row["workspace"],
             "original_objective": payload["original_objective"],
             "compacted": bool(row.get("compacted")),
             "turns_included": len(payload["history"]),
-            "total_turns": len(self.turns(session, limit=100)),
+            "total_turns": total_turns,
             "last_backend": last_turn.get("backend") if last_turn else None,
             "last_model": last_turn.get("model") if last_turn else None,
             "target_backend": target_backend,

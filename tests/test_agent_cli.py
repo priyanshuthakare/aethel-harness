@@ -104,6 +104,36 @@ class SessionTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "project"):
             Sessions(self.state, "beta").handoff(session)
 
+    def test_handoff_preview_counts_all_session_runs_with_bounded_history(self):
+        owner = Sessions(self.state, "alpha")
+        session = owner.create(self.state.root, "Review workflow boundaries")
+        other_session = owner.create(self.state.root, "Review another workflow")
+        for turn in range(1, 102):
+            run_id = f"run_{turn}"
+            report = {"aethel_session_id": session, "backend": "codex"}
+            self.state.start_run(run_id, "alpha", report)
+            self.state.finish_run(run_id, "completed", report)
+        self.state.start_run("other_session_run", "alpha", {"aethel_session_id": other_session})
+        self.state.start_run("other_project_run", "beta", {"aethel_session_id": session})
+
+        with self.state.connect() as db:
+            db.execute("UPDATE runs SET started = ?", ("2025-01-01T00:00:00Z",))
+
+        preview = owner.handoff_preview(session)
+        self.assertFalse(preview["compacted"])
+        self.assertEqual(preview["total_turns"], 101)
+        self.assertEqual(preview["turns_included"], 3)
+        self.assertEqual([turn["run_id"] for turn in preview["handoff"]["history"]],
+                         ["run_99", "run_100", "run_101"])
+
+        owner.compact(session)
+
+        preview = owner.handoff_preview(session)
+        self.assertTrue(preview["compacted"])
+        self.assertEqual(preview["total_turns"], 101)
+        self.assertEqual(preview["turns_included"], 1)
+        self.assertEqual([turn["run_id"] for turn in preview["handoff"]["history"]], ["run_101"])
+
     def test_blocked_backends_never_spawn_or_fallback(self):
         for name in ("opencode", "antigravity"):
             with patch("src.aethel.agent_service.backend_proof_ready", return_value=False), \
