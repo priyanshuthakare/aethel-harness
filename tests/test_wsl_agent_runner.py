@@ -437,9 +437,8 @@ class WslRunnerTests(unittest.TestCase):
 
             def do_POST(self):
                 length = int(self.headers.get("Content-Length") or "0")
-                if length:
-                    self.rfile.read(length)
-                state["posts"].append({"path": self.path, "time": time.monotonic()})
+                payload = json.loads(self.rfile.read(length)) if length else {}
+                state["posts"].append({"path": self.path, "model": payload.get("model"), "time": time.monotonic()})
                 state["first_post"].set()
                 code, headers, body = response_fn(self.path, len(state["posts"]))
                 self.send_response(code)
@@ -552,6 +551,43 @@ class WslRunnerTests(unittest.TestCase):
             r_stream.close()
         self.assertEqual(srv_err, [])
         return data
+
+    def test_muse_test_model_uses_responses_and_aborts_before_retry(self):
+        import json
+        import uuid
+        from unittest.mock import patch
+
+        import opencode_runner as runner
+
+        cases = (
+            (429, "FreeUsageLimitError: Free usage limit reached", "usage_limit"),
+            (503, "503 Service Unavailable", "provider_error"),
+        )
+        for code, message, expected_status in cases:
+            with self.subTest(status=code), tempfile.TemporaryDirectory(dir="/var/tmp") as temp:
+                base = Path(temp)
+                workspace, release, receipt = (base / name for name in ("workspace", "runner", "receipt"))
+                for directory in (workspace, release, receipt):
+                    directory.mkdir(mode=0o700)
+                (workspace / "unneeded.txt").write_text("The greeting workspace should be empty.", encoding="utf-8")
+                request = {
+                    "id": uuid.uuid4().hex, "model": runner.MUSE_TEST_MODEL, "effort": None,
+                    "prompt": "Reply with OK", "workspace": str(workspace), "timeout": 45,
+                    "allowed_providers": ["opencode"],
+                }
+                body = json.dumps({"error": {"type": "inert_fixture", "message": message}}).encode()
+                with self._run_with_fake_opencode_tls(
+                    base, lambda _path, _count: (code, {"Content-Type": "application/json"}, body),
+                ) as state, patch.object(runner, "receipt", return_value=receipt), patch.object(runner, "emit"):
+                    report = runner.run_in_sandbox(request, release, time.monotonic() + 45)
+
+                self.assertEqual(report["status"], expected_status)
+                self.assertTrue(report["native_retry_aborted"])
+                self.assertEqual(report["staged_files"], 0)
+                self.assertEqual([(row["path"], row["model"]) for row in state["posts"]],
+                                 [("/inference/openai/v1/responses", "muse-ember-1.1-free")])
+                with self.assertRaisesRegex(ValueError, "standalone greeting fixture"):
+                    runner.stage_turn_workspace(dict(request, prompt="Read unneeded.txt"), None, lambda: False)
 
     def test_opencode_cli_and_acp_abort_on_first_429_and_save_redacted_logs_before_cleanup(self):
         import io

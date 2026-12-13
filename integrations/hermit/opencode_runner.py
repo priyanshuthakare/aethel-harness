@@ -60,6 +60,17 @@ READ_ONLY_PERMISSION = {
 
 # Aethel owns the session objective. Avoid a separate provider request to label it.
 OPENCODE_CONFIG = {"permission": READ_ONLY_PERMISSION, "agent": {"title": {"disable": True}}}
+MUSE_TEST_MODEL = "opencode/muse-ember-1.1-free"
+MUSE_TEST_PROMPT = "Reply with OK"
+MUSE_RESPONSES_API = "https://opencode.ai/inference/openai/v1"
+MUSE_TEST_CONFIG = {
+    **OPENCODE_CONFIG,
+    "provider": {"opencode": {"models": {"muse-ember-1.1-free": {
+        "name": "Muse Ember 1.1 Free",
+        "provider": {"npm": "@ai-sdk/openai", "api": MUSE_RESPONSES_API},
+        "cost": {"input": 0, "output": 0},
+    }}}},
+}
 
 _LOG_STAGES = (
     (b"loaded inline config", "config_ready"),
@@ -382,6 +393,12 @@ def stage_opencode(source, fallback, proof=None):
 
 
 def stage_turn_workspace(request, work, interrupted):
+    if request.get("model") == MUSE_TEST_MODEL:
+        if (request["prompt"] != MUSE_TEST_PROMPT or request.get("native_session")
+                or request.get("effort") is not None):
+            raise ValueError("Muse Ember is restricted to the standalone greeting fixture")
+        workspace_source(request["workspace"])
+        return 0, "empty_greeting"
     workspace_free = request.get("workspace_free") is True or (
         "workspace_free" not in request and is_workspace_free_greeting(request["prompt"])
     )
@@ -404,7 +421,8 @@ def _verify_bundled_free_catalog(Sandbox, binary, work, home, outer_env):
     try:
         args, env = box.wrap([str(binary), "--pure", "models", "opencode", "--verbose"],
                              readable=[work, binary], writable=[home],
-                             env={**outer_env, **FREE_TIER_CATALOG_ENV},
+                             env={**outer_env, **FREE_TIER_CATALOG_ENV,
+                                  "OPENCODE_CONFIG_CONTENT": json.dumps(MUSE_TEST_CONFIG)},
                              keep=list(OPENCODE_KEEP_ENV), home=home, chdir=work)
         proc = subprocess.run(args, env=env, stdin=subprocess.DEVNULL,
                               capture_output=True, text=True, timeout=20, check=False)
@@ -412,10 +430,18 @@ def _verify_bundled_free_catalog(Sandbox, binary, work, home, outer_env):
         return {"ok": False, "model": model_id, "error": "catalog_timeout"}
     finally:
         box.close()
-    model = next((meta for name, meta in _parse_opencode_verbose(proc.stdout) if name == model_id), None)
-    cost = (model or {}).get("cost") or {}
+    models = dict(_parse_opencode_verbose(proc.stdout))
+    cost = (models.get(model_id) or {}).get("cost") or {}
+    muse = models.get(MUSE_TEST_MODEL) or {}
+    muse_cost = muse.get("cost") or {}
+    muse_api = muse.get("api") or {}
     return {"ok": proc.returncode == 0 and cost.get("input") == cost.get("output") == 0,
-            "model": model_id, "exit_code": proc.returncode, "network": "none", "model_starts": 0}
+            "model": model_id, "exit_code": proc.returncode, "network": "none", "model_starts": 0,
+            "muse_test_model": {
+                "ok": (proc.returncode == 0 and muse_cost.get("input") == muse_cost.get("output") == 0
+                       and muse_api.get("npm") == "@ai-sdk/openai" and muse_api.get("url") == MUSE_RESPONSES_API),
+                "model": MUSE_TEST_MODEL, "api": muse_api,
+            }}
 
 
 def run_in_sandbox(request, root, deadline):
@@ -431,7 +457,8 @@ def run_in_sandbox(request, root, deadline):
     work.mkdir(mode=0o700, exist_ok=True)
     home_dir = Path.home().resolve()
     perm_json = json.dumps(READ_ONLY_PERMISSION, ensure_ascii=True)
-    cfg_json = json.dumps(OPENCODE_CONFIG, ensure_ascii=True)
+    config = MUSE_TEST_CONFIG if request.get("model") == MUSE_TEST_MODEL else OPENCODE_CONFIG
+    cfg_json = json.dumps(config, ensure_ascii=True)
     outer_env = {
         "PATH": host_path, "HOME": str(cli_home), "XDG_CONFIG_HOME": str(cli_home / ".config"),
         "XDG_DATA_HOME": str(cli_home / ".local/share"), "LANG": "C.UTF-8",
@@ -454,7 +481,8 @@ def run_in_sandbox(request, root, deadline):
         )
         policy_check = _verify_opencode_plan_policy(Sandbox, staged_oc, work, cli_home, outer_env)
         probe_result.setdefault("checks", {})["plan_tool_policy"] = policy_check
-        if not policy_check.get("ok") or not probe_result["checks"]["bundled_free_catalog"]["ok"]:
+        catalog = probe_result["checks"]["bundled_free_catalog"]
+        if not policy_check.get("ok") or not catalog["ok"] or not catalog["muse_test_model"]["ok"]:
             probe_result["status"] = "sandbox_probe_failed"
         return probe_result
 

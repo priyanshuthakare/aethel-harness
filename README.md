@@ -9,10 +9,10 @@ A local CLI for bounded Codex tasks, project-scoped memory, skill routing and ev
 | Provider | Verified scope and current gate |
 | --- | --- |
 | Codex | The planner, read-only builder, and separately approved patch application were verified on the timeout fixture only. The patch changed `request_timeout_seconds` from 15 to 20 on a temporary copy. |
-| OpenCode | The bounded WSL sandbox checks pass. Live Zen free-tier turns are blocked by the reported free usage limit. Managed WSL attempts timed out without provider output, so their exact failure cause remains unconfirmed. |
+| OpenCode | Muse Ember 1.1 Free returned `OK` in one approved greeting turn in the bounded WSL sandbox. Planning and editing with Muse remain unverified. DeepSeek Flash Free hit its free usage limit. |
 | Antigravity | Discovery only. Live execution remains blocked because agent-controlled processes with the same UID can read the staged OAuth credential. |
 
-Next steps are to preserve the fixture evidence, wait until Zen free usage is available before seeking approval for another bounded OpenCode turn, and verify an independent Antigravity credential boundary before enabling execution. [Current evidence and next steps](docs/PROJECT_STATE.md#next-steps)
+Next steps are to preserve the fixture evidence, keep Muse scoped to the greeting test, and verify an independent Antigravity credential boundary before enabling execution. Any further live validation requires a fresh approved plan. [Current evidence and next steps](docs/PROJECT_STATE.md#next-steps)
 
 ## Start
 
