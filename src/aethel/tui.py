@@ -1347,6 +1347,8 @@ class AethelApp(App[int]):
         meta = Text()
         live = bool(snap.get("live_enabled"))
         meta.append(f"{self.backend}", style="green" if live else "yellow")
+        if self.backend == "opencode":
+            meta.append(" (chat-only)", style="yellow")
         meta.append(f" · {self._effective_model()}", style="dim")
         eff = self._effective_effort()
         if eff:
@@ -1627,11 +1629,11 @@ class AethelApp(App[int]):
                 on_event=on_event, quiet=True, on_run_started=on_run_started,
                 submitted_at=submitted_at,
                 background_discovery=True,
-                require_persistent=strict,
+                require_persistent=chosen_backend == "codex",
                 persistent_codex=self._persistent_codex if chosen_backend == "codex" else None,
             )
             self.app.call_from_thread(self._on_turn_done, entry, result, None, submitted_at)
-        except (ValueError, OSError) as exc:
+        except Exception as exc:
             self.app.call_from_thread(self._on_turn_done, entry, None, str(exc), submitted_at)
 
     def _show_routed_selection(self, entry, decision):

@@ -669,10 +669,14 @@ def preview_route(
             )
         else:
             if execution_qualified and mode == "manual":
-                from .agent_service import _backend_ready, settings
+                from .agent_service import resolve_selection, settings
 
-                if not _backend_ready(manual_backend, settings(state)):
-                    raise ValueError(f"Backend '{manual_backend}' is not ready for isolated WSL execution")
+                model, effort = resolve_selection(settings(state), manual_backend, manual_model, manual_effort)
+                kind = "persistent read-only" if manual_backend == "codex" else "chat-only, one-shot Plan"
+                return {"mode": mode, "preset": preset, "task_kind": classify_task(prompt),
+                        "required_profile": required_profile, "backend": manual_backend, "model": model,
+                        "effort": effort, "eligible": True, "reason": f"Manual {manual_backend} ({kind})",
+                        "autonomous_multi_model_enabled": False}
             registry = CapabilityRegistry.from_cached_discovery(
                 state=state, project=project, allowed_opencode_providers=allowed_opencode_providers,
                 telemetry_task_kind=classify_task(prompt),

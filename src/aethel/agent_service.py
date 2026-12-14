@@ -185,14 +185,8 @@ def choose_backend(config, explicit, category):
     return config["backend"]
 
 
-def run_turn(state, project, task, *, backend=None, model=None, effort=None, profile="execution",
-             workspace=None, session=None, timeout=None, category="general", template=None,
-             skills=(), memory=True, on_event=None, quiet=False, on_run_started=None,
-             submitted_at=None, persistent_codex=None, persistent_opencode=None,
-             background_discovery=False, required_tools=(), expected_answer=None, require_persistent=False):
-    t_service_start = time.monotonic()
-    config = settings(state)
-    selected = choose_backend(config, backend, category)
+def resolve_selection(config, selected, model, effort, *, profile="execution", background_discovery=True):
+    """Resolve the exact manual selection for both inspection and dispatch."""
     if selected not in BACKENDS:
         raise ValueError("Unknown native agent backend")
     if selected in BLOCKERS:
@@ -204,8 +198,8 @@ def run_turn(state, project, task, *, backend=None, model=None, effort=None, pro
             if not backend_credential_isolated("antigravity"):
                 raise ValueError(BLOCKERS["antigravity"])
         if selected == "opencode" and not _opencode_allowed(config):
-            raise ValueError("OpenCode requires an authorized subscription or explicit free-tier selection (`aethel providers select-opencode`).")
-    if backend is None and selected not in config["enabled"]:
+            raise ValueError("Backend 'opencode' is not ready. Chat-only OpenCode requires an authorized subscription or explicit free-tier selection (`aethel providers select-opencode`).")
+    if selected not in config["enabled"]:
         raise ValueError("The selected backend is disabled in local settings")
     if selected != "antigravity" and not _backend_ready(selected, config):
         raise ValueError(BLOCKERS.get(
@@ -249,6 +243,19 @@ def run_turn(state, project, task, *, backend=None, model=None, effort=None, pro
         if effort is not None and effort not in match.get("efforts", ()):
             raise ValueError("Selected OpenCode effort variant is unavailable for this model")
 
+    return model, effort
+
+
+def run_turn(state, project, task, *, backend=None, model=None, effort=None, profile="execution",
+             workspace=None, session=None, timeout=None, category="general", template=None,
+             skills=(), memory=True, on_event=None, quiet=False, on_run_started=None,
+             submitted_at=None, persistent_codex=None, persistent_opencode=None,
+             background_discovery=False, required_tools=(), expected_answer=None, require_persistent=False):
+    t_service_start = time.monotonic()
+    config = settings(state)
+    selected = choose_backend(config, backend, category)
+    model, effort = resolve_selection(config, selected, model, effort, profile=profile,
+                                      background_discovery=background_discovery)
     t_readiness_done = time.monotonic()
     timeout = config["timeout"] if timeout is None else timeout
     if not 10 <= timeout <= 720:

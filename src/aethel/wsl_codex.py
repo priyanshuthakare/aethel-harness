@@ -347,6 +347,10 @@ class PersistentWslCodex:
                         proc.stdin.flush()
                     report_ready.wait(timeout=0.05)
                 waiter.join(timeout=2.0)
+            except KeyboardInterrupt:
+                stopping = "cancelled"
+                stop_path.touch()
+                report_ready.wait(timeout=2.0)
             except (OSError, BrokenPipeError):
                 report = {}
             finally:
@@ -387,9 +391,9 @@ class PersistentWslCodex:
                 return WslCodex(model, effort_val, on_event).execute(
                     workspace, profile, prompt, max(1, int(remaining)), cancelled,
                 )
+            if stopping:
+                return {**report, "status": stopping}
             if prewarm:
-                if stopping:
-                    return {**report, "status": stopping}
                 self._active_thread = self._active_thread and report.get("active_thread") is True
             elif report.get("status") == "completed":
                 self._active_thread = True
@@ -397,8 +401,6 @@ class PersistentWslCodex:
                 self._last_effort = effort_val
             else:
                 self._active_thread = False
-                if stopping:
-                    report["status"] = stopping
             self._schedule_reaper()
             t_done = time.monotonic()
             report.setdefault("provider", "codex")

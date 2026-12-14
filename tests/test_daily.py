@@ -3,6 +3,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 from src.aethel.context import ROOT, assemble
@@ -41,3 +42,22 @@ class DailyTests(unittest.TestCase):
             self.assertIn("opencode", prompt)
             self.assertLessEqual(len(prompt), 9000)
             self.assertEqual(sources[0]["handoff"], "s")
+
+    def test_manual_route_matches_configured_execution_and_limits(self):
+        from src.aethel.agent_service import run_turn
+        from src.aethel.smart_mode import preview_route
+
+        with tempfile.TemporaryDirectory() as tmp, patch("src.aethel.agent_service.proof_ready", return_value=True), \
+             patch("src.aethel.agent_service.WslCodex") as provider, \
+             patch("src.aethel.agent_service.NativeCLI.models", return_value={"models": [{"id": "custom", "efforts": ["high"]}]}):
+            state = State(tmp)
+            (state.root / "providers.toml").write_text('[model]\ncodex="custom"\n[effort]\ncodex="high"\n')
+            route = preview_route("hi", mode="manual", state=state, execution_qualified=True)
+            self.assertTrue(route["eligible"])
+            self.assertEqual((route["model"], route["effort"]), ("custom", "high"))
+            for status, word in (("timeout", "timed out"), ("cancelled", "cancelled"), ("usage_limit", "quota")):
+                provider.return_value.execute.return_value = {"status": status}
+                result = run_turn(state, "p", "hi", workspace=tmp, quiet=True)
+                self.assertEqual(provider.call_args.args[:2], (route["model"], route["effort"]))
+                self.assertIn(word, result["error"])
+            self.assertEqual(provider.return_value.execute.call_count, 3)

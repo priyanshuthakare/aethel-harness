@@ -85,6 +85,8 @@ class Terminal:
                 show([NativeCLI(name).capabilities() for name in BACKENDS])
             elif len(values) == 1 and values[0] in BACKENDS:
                 self.backend, self.model, self.effort = values[0], None, None
+                if self.backend == "opencode":
+                    print("OpenCode is chat-only (one-shot Plan).")
                 if self.backend in BLOCKERS:
                     print(BLOCKERS[self.backend])
             else:
@@ -215,7 +217,7 @@ class Terminal:
             print(decision.reason, flush=True)
         result = run_turn(self.state, self.project, task, backend=backend, model=model, effort=effort,
                           workspace=self.workspace, session=self.session, on_event=event,
-                          background_discovery=strict, require_persistent=strict,
+                          background_discovery=True, require_persistent=backend == "codex",
                           persistent_codex=self._persistent_codex if backend == "codex" else None)
         self.session = result["aethel_session_id"]
         if result.get("answer") and not showed:
@@ -240,7 +242,8 @@ def interactive(state, project, workspace=None, backend="codex", session=None, *
     try:
         while True:
             try:
-                line = input(f"{console.project}/{console.backend}> ").strip()
+                label = "opencode (chat-only)" if console.backend == "opencode" else console.backend
+                line = input(f"{console.project}/{label}> ").strip()
                 if line.startswith("/"):
                     if not console.slash(line):
                         return 0

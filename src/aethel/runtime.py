@@ -120,6 +120,12 @@ def run(state, project, workspace, profile, task, timeout, adapter_id, routes,
             timings.update(result.get("timings") or {})
             timings["backend_wall_ms"] = round((t_exec1 - t_exec0) * 1000, 2)
             report.update(result)
+            errors = {"usage_limit": "Provider quota or rate limit reached. Wait for the reset or switch provider.",
+                      "timeout": "Turn timed out. Check the run timing before resubmitting.",
+                      "cancelled": "Turn cancelled by user."}
+            if result["status"] in errors:
+                detail = result.get("error") or ""
+                report["error"] = (errors[result["status"]] + " " + detail).strip()
             report.update(task_outcome(result, required_tools, expected_answer))
             if report["execution_outcome"] in {"task_failed", "task_unverified", "partial"}:
                 report["status"] = report["execution_outcome"]
