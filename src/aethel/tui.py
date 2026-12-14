@@ -1068,7 +1068,7 @@ class AethelApp(App[int]):
     }
     .welcome-banner {
         height: auto;
-        margin: 1 0 1 0;
+        margin: 1 0 1 1;
     }
     .entry-user {
         height: auto;
@@ -1234,6 +1234,7 @@ class AethelApp(App[int]):
         self.model: str | None = self.config["model"].get(self.backend)
         self.effort: str | None = self.config["effort"].get(self.backend)
         self.session: str | None = session
+        self._session_name = None
         self.portable_handoff = False
         self.routing_mode = "manual"
         self.routing_preset = "balanced"
@@ -1252,6 +1253,7 @@ class AethelApp(App[int]):
         if self.session:
             row = Sessions(self.state, self.project).get(self.session)
             self.workspace = Path(row["workspace"])
+            self._session_name = row.get("name")
 
     def copy_to_clipboard(self, text: str) -> None:
         """Write copied text to real OS clipboard in addition to Textual OSC-52."""
@@ -1294,11 +1296,12 @@ class AethelApp(App[int]):
     def on_mount(self) -> None:
         self.theme = "ansi-dark"
         self._sync_chrome()
-        self._mount_heading()
+        if not self.session:
+            self._mount_heading()
         if self.session:
             self._load_session_history(self.session)
         self.query_one("#composer", PromptComposer).focus()
-        self._warm_inventory(self.backend, self._switch_generation)
+        self.call_after_refresh(self._warm_inventory, self.backend, self._switch_generation)
 
     def on_unmount(self) -> None:
         self._persistent_codex.close()
@@ -1322,8 +1325,9 @@ class AethelApp(App[int]):
             try:
                 def _load():
                     cli = NativeCLI(backend_name)
+                    hint = cli.auth() if backend_name == "codex" else None
+                    c = cli.capabilities(include_wsl_auth=True, allow_cache=False, config=config, wsl_auth_hint=hint)
                     inv = cli.models(detailed=True, use_cache=True, allowed_opencode_providers=allowed)
-                    c = cli.capabilities(include_wsl_auth=True, allow_cache=True, config=config)
                     return c, inv
 
                 cap, inv = provider_cache.single_flight(f"warm:{backend_name}:{allowed}", _load)
@@ -1369,20 +1373,56 @@ class AethelApp(App[int]):
             meta.append("   blocked (f2 switch)", style="yellow")
         elif self._leader_pending:
             meta.append("   ^x (m:model p:provider l:sessions n:new c:compact e:editor t:theme)", style="cyan")
+        width = self.size.width or 80
+        meta.truncate(max(1, width - 5), overflow="ellipsis")
         self.query_one("#composer-meta", Static).update(meta)
-
-        width = self.size.width or 120
         status = Text(no_wrap=True, overflow="ellipsis")
-        ws_label = str(self.workspace) if width >= 115 else self.workspace.name
-        status.append(f"{self.project}", style="bold")
-        status.append(f" ({ws_label})", style="dim")
+        status.append(self._project_label(), style="bold")
         if self.session:
-            status.append(f" · {self.session[:8]}", style="dim")
-            if self.portable_handoff:
-                status.append(" portable", style="cyan")
-        hints = "   ^p palette · f3 model · f2 provider · f5 sessions · ^g editor" if width >= 100 else "   ^p · f3 · f5 · /help"
-        status.append(hints, style="dim")
+            status.append("  /  " + (self._session_name or self.session[:8]), style="cyan")
+        else:
+            status.append("  /  new session", style="dim")
+        if width >= 76:
+            status.append("     F5 resume   Ctrl+N new   /help", style="dim")
         self.query_one("#status-bar", Static).update(status)
+        for banner in self.query("#welcome-banner"):
+            banner.update(self._heading(snap))
+
+    def _project_label(self):
+        return self.workspace.name if self.project.startswith("dir-") else self.project
+
+    def _heading(self, snap):
+        available = max(16, (self.query_one("#main-pane").size.width or self.size.width) - 5)
+        text = Text()
+        text.append("AETHEL", style="bold cyan")
+        text.append("  /  Harness\n" if self.size.height < 15 else "  /  Harness\n\n", style="dim")
+        status = "checking"
+        if self.backend == "antigravity":
+            status = "discovery only"
+        elif self.backend == "opencode":
+            status = "chat only" if snap.get("live_enabled") else "unavailable"
+        elif not snap.get("live_enabled"):
+            status = "run aethel doctor"
+        elif snap.get("wsl_auth_status") == "chatgpt_file_login_ready":
+            status = "ready" if not snap.get("stale") else "cached"
+        elif snap.get("wsl_auth_status") not in (None, "unchecked"):
+            status = "check login"
+        elif self._refreshing_backend is None:
+            status = "login unchecked"
+        values = [("Project", self._project_label()), ("Session", self._session_name or (self.session or "New")[:8]),
+                  ("Provider", self.backend + " / " + status), ("Model", self._effective_model())]
+        for key, value in values:
+            text.append(f"{key:<10}", style="dim")
+            label = Text(terminal_text(value).replace("\n", " "))
+            label.truncate(available - 10, overflow="ellipsis")
+            text.append(label.plain, style="bold" if key == "Project" else "green" if key == "Provider" and status == "ready" else "")
+            text.append("\n")
+        if self.size.height >= 15:
+            text.append("\n")
+        for key, action in [("F5", "Resume"), ("Ctrl+N", "New"), ("/help", "Commands")]:
+            text.append(key, style="bold cyan")
+            text.append(" " + action + "   ")
+        return text
 
     def _refresh_sidebar(self) -> None:
         if not self.query_one("#session-sidebar", SessionSidebar).display:
@@ -1396,28 +1436,8 @@ class AethelApp(App[int]):
         transcript.scroll_end(animate=False)
 
     def _mount_heading(self) -> None:
-        snap = _backend_status_snapshot(self.backend, self.config)
-        state_str = "ready" if snap.get("live_enabled") else "checking / blocked"
-        if not self.session:
-            banner = Text()
-            rows = (
-                ("▄▀▄ █▀▀ ▀█▀ █ █ █▀▀ █  ", "   █ █ ▄▀▄ █▀▄ █▄ █ █▀▀ █▀▀ █▀▀"),
-                ("█▀█ █▀   █  █▀█ █▀  █  ", "   █▀█ █▀█ █▀▄ █ ▀█ █▀  ▀▀█ ▀▀█"),
-                ("▀ ▀ ▀▀▀  ▀  ▀ ▀ ▀▀▀ ▀▀▀", "   ▀ ▀ ▀ ▀ ▀ ▀ ▀  ▀ ▀▀▀ ▀▀▀ ▀▀▀"),
-            )
-            for left, right in rows:
-                banner.append(left, style="bold")
-                banner.append(right, style="dim")
-                banner.append("\n")
-            banner.append(f"\n{self.project} · {self.workspace} · {self.backend}/{self._effective_model()} ({state_str}) · /help", style="dim")
-            self._append_transcript(Static(banner, id="welcome-banner", classes="welcome-banner"))
-            return
-        text = Text()
-        text.append("aethel", style="bold")
-        text.append(f"  {self.project} · {self.workspace}", style="dim")
-        text.append("\n")
-        text.append(f"{self.backend}/{self._effective_model()} · {state_str} · /help for commands", style="dim")
-        self._append_transcript(Static(text, classes="entry-heading"))
+        self._append_transcript(Static(self._heading(_backend_status_snapshot(self.backend, self.config)),
+                                       id="welcome-banner", classes="welcome-banner"))
 
     def _remove_welcome_banner(self) -> None:
         for banner in self.query("#welcome-banner"):
@@ -1552,6 +1572,7 @@ class AethelApp(App[int]):
             return
         row = mgr.get(session_id)
         self.session = row["id"]
+        self._session_name = row.get("name")
         self.workspace = Path(row["workspace"])
         turns = mgr.turns(self.session, limit=1)
         last_backend = turns[-1].get("backend") if turns else None
@@ -1559,8 +1580,6 @@ class AethelApp(App[int]):
         transcript = self.query_one("#transcript", VerticalScroll)
         for child in list(transcript.children):
             child.remove()
-        self._remove_welcome_banner()
-        self._mount_heading()
         self._load_session_history(self.session)
         self._append_transcript(SystemEntry(f"resumed session {self.session[:8]} ({self.workspace})", tone="success"))
         self._sync_chrome()
@@ -1667,17 +1686,13 @@ class AethelApp(App[int]):
         self._turn_active = False
         self._active_run_id = None
         if error is not None:
+            error = terminal_text(error).strip().partition("\n")[0][:160] or "Turn failed"
             if error.startswith("OpenCode catalog is unavailable") and self.backend == "opencode":
                 self._warm_inventory("opencode", self._switch_generation)
             status = "blocked" if any(k in error.lower() for k in ("isolated", "sandbox", "login", "authorized", "free-tier", "metered", "ready")) else "error"
             entry.finish(status=status, error=error)
             if status == "blocked":
-                ready_alts = [b for b in BACKENDS if b != self.backend and _backend_live(b, self.config)]
-                hint = f" ({', '.join(ready_alts)} ready via F2 or /provider)" if ready_alts else ""
-                self._append_transcript(SystemEntry(
-                    f"selected backend '{self.backend}' did not execute — kept '{self.backend}' selected{hint}",
-                    tone="warning",
-                ))
+                self._append_transcript(SystemEntry("No turn sent. Check aethel doctor.", tone="warning"))
             self._sync_chrome()
             return
         assert result is not None
@@ -1881,6 +1896,8 @@ class AethelApp(App[int]):
         elif command == "/rename":
             try:
                 result = Sessions(self.state, self.project).rename(self.session, " ".join(values))
+                self._session_name = result["name"]
+                self._sync_chrome()
                 self._append_transcript(SystemEntry(f"Renamed session to {result['name']}"))
                 self._refresh_sidebar()
             except ValueError as exc:
@@ -1912,6 +1929,7 @@ class AethelApp(App[int]):
                     raise ValueError("Project workspace must be a directory")
                 self.project = project_id(values[0])
                 self.workspace = path
+                self._session_name = None
                 self.session = None
                 self.portable_handoff = False
                 self._sync_chrome()
@@ -2043,10 +2061,13 @@ class AethelApp(App[int]):
             self.notify("Finish or cancel this turn before starting a session")
             return
         self.session = None
+        self._session_name = None
         self.portable_handoff = False
         self._sync_chrome()
         self._refresh_sidebar()
-        self._append_transcript(SystemEntry("new portable session ready"))
+        self.query_one("#transcript", VerticalScroll).remove_children()
+        self.call_after_refresh(self._mount_heading)
+        self.query_one("#composer", PromptComposer).focus()
 
     def action_compact_session(self) -> None:
         if not self.session:
@@ -2062,7 +2083,7 @@ class AethelApp(App[int]):
         transcript = self.query_one("#transcript", VerticalScroll)
         for child in list(transcript.children):
             child.remove()
-        self._mount_heading()
+        self.call_after_refresh(self._mount_heading)
 
     def action_pick_provider(self) -> None:
         def done(choice: str | None) -> None:
