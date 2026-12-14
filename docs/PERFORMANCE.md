@@ -1,5 +1,9 @@
 # Ordinary execution performance
 
+## Windows beta opening
+
+Five separate Windows Python processes used the checkout environment and a temporary project at 120 by 40. Time through focused composer in Textual run_test was 2712, 760, 763, 783 and 771 ms, median 771 ms. The first sample used fresh state. The other samples reused it. This includes imports and mounting, and excludes real display rendering, background discovery completion and any model or worker startup. The difference from the earlier median is small. There is no measured speedup claim.
+
 ## Daily terminal startup, December 15, 2026
 
 Five Windows launches from a temporary directory used the existing Python 3.13.7 installation. No prompt was sent.
@@ -22,13 +26,13 @@ These model-free Sol Medium measurements used separate workers and the same sour
 | Runtime preparation | 1.87 s | 2.36 s | 0.059 s |
 | Runtime cache verification, included above | — | 2.16 s | 0.038 s |
 | Executable staging | 17.76 s | 13.72 s | 1.09 s |
-| Source staging from `/mnt/e`, included above | — | 13.12 s | 0 s |
+| Source staging from `/mnt/<drive>`, included above | — | 13.12 s | 0 s |
 | Sandbox and proxy setup, measured separately | — | 0.79 s | 0.51 s |
 | `initialize` | 0.30 s | 3.04 s | 0.57 s |
 | `thread/start` | — | 1.38 s | 0.70 s |
 | Host prewarm call through report | 48.73 s | 48.48 s | 8.80 s |
 
-The final proof's two cached measurements took 5.53 and 9.38 seconds through the host report, with 1.01 and 1.08 seconds in executable staging. Run `python scripts/time_codex_cold_start.py` for two fresh-worker samples. The existing cache state determines whether the first sample copies from `/mnt/e`. Cold WSL boot and live model latency were outside this measurement.
+The final proof's two cached measurements took 5.53 and 9.38 seconds through the host report, with 1.01 and 1.08 seconds in executable staging. Run `python scripts/time_codex_cold_start.py` for two fresh-worker samples. The existing cache state determines whether the first sample copies from `/mnt/<drive>`. Cold WSL boot and live model latency were outside this measurement.
 
 The strict planner previously spent 39.03 s outside its 5.80 s native turn. Measured contributions included runtime preparation (3.27 s), sandbox preparation (11.19 s, including 10.22 s executable staging, 0.22 s workspace copy and 0.14 s credential staging), App Server initialization (3.58 s), admission preparation (1.54 s, including 1.30 s of thread setup), worker proof hashing (0.37 s) and login check (0.66 s). Those nested counters cannot be added twice. The historical trace did not separately isolate every WSL launch, interpreter/import or controller transport interval.
 
@@ -104,8 +108,8 @@ The corresponding regressions pass in both environments: consecutive greetings w
 
 ```powershell
 .\.venv\Scripts\python.exe -m unittest discover -s tests
-wsl -d Ubuntu-24.04 --user aethel --cd $PWD.Path --exec /usr/bin/python3 -m unittest discover -s tests
-wsl -d Ubuntu-24.04 --user aethel --cd $PWD.Path --exec /usr/bin/python3 scripts/benchmark_perf.py
+wsl -d Ubuntu-24.04 --cd $PWD.Path --exec /usr/bin/python3 -m unittest discover -s tests
+wsl -d Ubuntu-24.04 --cd $PWD.Path --exec /usr/bin/python3 scripts/benchmark_perf.py
 ```
 
 
@@ -188,7 +192,7 @@ The terminal capture, SQLite state, verification and timing reports are under `.
 
 ```powershell
 .\.venv\Scripts\python.exe scripts\benchmark_perf.py
-wsl -d Ubuntu-24.04 --user aethel --cd $PWD.Path --exec /usr/bin/python3 scripts/benchmark_perf.py
+wsl -d Ubuntu-24.04 --cd $PWD.Path --exec /usr/bin/python3 scripts/benchmark_perf.py
 .\.venv\Scripts\python.exe scripts\benchmark_perf.py --plan-opencode
 ```
 

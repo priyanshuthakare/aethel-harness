@@ -113,7 +113,7 @@ Phase 4 TUI usability, authentication lifecycle, streaming & performance verific
 - Deterministic performance benchmarks (`scripts/benchmark_perf.py`, strictly offline component timings — separate from prior un-instrumented live `c2fb2e3a` `18.72s` run and never summed as its exact decomposition):
   - Windows `.venv`: provider switch `1.565ms`, cached provider picker sync push `43.535ms` (`174.695ms` pilot roundtrip), cached model picker sync push `2.214ms` (151 models, `113.217ms` pilot roundtrip), greeting `context.assemble()` `1.300ms` cold / `0.883ms` warm (`79` chars), runtime persistence mock `32.83ms` total wall (`11.97ms` orchestration overhead).
   - WSL (`Ubuntu-24.04`): `copy_workspace()` (`98` files) `1,779.901ms`, integrity-verified `cached_runtime()` `7,652.9ms` first extract / `83.491ms` warm verified hit, 500 streaming deltas parse `210.119ms`.
-- Installed user launchers (`%LOCALAPPDATA%\Aethel\bin\aethel.cmd` from `%TEMP%` on Windows, `/home/aethel/.local/bin/aethel` from `/tmp` in WSL) passed `status` checks preserving caller working directory.
+- Installed user launchers (`%LOCALAPPDATA%\Aethel\bin\aethel.cmd` from `%TEMP%` on Windows, `$HOME/.local/bin/aethel` from `/tmp` in WSL) passed `status` checks preserving caller working directory.
 - Deterministic Textual fixture screenshots rendered under `.aethel/screenshots/` (`01-fresh-80col.png` updated with OpenCode-style block-letter `AETHEL HARNESS` welcome banner; `02-conversation-120col.png` through `08-conversation-160col.png`).
 - Zero new authenticated model turns, live handoffs, or learning experiments were executed during this work.
 

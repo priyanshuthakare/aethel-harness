@@ -73,7 +73,7 @@ class ModelDiscoveryAndBackendTests(unittest.TestCase):
 
     def test_codex_models_parses_all_models_and_distinguishes_verification(self):
         lines = [
-            {"id": 1, "result": {"codexHome": "/home/aethel/.codex"}},
+            {"id": 1, "result": {"codexHome": "/home/example/.codex"}},
             {"method": "configWarning", "params": {}},
             {"id": 2, "result": {"data": SAMPLE_CODEX_MODELS}},
         ]

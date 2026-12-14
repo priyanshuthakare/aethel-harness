@@ -1,10 +1,8 @@
 # Next actions
 
-## Daily terminal validation
+## Windows beta
 
-The current two-turn Codex plan is local at `.aethel/phase4-plans/daily-29788421b1857d6241538d5f41dd15492d2b37c56bba081c8618eecaf2e83274.json`. It requires explicit user approval of `29788421b1857d6241538d5f41dd15492d2b37c56bba081c8618eecaf2e83274`. No turn has run. Earlier drafts and receipt digests do not authorize it. The digest covers the canonical JSON object with sorted keys, compact separators and ASCII escaping. Check all source hashes and the current WSL proof before execution. This custom plan is separate from `providers approve-smoke`, which targets the source checkout and must not be used for this validation.
-
-Use a fresh disposable workspace containing exactly the three specified files and fresh state. Allow one strict persistent Codex read and a conditional proposal in the same session, with no retries, fallback or editor starts. Stop if the first read fails acceptance. Require separate user approvals of the actual patch and its inverse, and run the isolated test after apply. No live OpenCode plan is pending. The prior single-file builder approval was spent.
+The two-turn approval was consumed and both disposable changes were reversed. No plan or patch is awaiting approval. See [decisions](DECISIONS.md) for digests. Keep this repository private. Before external distribution, the owner must choose the project's license and review third-party notices. Have a new tester complete personal WSL login and check the opening on a physical terminal. Any new live acceptance run needs a new exact plan and approval.
 
 ## Historical notes
 
@@ -51,11 +49,11 @@ The one-start OpenCode performance plan `1321e235c81eeaac49a4779a9f96c58df0205ce
 The current model-free workflows are available from the Windows checkout.
 
 ```powershell
-Set-Location E:\opensource_projects\aethel-harness
+# From the checkout
 .\aethel.cmd providers doctor
 .\.venv\Scripts\python.exe scripts\benchmark_perf.py --plan-opencode
 .\.venv\Scripts\python.exe -m unittest discover -s tests
-wsl -d Ubuntu-24.04 --user aethel --cd $PWD.Path --exec /usr/bin/python3 -m unittest discover -s tests
+wsl -d Ubuntu-24.04 --cd $PWD.Path --exec /usr/bin/python3 -m unittest discover -s tests
 ```
 
 When files covered by the sandbox proof change, refresh the affected proof via `.\aethel.cmd providers check opencode` or `.\aethel.cmd providers check codex`. These checks use zero model starts. Run `/perf` in the terminal to inspect the latest project run. Use `/perf RUN_ID` for a particular run.

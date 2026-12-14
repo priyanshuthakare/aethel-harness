@@ -1,132 +1,55 @@
 # Daily use
 
-## Install and launch
+Start with the [PowerShell quick start](../README.md#quick-start). Review [privacy](PRIVACY.md) before opening a workspace.
 
-Use a checkout on a local drive and Python 3.12 or newer with SQLite FTS5. The standard library is enough for the plain terminal and local session operations. From the checkout run the following checks.
+## Sessions
 
-```powershell
-python -m unittest discover -s tests
-.\aethel.cmd config validate
-.\aethel.cmd interactive --plain
-```
-
-For the Textual interface, use `uv sync --frozen --no-install-project` in the checkout if you have uv, or create `.venv` with `python -m venv .venv` and install `"textual>=8.0.0"` with `.\.venv\Scripts\python.exe -m pip install "textual>=8.0.0"`. The Windows launcher uses that environment automatically. Without Textual it opens the plain terminal.
-
-For one-command access from another project, use the absolute checkout launcher or put the checkout on PATH. The following affects only the current shell.
+Run `aethel` from the project folder. Press F5 or enter `/sessions` for saved sessions. Use `/resume SESSION_ID` with the full ID. Ctrl+N or `/new` clears the selection and the next submission starts a session. Use `/rename Import audit` once a session exists. Enter sends, Shift+Enter inserts a newline and `/exit` quits. To create a session without a model turn, use the shell.
 
 ```powershell
-$env:Path = 'E:\opensource_projects\aethel-harness;' + $env:Path
-aethel
+aethel sessions create "Review importer"
+aethel sessions list
+aethel sessions rename SESSION_ID "Import audit"
+aethel resume SESSION_ID
 ```
 
-For persistent access use the managed launcher below and add the directory shown by `launcher status` to your user PATH. Open a new terminal after changing PATH. In Ubuntu-24.04 WSL run `sh /mnt/e/opensource_projects/aethel-harness/bin/aethel` or add its containing directory to PATH. Keep each session on the OS that created it because workspace paths are absolute.
+The project key derives from the resolved launch directory. Return to the same directory after restarting. Keep workspace paths stable. If using `--project`, use a unique, consistent value per project. `/handoff` previews the portable context, normally the objective and up to three recent turns, shortened when space is tight. `/compact` reduces future portable history to the latest turn. A restarted worker can lose native thread context.
 
-From the checkout, install the reversible user-level launchers and inspect the PATH instructions.
+## Model and routing
 
-```powershell
-.\aethel.cmd launcher install --wsl
-.\aethel.cmd launcher status
-```
+Use `/mode manual` and `/provider codex`. F3 opens models. F4 selects effort. `/mode smart balanced` uses the qualified Codex route. `/route PROMPT` previews the selection without contacting a model. Eligibility describes routing only. Login and quota can still block a turn. Run `aethel doctor` in PowerShell for current readiness and check the response footer for the actual route. OpenCode and Antigravity cannot run daily tasks. No cross-provider continuation is supported in this beta.
 
-Remove only managed launcher files with the following command.
+## Review a change
 
-```powershell
-.\aethel.cmd launcher uninstall --wsl
-```
-
-## Prepare model access
-
-The checkout excludes native binaries, the Hermit archive, authentication and isolation receipts. On Windows the backend expects Ubuntu-24.04 WSL with the ordinary account `aethel`, Python 3.12 and working unprivileged user namespaces. Follow [Hermit setup](HERMIT.md) to export `.aethel/native-hermit/native-runtime.tar`. Stage the official Linux x64 Codex 0.177.1 package under `upstream/codex-linux-0.177.1/`. Keep `bin/codex`, `bin/codex-code-mode-host` and `codex-resources/bwrap` together under `package/vendor/x86_64-unknown-linux-musl/`. Codex requires the WSL user's existing ChatGPT file login. Windows login alone is insufficient. Keep credentials out of the checkout and project.
-
-```powershell
-aethel providers check codex
-aethel providers doctor
-```
-
-Require a verified matching proof before dispatch. Refresh it after any covered source, binary or runtime change. For optional OpenCode chat, stage the pinned Linux 1.19.6 executable at `upstream/opencode-linux/bin/opencode`, run `aethel providers check opencode` and explicitly select a provider. For Zen free tier only, use `aethel providers select-opencode opencode` then `aethel models list --provider opencode --refresh`. After /provider opencode, use /model to select an eligible free catalog ID. Muse Ember is restricted to the standalone greeting fixture and unavailable for daily chat. Quota is unknown unless measured. OpenCode is chat-only. Native CLI retries may occur on provider errors even though Aethel submits once. Keep ACP and Antigravity out of daily routing.
-
-## Sessions and routing
-
-The default project key derives from the resolved launch directory. At the checkout root it remains `default`. Use `aethel --project default` for legacy unscoped history, or use a consistent explicit project name. Avoid sharing a project key across unrelated workspaces. `/new` starts a session on the next submission. Use `/rename Import audit`, `/sessions` and `/resume SESSION_ID` to switch. The CLI also supports `aethel sessions create "Review importer"`, `aethel sessions list`, `aethel sessions rename SESSION_ID "Import audit"` and `aethel resume SESSION_ID` in a terminal.
-
-Use `/mode manual` for the selected backend or `/mode smart balanced` for the qualified Codex route. Smart Mode overrides the manual selection while active. Preview a normal prompt with `/route PROMPT` and check the actual result footer. Proof or catalog changes can block a subsequent submission. `/handoff` shows the last three turns and original objective, shortened to fit the prompt if needed. Exact short greetings and acknowledgments omit portable context. Native threads stay with their own backend.
-
-On a quota error wait for reset or manually switch to an authorized backend. Check `/perf` in Textual for timing and use `aethel runs inspect RUN_ID` from the shell. Persistent Codex startup has its own ceiling of 120 seconds. The ordinary turn default is 90 seconds, with preparation charged against that turn budget. WSL requires at least 10 seconds left after preparation. Use Ctrl+C to cancel a model turn. Interactive Codex fails closed on worker failure.
-
-## Review, apply, test and roll back
-
-Open a separate project outside this checkout. Use forward slashes and double quotes around filenames containing spaces. Choose one to eight existing, owned Python or JSON files. Each file must be regular, single-link UTF-8 text up to 256 KiB. Hidden and protected paths are excluded. Keep secrets out of the project. Aethel stores original and proposed text in the private state database.
+Use a separate project outside the Aethel checkout. Choose one to eight existing Python or JSON files. Use regular, single-link UTF-8 text files up to 256 KiB, forward slashes and double quotes for filenames with spaces. Hidden and protected paths are excluded.
 
 ```text
-/mode manual
-/provider codex
 /edit price.py prices.json -- Change the unit price from 2 to 3 in both files
 /diff
 /apply FULL_DIGEST_FROM_DIFF
 /test
+/diff
 /rollback FULL_DIGEST_FROM_INVERSE_DIFF
 /test
 ```
 
-Only `/edit` submits a model turn in this example. Review all hunks before entering the full digest. A new proposal supersedes an unapplied diff. A stale base, invalid syntax, ambiguous snippet or wrong digest blocks application. After applying, `/diff` shows the inverse even after restart and resume. Each replacement is atomic per file. A batch can be interrupted between files. Inspect the project and review the stored inverse for recovery. Rollback refuses unrelated changes to target files.
+Only `/edit` sends a model turn here. Read every hunk before typing either full digest. A new proposal supersedes a pending one. Wrong digests, stale bases, invalid syntax and ambiguous snippets block application. After applying, `/diff` shows the inverse, including after restart and resume. Each file replacement is atomic. A batch can stop between files. Inspect actual files before recovery. Rollback refuses unrelated changes to target files.
 
-`/test` runs a fixed `python3 -B -m unittest discover -s tests` in an isolated, networkless WSL sandbox on a fresh read-only snapshot. It uses system Python without your project virtual environment. Check the test count and exit code. A zero-test result provides no validation. Tests have 30 seconds and the host helper has a 55-second deadline. The model cannot choose a host command. Failing tests leave rollback under your control.
+`/test` runs `python3 -B -m unittest discover -s tests` with WSL system Python on an isolated, networkless, read-only snapshot. Project virtual environments and external services are unavailable. Check the count and exit code. Zero tests provide no validation. The test deadline is 30 seconds and the host helper has 55 seconds. Failed tests leave rollback under your control.
 
-## Terminal controls
+## Troubleshooting
 
-The TUI supports these controls.
+| Symptom | What to do |
+| --- | --- |
+| Command missing or wrong installation | Check `Get-Command aethel.cmd`, add the managed directory to PATH or use `.\aethel.cmd` from the checkout. Use `aethel launcher status` to inspect conflicts. |
+| Setup cannot build or stage files | Check `git --version`, `uv --version`, `npm.cmd --version` and `docker info`. Start the Linux engine and check package access. For a local official archive use `--codex-archive PATH` with the same install command. A hash mismatch requires the correct archive. Use a separate clean checkout for a conflicting runtime. |
+| WSL or user check fails | Check `wsl -l -v` and `wsl -d Ubuntu-24.04 --exec /usr/bin/python3 --version`. Rerun setup with the correct distribution and ordinary user. Keep sandbox restrictions in place. |
+| Login required | Run `aethel providers connect codex --wsl` and then `aethel doctor`. A Windows login alone is insufficient. The Linux file login must be private and owned by that account. |
+| Isolation unavailable or stale | Run `aethel providers check codex` after covered source, kernel, user or runtime changes. Require verified isolation and a passing doctor. For missing files rerun the installer. |
+| Quota exhausted | Wait for the account reset. Unknown quota means no current measurement. Aethel does not resubmit to a different provider. |
+| Slow or stuck turn | Check `/perf`. Worker startup has a 120-second ceiling. Ordinary turns default to 90 seconds with preparation charged to the budget. Escape dismisses open menus first, then cancels. Ctrl+C cancels with no selection. Inspect `aethel runs inspect RUN_ID` before deciding whether to submit again. |
+| Terminal rendering problems | Use `aethel interactive --plain`. The opening layout was tested at 44 columns by 13 rows and larger. |
 
-- **Clipboard & Selection**: `Ctrl+C` (or `Ctrl+Shift+C`) copies selected composer or mouse-selected transcript text to the OS clipboard; `Ctrl+C` with nothing selected cancels an active turn. `Ctrl+V` (or `Ctrl+Shift+V`) pastes multiline/Unicode OS clipboard contents without auto-submitting. `Ctrl+X` cuts selected composer text cleanly; `Ctrl+A` selects all composer text.
-- **Composer & Navigation**: `Enter` submits; `Shift+Enter` or `Ctrl+J` inserts newline; `Ctrl+G` opens external `$EDITOR`/`$VISUAL`; `Escape` dismisses modals or slash autocomplete first, then cancels an active turn when none are open; `Ctrl+Q` or `/exit` quits cleanly.
-- `Ctrl+P` opens the Command Palette; `Ctrl+O` toggles inline tool-detail expansion; `Ctrl+B` or `/sidebar` toggles the optional session sidebar (hidden by default); `/` opens slash autocomplete; `/theme [dark|light]` switches ANSI theme mode.
-- `F2` opens the instant cached provider picker, `F3` opens the cached model picker (`Ctrl+R` refreshes discovery), `F4` (or `Ctrl+T`) opens the reasoning selector, and `F5` opens the portable session & handoff browser (`F1` / `Alt+D` toggle compact overlay detail panes).
-- `Ctrl+X` leader chords (when no text is selected in composer): `m` model, `p` provider, `l` sessions, `n` new session, `c` compact, `e` external editor, `t` theme, `h` handoff preview.
+## Uninstall
 
-```powershell
-aethel doctor
-aethel providers list
-aethel providers status
-aethel providers doctor
-aethel providers check codex
-aethel providers usage antigravity
-aethel models list --provider codex --refresh
-aethel models list --provider antigravity
-aethel models list --provider opencode
-aethel launcher status
-aethel config show
-aethel config validate
-aethel --project work sessions list
-aethel --project work sessions inspect SESSION_ID
-aethel --project work sessions handoff SESSION_ID
-```
-
-`/compact` limits future portable history to the latest turn and keeps the full local record.
-
-These commands invoke the ordinary protected Codex path. Use them for explicitly authorized tasks after verifying the local boundary.
-
-```powershell
-aethel --project work run --provider codex --template software "Trace how the importer validates rows" --workspace 'E:\path\to\project'
-aethel --project work resume SESSION_ID "Now identify the test that covers duplicates"
-aethel --project work runs feedback RUN_ID missed-requirement --cause context --provenance "My review"
-aethel --project work learn inspect RUN_ID
-```
-
-Use `/memory`, `/skills`, and `/learn` for local evidence and context. Use existing `memory add/search/export/delete` and `adapters list/evaluate/promote/rollback` commands for explicit administration. `aethel providers connect BACKEND` starts the selected native login flow only when explicitly called. It does not authorize billing or unlock a disabled execution backend.
-
-Optional `.aethel/providers.toml` contains preferences and no credentials.
-
-```toml
-backend = "codex"
-routing = "manual"
-enabled = ["codex"]
-timeout = 90
-
-[effort]
-codex = "medium"
-
-[preferences]
-software = "codex"
-```
-
-See [Phase 4](PHASE4.md) for verified paths and pending backend prerequisites.
-
+From the same checkout run `python setup_beta.py uninstall`. Remove the managed directory from your user PATH if you added it. This preserves the checkout, history, login, WSL account and Docker images. See [local records](PRIVACY.md#local-records).
