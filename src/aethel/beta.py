@@ -1,4 +1,5 @@
 """Prerequisite checks shared by the Windows installer and doctor."""
+from contextlib import closing
 import hashlib
 import importlib.util
 import json
@@ -63,7 +64,7 @@ def doctor():
 
     add("Windows Python", sys.version_info >= (3, 12), "Install Python 3.12 or later.")
     try:
-        with sqlite3.connect(":memory:") as db:
+        with closing(sqlite3.connect(":memory:")) as db:
             db.execute("CREATE VIRTUAL TABLE probe USING fts5(body)")
         fts = True
     except sqlite3.Error:

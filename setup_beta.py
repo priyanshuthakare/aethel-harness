@@ -9,6 +9,9 @@ import sys
 import tarfile
 import tempfile
 
+if sys.version_info < (3, 12):
+    sys.exit("Run setup with Windows Python 3.12 or later.")
+
 from src.aethel.beta import ARCHIVE_SHA, BINARIES, VENDOR, linux_info, release_ok, sha
 from src.aethel.context import ROOT
 from src.aethel.credential_check import NATIVE_RUNTIME
@@ -23,7 +26,7 @@ def run(args, cwd=ROOT, timeout=600):
     if not exe:
         raise ValueError(f"Install {args[0]} and reopen PowerShell.")
     subprocess.run([exe, *args[1:]], cwd=cwd, timeout=timeout, check=True,
-                   env={**os.environ, "GIT_TERMINAL_PROMPT": "0"})
+                   env={**os.environ, "GIT_TERMINAL_PROMPT": "0", "UV_PROJECT_ENVIRONMENT": str(ROOT / ".venv")})
 
 
 def stage_codex(archive, scratch):
@@ -58,6 +61,8 @@ def stage_runtime(scratch):
     if meta["status"] != "available":
         if meta["status"] != "image_unavailable":
             raise ValueError("Start Docker Desktop in Linux mode and check the Hermit image pins.")
+        run(["docker", "info", "--format", "{{.OSType}}"], timeout=20)
+        print("Building the pinned Hermit image. This may take several minutes.", flush=True)
         source = scratch / "hermit"
         run(["git", "init", "--quiet", str(source)])
         run(["git", "fetch", "--depth=1", pins()["hermit"]["url"], meta["hermit"]], source)
@@ -106,9 +111,12 @@ def main():
     print("Checking WSL2 and the selected Linux account...", flush=True)
     info = linux_info(cfg)
     cfg = validated(cfg["distro"], info["user"])
+    print("Installing locked terminal dependencies...", flush=True)
     run(["uv", "sync", "--frozen", "--no-install-project", "--python", sys.executable])
     with tempfile.TemporaryDirectory() as scratch:
+        print("Staging and verifying Codex for Linux x64...", flush=True)
         stage_codex(opts.codex_archive, Path(scratch))
+        print("Checking the Docker image and exporting Hermit...", flush=True)
         stage_runtime(Path(scratch))
     CONFIG.parent.mkdir(exist_ok=True)
     CONFIG.write_text(json.dumps(cfg), encoding="utf8")

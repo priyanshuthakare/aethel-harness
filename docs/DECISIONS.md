@@ -7,7 +7,7 @@
 - Use a pinned, networkless Linux container for the official trusted offline examples. Preserve a separate WSL Ubuntu installation for testing bubblewrap without changing the existing distro.
 - Treat DeepSeek as a separately installed optional SDK backend. Defer account connections and the dashboard.
 
-# Windows beta decisions ? December 15, 2026
+# Windows beta decisions for December 15, 2026
 
 ## Live Codex acceptance
 
@@ -40,3 +40,11 @@ Use a private checkout per Windows account. Keep the distribution and user selec
 | bwrap | 512b7d47b27de10e13e86525a03d43c1a85422021b013bb15dc6384ae51f6425 |
 | Local Linux Docker image | 38bc537f749a6c3f8bce4edace1707fea7fd530b0c5656cdb5aff5d9013d99d1 |
 | Existing local Hermit archive | d3efb924eb114985b9bf6fc601e1e7b09a6c9cd278e3b823b69f00ba9802978c |
+
+## Clean installation and support boundary
+
+A new sparse clone of 2f2782f excluded the website and installed with fresh Windows HOME and launcher paths. A disposable WSL2 distribution used a new ordinary UID 1917 and empty home. The Python 3.12 slim base was 5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016, test image configuration f98b2626ad219b19f2e8d1fbc97e507612d232a792f7bc7a18204089b785801d, manifest 01bbda207df66e1834eae9b07117b1c0e6e387f15ff00394f7c0b8013116906a and index 00711c5d57c6e317f2bf9c70efe123af02a48c8efeaddf63c1379db7ebf5325c. The image supplied /usr/bin/python3. Installation used the npm package, locked UI dependencies and the existing Docker image. Isolation 735e5629a0b2663206b6cdfd36a3e32c372def751bfbaecea7d7629b9f391710 passed. Doctor correctly required login. Leave that user signed out. Session creation, rename, list and resume passed in separate processes outside the checkout. Windows ran 164 tests with 26 skips.
+
+Separately exercised the missing-image branch with only the tag changed in a temporary copy. Docker reused some build layers. Hermit commit 8281daebf1f6af8b9531d13495926bf3fb9d7e3a and Harness2 commit 1cfe254e8d25b15f37048c3730134686abe60335 produced image 8c3b42642a743cfff4993c402911431e52ee6dbd5e95c729edb1d688450aad8d and archive ef36d1bf7ac51b40c89e36cd96f3d70656d399a1b8c84ab9afd95d90567d12d4. Independent isolation 8f14a30f67d4c375aee549d4b7c555b8d9cf31aa5b609c6db5f2c77569442671 passed with zero model sessions. Generated archives can differ, so setup refuses to replace a differing existing archive.
+
+Keep the launcher checkout-based. Remove the obsolete package entry point and scope uv to the checkout. Report long setup stages, require login for positive provider status and direct unsupported providers to Codex.

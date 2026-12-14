@@ -315,7 +315,7 @@ def dispatch(args):
                 include_wsl_auth=(args.action == "status"), config=cfg, wsl_auth_hint=batch.get(name),
             )
             if args.action == "status":
-                report["authentication"] = batch.get(name) if (name == "codex" and name in batch) else backend.auth()
+                report["authentication"] = ({"status": report["wsl_auth_status"]} if name == "codex" else backend.auth())
             if name == "antigravity":
                 report.update(_antigravity_readiness(report))
             reports.append(report)

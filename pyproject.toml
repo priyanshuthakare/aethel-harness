@@ -6,7 +6,3 @@ description = "Local Codex task execution, project memory and adapter evaluation
 dependencies = [
     "textual>=8.0.0",
 ]
-
-
-[project.scripts]
-aethel = "aethel.cli:main"

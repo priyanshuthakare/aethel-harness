@@ -200,11 +200,9 @@ def resolve_selection(config, selected, model, effort, *, profile="execution", b
                 raise ValueError("Antigravity requires an isolated WSL headless login (`aethel providers connect antigravity --wsl`).")
             if not backend_credential_isolated("antigravity"):
                 raise ValueError(BLOCKERS["antigravity"])
-        if selected == "opencode" and not _opencode_allowed(config):
-            raise ValueError("Backend 'opencode' is not ready. Chat-only OpenCode requires an authorized subscription or explicit free-tier selection (`aethel providers select-opencode`).")
     if selected not in DAILY_BACKENDS:
-        raise ValueError(f"Backend '{selected}' is not ready for daily use. Only the standalone greeting "
-                         "has been verified for OpenCode. Use Codex.")
+        reason = "Only the standalone greeting was verified. " if selected == "opencode" else ""
+        raise ValueError(f"Backend '{selected}' is not ready for daily use. {reason}Discovery only. Use Codex.")
     if selected not in config["enabled"]:
         raise ValueError("The selected backend is disabled in local settings")
     if selected != "antigravity" and not _backend_ready(selected, config):
@@ -269,7 +267,7 @@ def run_turn(state, project, task, *, backend=None, model=None, effort=None, pro
         from .edits import GUIDANCE, bridge, stage
 
         if selected != "codex" or persistent_codex is None or not require_persistent:
-            raise ValueError("Edits require persistent Codex. OpenCode is chat-only.")
+            raise ValueError("Edits require persistent Codex. OpenCode is discovery-only.")
         if workspace is None:
             raise ValueError("Select a workspace first")
         bases = bridge(workspace, "read", paths=edit_paths)

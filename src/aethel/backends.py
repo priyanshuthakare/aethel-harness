@@ -454,6 +454,11 @@ class NativeCLI:
         live = self.name == "codex" and proof_ready()
         blocker = None if live else BLOCKERS.get(self.name)
         wsl_auth_value = (wsl_auth_hint or {}).get("status") if wsl_auth_hint else None
+        if self.name == "codex" and include_wsl_auth:
+            wsl_auth_value = wsl_auth_value or self.auth()["status"]
+            if live and wsl_auth_value != "chatgpt_file_login_ready":
+                live = False
+                blocker = "Check the WSL ChatGPT login with aethel doctor."
         selected_account = (wsl_auth_hint or {}).get("account") if wsl_auth_hint else None
         billing_cls = {"codex": "subscription", "antigravity": "subscription", "opencode": "unselected"}[self.name]
         if not live and self.name in ("antigravity", "opencode"):
@@ -533,31 +538,23 @@ class NativeCLI:
 
     def diagnostics(self, *, config=None, wsl_auth_hint=None):
         """Detailed non-secret readiness and authentication report across host & WSL."""
-        from .wsl_backends import backend_credential_isolated, backend_proof_ready
+        from .wsl_backends import backend_proof_ready
         from .wsl_codex import proof_ready
 
         cfg = config if isinstance(config, dict) else _providers_config_snapshot()
         cap = self.capabilities(include_wsl_auth=True, allow_cache=False, config=cfg, wsl_auth_hint=wsl_auth_hint)
-        if self.name == "codex" and wsl_auth_hint and "status" in wsl_auth_hint:
-            host_auth = wsl_auth_hint
+        if self.name == "codex":
+            host_auth = {"status": cap["wsl_auth_status"]}
         else:
             host_auth = self.auth()
         proof_ok = proof_ready() if self.name == "codex" else backend_proof_ready(self.name)
         linux_bin = linux_location(self.name)
-        if cap["live_enabled"]:
+        if self.name != "codex":
+            remediation = "Discovery only in this beta. Use Codex."
+        elif cap["live_enabled"]:
             remediation = "Ready for bounded execution."
         elif not proof_ok:
             remediation = f"Run `aethel providers check {self.name}`."
-        elif self.name == "antigravity":
-            if cap.get("wsl_auth_status") == "signed_in" and not backend_credential_isolated("antigravity"):
-                remediation = "Keep discovery-only until an official credential broker or independent inner tool isolation prevents same-UID reads of antigravity-oauth-token."
-            else:
-                remediation = "Run `aethel providers connect antigravity --wsl` as your ordinary user."
-        elif self.name == "opencode":
-            remediation = (
-                "Run `aethel providers select-opencode opencode` for free-tier models, or "
-                "`aethel providers connect opencode --wsl` for a WSL subscription."
-            )
         else:
             remediation = "Run `aethel providers connect codex --wsl`."
         return {

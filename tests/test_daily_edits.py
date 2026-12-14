@@ -33,7 +33,7 @@ class EditTests(unittest.TestCase):
     def test_unauthorized_provider_and_unrequested_files(self):
         self.assertEqual(parse_edit("/edit price.py prices.json -- change cost"), (self.paths, "change cost"))
         with patch("src.aethel.agent_service.resolve_selection", return_value=("fake", None)), \
-             self.assertRaisesRegex(ValueError, "chat-only"):
+             self.assertRaisesRegex(ValueError, "discovery-only"):
             run_turn(self.state, "demo", "change", backend="opencode", edit_paths=self.paths)
         with self.assertRaisesRegex(ValueError, "Unrequested"):
             stage(self.state, "demo", self.root, dict(status="completed", backend="codex", answer=self.answer),

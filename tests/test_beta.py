@@ -44,3 +44,13 @@ class Beta(unittest.TestCase):
             config.update(enabled=["opencode"], allowed_opencode_providers=["opencode"])
             with self.assertRaisesRegex(ValueError, "not ready for daily"):
                 resolve_selection(config, "opencode", "opencode/big-pickle", None)
+
+    def test_no_login_never_shows_ready_even_with_proof(self):
+        from src.aethel.backends import NativeCLI
+
+        with patch("src.aethel.wsl_codex.proof_ready", return_value=True), \
+             patch.object(NativeCLI, "version", return_value="0.177.1"), \
+             patch("src.aethel.backends.provider_cache.put_cached_status", return_value={"checked_at": 1}):
+            report = NativeCLI("codex").diagnostics(config={}, wsl_auth_hint={"status": "interactive_chatgpt_login_required"})
+            self.assertFalse(report["live_enabled"])
+            self.assertIn("connect codex --wsl", report["remediation"])
