@@ -8,6 +8,7 @@ import subprocess
 from pathlib import Path
 
 from .context import ROOT
+from .wsl_target import command as wsl_command
 
 WINDOWS_MARKER = "REM AETHEL-MANAGED-LAUNCHER"
 POSIX_MARKER = "# AETHEL-MANAGED-LAUNCHER"
@@ -169,10 +170,10 @@ def install(*, dry_run: bool = False, windows: bool = True, wsl: bool = False,
         if dry_run:
             actions.append({"platform": "wsl", "action": "would_install", "path": "~/.local/bin/aethel"})
         else:
-            check_cmd = [wsl_bin, "-d", "Ubuntu-24.04", "--user", "aethel", "--exec", "sh", "-c",
+            check_cmd = wsl_command(["sh", "-c",
                          'target="$HOME/.local/bin/aethel"; '
                          'if [ -e "$target" ] && ! grep -q "AETHEL-MANAGED-LAUNCHER" "$target"; then exit 42; fi; '
-                         'mkdir -p "$HOME/.local/bin" && cat > "$target" && chmod 0755 "$target"']
+                         'mkdir -p "$HOME/.local/bin" && cat > "$target" && chmod 0755 "$target"'])
             proc = subprocess.run(check_cmd, input=script.encode("utf-8"), capture_output=True, timeout=35, check=False)
             if proc.returncode == 42:
                 raise ValueError("Refusing to overwrite unrelated file at WSL ~/.local/bin/aethel")
@@ -221,11 +222,11 @@ def uninstall(*, dry_run: bool = False, windows: bool = True, wsl: bool = False,
         if dry_run:
             actions.append({"platform": "wsl", "action": "would_remove", "path": "~/.local/bin/aethel"})
         else:
-            cmd = [wsl_bin, "-d", "Ubuntu-24.04", "--user", "aethel", "--exec", "sh", "-c",
+            cmd = wsl_command(["sh", "-c",
                    'target="$HOME/.local/bin/aethel"; '
                    'if [ ! -e "$target" ]; then exit 0; fi; '
                    'if ! grep -q "AETHEL-MANAGED-LAUNCHER" "$target"; then exit 42; fi; '
-                   'rm -f "$target"']
+                   'rm -f "$target"'])
             proc = subprocess.run(cmd, capture_output=True, timeout=35, check=False)
             if proc.returncode == 42:
                 raise ValueError("Refusing to remove unrelated file at WSL ~/.local/bin/aethel")

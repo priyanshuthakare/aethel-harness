@@ -24,6 +24,9 @@ from .wsl_backends import (
 from .wsl_codex import WslCodex, proof_ready
 
 
+DAILY_BACKENDS = frozenset({"codex"})
+
+
 def settings(state):
     path = state.root / "providers.toml"
     values = tomllib.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
@@ -179,7 +182,7 @@ def choose_backend(config, explicit, category):
     if mode == "automatic":
         # Unverified backends are excluded even when a local preference names them.
         for name in (preference, config["backend"], "codex"):
-            if name in config["enabled"] and (name not in BLOCKERS or _backend_ready(name, config)):
+            if name in DAILY_BACKENDS and name in config["enabled"] and (name not in BLOCKERS or _backend_ready(name, config)):
                 return name
         raise ValueError("No enabled backend has a verified execution boundary")
     return config["backend"]
@@ -199,6 +202,9 @@ def resolve_selection(config, selected, model, effort, *, profile="execution", b
                 raise ValueError(BLOCKERS["antigravity"])
         if selected == "opencode" and not _opencode_allowed(config):
             raise ValueError("Backend 'opencode' is not ready. Chat-only OpenCode requires an authorized subscription or explicit free-tier selection (`aethel providers select-opencode`).")
+    if selected not in DAILY_BACKENDS:
+        raise ValueError(f"Backend '{selected}' is not ready for daily use. Only the standalone greeting "
+                         "has been verified for OpenCode. Use Codex.")
     if selected not in config["enabled"]:
         raise ValueError("The selected backend is disabled in local settings")
     if selected != "antigravity" and not _backend_ready(selected, config):
@@ -340,6 +346,6 @@ def run_turn(state, project, task, *, backend=None, model=None, effort=None, pro
     if result["status"] == "usage_limit":
         result["handoff_available"] = True
         result["authorized_alternatives"] = [
-            name for name in config["enabled"] if name != selected and _backend_ready(name, config)
+            name for name in config["enabled"] if name in DAILY_BACKENDS and name != selected and _backend_ready(name, config)
         ]
     return result

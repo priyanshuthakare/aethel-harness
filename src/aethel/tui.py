@@ -121,29 +121,14 @@ def _backend_live(name: str, config: dict[str, Any] | None = None) -> bool:
 def _backend_status_snapshot(name: str, config: dict[str, Any] | None = None) -> dict[str, Any]:
     """Instant (<5ms) provider status snapshot from memory/disk cache + local proof."""
     cached = provider_cache.peek_status(name)
+    if name != "codex":
+        return {**(cached or {}), "backend": name, "live_enabled": False, "blocker": BLOCKERS[name]}
     if cached:
-        if name == "antigravity" and cached.get("live_enabled") and not _fast_ui_proof_exists("antigravity"):
-            cached = {**cached, "live_enabled": False, "blocker": BLOCKERS["antigravity"]}
         return cached
-    proof_ok = _fast_ui_proof_exists(name)
-    live = True if (name == "codex" and proof_ok) else (
-        proof_ok and name == "opencode" and "opencode" in (config or {}).get("allowed_opencode_providers", [])
-    )
-    return {
-        "backend": name,
-        "installed": True,
-        "linux_isolated_installed": proof_ok,
-        "version": {"codex": "0.177.1", "antigravity": "1.5.29", "opencode": "1.19.6"}.get(name),
-        "model_provider": {"codex": "openai", "antigravity": "google", "opencode": "selected_per_model"}[name],
-        "default_quota_group": {"codex": "chatgpt", "antigravity": "google-antigravity", "opencode": "unassigned"}[name],
-        "wsl_auth_status": "unchecked",
-        "live_enabled": live,
-        "blocker": None if live else (
-            BLOCKERS.get(name) if (name == "antigravity" or not proof_ok) else "Checking WSL readiness…"
-        ),
-        "cached": False,
-        "stale": True,
-    }
+    proof = _fast_ui_proof_exists(name)
+    return {"backend": name, "live_enabled": proof, "cached": False,
+            "wsl_auth_status": "unchecked", "stale": True,
+            "blocker": None if proof else "Run aethel doctor to check setup."}
 
 
 def _fast_ui_proof_exists(name: str) -> bool:
@@ -1358,7 +1343,7 @@ class AethelApp(App[int]):
         live = bool(snap.get("live_enabled"))
         meta.append(f"{self.backend}", style="green" if live else "yellow")
         if self.backend == "opencode":
-            meta.append(" (chat-only)", style="yellow")
+            meta.append(" (discovery only)", style="yellow")
         meta.append(f" · {self._effective_model()}", style="dim")
         eff = self._effective_effort()
         if eff:
@@ -1400,7 +1385,7 @@ class AethelApp(App[int]):
         if self.backend == "antigravity":
             status = "discovery only"
         elif self.backend == "opencode":
-            status = "chat only" if snap.get("live_enabled") else "unavailable"
+            status = "discovery only"
         elif not snap.get("live_enabled"):
             status = "run aethel doctor"
         elif snap.get("wsl_auth_status") == "chatgpt_file_login_ready":

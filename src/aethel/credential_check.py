@@ -3,7 +3,6 @@
 import json
 import os
 import re
-import shutil
 import subprocess
 import sys
 
@@ -24,13 +23,9 @@ def _run_linux_probe(script, extra, timeout, *, as_nobody=True, linux_user=None)
         raise ValueError("The pinned Linux Codex binary is unavailable. See docs/HERMIT.md.")
     probe = [f"integrations/hermit/{script}", LINUX_CODEX, *extra]
     if os.name == "nt":
-        wsl = shutil.which("wsl.exe")
-        if not wsl:
-            raise ValueError("Ubuntu-24.04 WSL is required for the Linux sandbox probe")
-        command = [wsl, "-d", "Ubuntu-24.04"]
-        if as_nobody or linux_user:
-            command.extend(["--user", "nobody" if as_nobody else linux_user])
-        command.extend(["--cd", str(ROOT), "--exec", "/usr/bin/python3", *probe])
+        from .wsl_target import command as wsl_command
+
+        command = wsl_command(["/usr/bin/python3", *probe], user="nobody" if as_nobody else linux_user)
     elif sys.platform.startswith("linux"):
         command = [sys.executable, *probe]
     else:

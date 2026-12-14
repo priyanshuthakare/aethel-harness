@@ -1,9 +1,7 @@
 """Metadata-only Codex model discovery over its documented app-server protocol."""
 
 import json
-import os
 import queue
-import shutil
 import subprocess
 import threading
 import time
@@ -12,18 +10,10 @@ from pathlib import Path
 from .codex import VERIFIED_DEFAULT_MODEL, environment
 from .context import ROOT
 from .credential_check import LINUX_CODEX
+from .wsl_target import command as wsl_command
 
 DEFAULT_CACHE = ROOT / ".aethel" / "cache" / "codex-models.json"
 CACHE_TTL_SECONDS = 900
-
-
-def wsl_command(args):
-    if os.name != "nt":
-        return list(args)
-    wsl = shutil.which("wsl.exe")
-    if not wsl:
-        raise ValueError("Ubuntu-24.04 WSL is required for protected Codex")
-    return [wsl, "-d", "Ubuntu-24.04", "--user", "aethel", "--cd", str(ROOT), "--exec", *args]
 
 
 def _fallback(reason=None):

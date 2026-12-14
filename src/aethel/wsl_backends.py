@@ -55,6 +55,8 @@ def backend_fingerprint(name):
         ROOT / "integrations/hermit/runner_common.py",
         ROOT / BACKEND_RUNNERS[name],
         ROOT / "src/aethel/wsl_backends.py",
+        ROOT / "src/aethel/wsl_target.py",
+        ROOT / ".aethel/wsl.json",
         ROOT / "src/aethel/agent_events.py",
         ROOT / "src/aethel/session_gate.py",
         ROOT / "src/aethel/backends.py",
@@ -201,11 +203,11 @@ def check_backend_isolation(name):
     linux_bin = linux_location(name)
     if not linux_bin:
         hint = (
-            "Install Linux agy in Ubuntu-24.04 WSL, sign in headlessly via "
-            "`wsl -d Ubuntu-24.04 --user aethel --exec agy login --no-browser`, "
+            "Install Linux agy in WSL2, sign in headlessly via "
+            "`aethel providers connect antigravity --wsl`, "
             "then re-run `aethel providers check antigravity`."
             if name == "antigravity" else
-            "Stage Linux opencode at upstream/opencode-linux/bin/opencode (or in Ubuntu-24.04 WSL), "
+            "Stage Linux opencode at upstream/opencode-linux/bin/opencode (or in WSL2), "
             "authorize a subscription provider via `opencode auth login`, "
             "then re-run `aethel providers check opencode`."
         )

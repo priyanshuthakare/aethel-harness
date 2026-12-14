@@ -46,10 +46,12 @@ def run_tests(root):
     from runner_common import copy_workspace, stage_bwrap
     from src.aethel.credential_check import LINUX_CODEX
     from src.aethel.wsl_codex import fingerprint, PROOF
+    from src.aethel.wsl_target import identity
 
     expected = {}
     proof = json.loads(PROOF.read_bytes())
-    if proof.get("status") != "verified" or proof.get("fingerprint") != fingerprint(executable_digests=expected):
+    if (proof.get("status") != "verified" or proof.get("identity") != identity()
+            or proof.get("fingerprint") != fingerprint(executable_digests=expected)):
         raise ValueError("Refresh the Codex WSL isolation proof before running tests")
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp) / "project"

@@ -21,3 +21,9 @@ The user approved plan `29788421b1857d6241538d5f41dd15492d2b37c56bba081c8618eeca
 ## Opening screen
 
 Captured the old and new Textual screens at 48 and 84 columns using the same neutral workspace and simulated cached login, without a model call. Removed remote font references from the exported SVGs. Replace wrapping ASCII art with fixed labels and keep the composer mounted. Show cached or unchecked readiness explicitly. Run discovery after first paint. Resize tests exercise 44, 84 and 120 columns with blocked background discovery. A separate test exercises rename, resume, new and concise errors.
+
+## Portability and provider scope
+
+Resolve the WSL distribution and login from ignored checkout-local settings, otherwise use WSL defaults. No accounts or credentials ship. The host uses the same target for inventory, login, execution, file operations and launcher management. Codex now binds the target configuration to the input fingerprint and checks the Linux identity and kernel inside both runners. The first model-free proofs after this change were Codex 27b9d162ac6ee944916596dfef7d6c6913409bdbf8670978c9a520a41ef388dc and OpenCode cd00fedc554e867230a18ff58936ef7f80a91ac596b823b7543700a107c995cf. Re-run checks after covered changes.
+
+Only Codex qualifies for this beta. OpenCode has a greeting receipt and no accepted project task. Antigravity still fails independent credential isolation. Keep both discovery-only. Only provider fixtures explicitly substitute the supported set in tests. No product approval or proof switches were added.

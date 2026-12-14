@@ -99,7 +99,7 @@ class Terminal:
             elif len(values) == 1 and values[0] in BACKENDS:
                 self.backend, self.model, self.effort = values[0], None, None
                 if self.backend == "opencode":
-                    print("OpenCode is chat-only (one-shot Plan).")
+                    print("OpenCode is discovery-only in this beta.")
                 if self.backend in BLOCKERS:
                     print(BLOCKERS[self.backend])
             else:
@@ -259,7 +259,7 @@ def interactive(state, project, workspace=None, backend="codex", session=None, *
     try:
         while True:
             try:
-                label = "opencode (chat-only)" if console.backend == "opencode" else console.backend
+                label = "opencode (unavailable)" if console.backend == "opencode" else console.backend
                 line = input(f"{console.project}/{label}> ").strip()
                 if line.startswith("/"):
                     if not console.slash(line):

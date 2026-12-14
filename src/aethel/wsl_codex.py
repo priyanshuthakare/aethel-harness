@@ -11,6 +11,7 @@ from pathlib import Path
 
 from .codex import PROFILES, VERIFIED_DEFAULT_MODEL, Codex, environment
 from .context import ROOT
+from .wsl_target import target
 from .credential_check import LINUX_CODEX, NATIVE_RUNTIME
 from .model_inventory import wsl_command
 
@@ -19,7 +20,8 @@ HOSTS = ("chatgpt.com", "auth.openai.com")
 PROOF = ROOT / ".aethel/security/wsl-codex.json"
 CONTROL = ROOT / ".aethel/turn-control"
 STARTUP_TIMEOUT = 120
-INPUTS = (LINUX_CODEX, NATIVE_RUNTIME, "integrations/hermit/runner_common.py",
+INPUTS = (LINUX_CODEX, NATIVE_RUNTIME, "src/aethel/wsl_target.py", "src/aethel/model_inventory.py",
+          "src/aethel/credential_check.py", "integrations/hermit/runner_common.py",
           "integrations/hermit/agent_runner.py", "integrations/hermit/codex_app_runner.py",
           "integrations/hermit/auth_check.py", "integrations/hermit/guarded_codex.py",
           "integrations/hermit/guard_check.py", "integrations/hermit/credential_probe.py",
@@ -30,7 +32,7 @@ INPUTS = (LINUX_CODEX, NATIVE_RUNTIME, "integrations/hermit/runner_common.py",
 def fingerprint(*, timings=None, executable_digests=None):
     from .verified_cache import hash_file
 
-    digest = hashlib.sha256()
+    digest = hashlib.sha256(json.dumps(target(), sort_keys=True).encode())
     binary = ROOT / LINUX_CODEX
     executables = (binary, binary.with_name("codex-code-mode-host"),
                    binary.parent.parent / "codex-resources" / "bwrap")

@@ -23,6 +23,7 @@ from src.aethel.agent_events import AgentEvents, classification, terminal_text
 from src.aethel.backends import MODEL_ID
 from src.aethel.credential_check import NATIVE_RUNTIME
 from src.aethel.session_gate import SessionGate
+from src.aethel.wsl_target import identity
 from src.aethel.wsl_codex import EFFORTS, HOSTS, fingerprint
 
 TEXT_EXTENSIONS = {".py", ".js", ".ts", ".tsx", ".jsx", ".md", ".txt", ".toml", ".yaml", ".yml",
@@ -119,7 +120,7 @@ def run_in_sandbox(request, root, deadline, runtime_ms=0.0):
     if not probe:
         proof = json.loads((ROOT / ".aethel/security/wsl-codex.json").read_text(encoding="utf-8"))
         if (proof.get("status") != "verified" or proof.get("fingerprint") != verified_fingerprint
-                or proof.get("kernel") != os.uname().release):
+                or proof.get("kernel") != os.uname().release or proof.get("identity") != identity()):
             raise ValueError("The live sandbox differs from the verified Codex isolation probe")
     stop_path = ROOT / ".aethel/turn-control" / request.get("id", "probe")
     interrupted = lambda: stop_path.exists() or time.monotonic() >= deadline
@@ -199,7 +200,7 @@ def run_in_sandbox(request, root, deadline, runtime_ms=0.0):
             report["provider_egress"] = json.loads(check.stdout)
         verified = verified and check.returncode == 0
         return {"status": "verified" if verified else "sandbox_probe_failed",
-                "fingerprint": verified_fingerprint, "kernel": os.uname().release, "checks": report, "model_sessions": 0}
+                "fingerprint": verified_fingerprint, "kernel": os.uname().release, "identity": identity(), "checks": report, "model_sessions": 0}
     check_deadline()
     if check_auth(cli, timeout=max(0.001, min(30, deadline - time.monotonic())))["status"] != "chatgpt_file_login_ready":
         return {"status": "authentication_required", "sessions": 0}

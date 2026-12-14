@@ -28,6 +28,7 @@ from src.aethel.agent_events import AgentEvents, terminal_text
 from src.aethel.backends import MODEL_ID
 from src.aethel.credential_check import NATIVE_RUNTIME
 from src.aethel.session_gate import SessionGate
+from src.aethel.wsl_target import identity
 from src.aethel.wsl_codex import EFFORTS, HOSTS, STARTUP_TIMEOUT, fingerprint
 
 IDLE_TTL_SECONDS = 180.0
@@ -398,7 +399,7 @@ def main():
                     proof = json.loads((ROOT / ".aethel/security/wsl-codex.json").read_text(encoding="utf-8"))
                     if (proof.get("status") != "verified"
                             or proof.get("fingerprint") != fingerprint(timings=proof_timings, executable_digests=executable_digests)
-                            or proof.get("kernel") != os.uname().release):
+                            or proof.get("kernel") != os.uname().release or proof.get("identity") != identity()):
                         emit({"kind": "report", "data": {"status": "sandbox_error", "error": "Sandbox proof outdated", "sessions": 0}})
                         continue
                     executable_and_policy_verify_ms = round((time.monotonic() - verify_started) * 1000, 2)

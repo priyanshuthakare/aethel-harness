@@ -34,7 +34,7 @@ def bridge(workspace, action, **kwargs):
     except subprocess.TimeoutExpired as exc:
         raise ValueError("WSL operation timed out. Inspect project files before proceeding.") from exc
     if not proc.stdout:
-        raise ValueError("WSL project helper failed. Check Ubuntu-24.04 and the aethel account.")
+        raise ValueError("WSL project helper failed. Run aethel doctor to check WSL and its user.")
     payload = json.loads(proc.stdout)
     if proc.returncode:
         raise ValueError(terminal_text(payload.get("error", "WSL project helper failed")))

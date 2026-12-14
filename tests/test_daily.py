@@ -43,6 +43,7 @@ class DailyTests(unittest.TestCase):
             self.assertLessEqual(len(prompt), 9000)
             self.assertEqual(sources[0]["handoff"], "s")
 
+    @patch("src.aethel.agent_service.DAILY_BACKENDS", {"codex", "opencode"})
     def test_backend_switch_returns_with_portable_context(self):
         from src.aethel.agent_service import run_turn
         from unittest.mock import Mock

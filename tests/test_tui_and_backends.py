@@ -198,6 +198,7 @@ class CrossProviderContinuationTests(unittest.TestCase):
         with patch("src.aethel.agent_service.backend_proof_ready", return_value=True), \
              patch("src.aethel.agent_service.backend_credential_isolated", return_value=True), \
              patch("src.aethel.agent_service.wsl_auth_status", return_value="signed_in"), \
+             patch("src.aethel.agent_service.DAILY_BACKENDS", {"codex", "antigravity"}), \
              patch("src.aethel.agent_service.WslAntigravity", FakeAgy), \
              patch.object(NativeCLI, "models", return_value={"source": "native_cli", "models": [{"id": "gemini-4-hydrogen-medium", "efforts": ["medium"]}]}):
             r2 = run_turn(self.state, "alpha", "Verify duplicate handling", backend="antigravity", session=sid)
@@ -694,6 +695,7 @@ class PerformanceDiagnosticsAndContextTests(unittest.TestCase):
         with patch("src.aethel.agent_service.backend_proof_ready", return_value=True):
             self.assertTrue(_backend_ready("opencode", settings(self.state)))
 
+    @patch("src.aethel.agent_service.DAILY_BACKENDS", {"codex", "opencode"})
     def test_conversational_turns_use_workspace_free_provider_only(self):
         from src.aethel import agent_service
 

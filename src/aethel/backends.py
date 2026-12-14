@@ -9,6 +9,7 @@ from pathlib import Path
 
 from .codex import VERIFIED_DEFAULT_MODEL, binary, environment
 from .context import ROOT
+from .wsl_target import command as wsl_command, target
 from .credential_check import LINUX_ANTIGRAVITY, LINUX_CODEX
 from . import provider_cache
 
@@ -40,7 +41,7 @@ BLOCKERS = {
         "Antigravity live execution is blocked: staged antigravity-oauth-token shares UID with agy inside "
         "cli_home and same-UID direct/shell read isolation is unverified (discovery-only)."
     ),
-    "opencode": "OpenCode requires an explicitly authorized underlying provider and a verified outer sandbox that protects its native credential store.",
+    "opencode": "OpenCode is discovery-only in this beta. Only the standalone greeting was verified.",
 }
 
 
@@ -189,15 +190,15 @@ class NativeCLI:
         return val
 
     def auth(self):
-        if not self.executable:
-            return {"status": "not_installed"}
         if self.name == "codex":
             from .credential_check import check_linux_auth
 
             try:
-                return {"status": check_linux_auth("aethel" if os.name == "nt" else None)["status"]}
+                return {"status": check_linux_auth()["status"]}
             except (ValueError, OSError):
                 return {"status": "wsl_login_check_unavailable"}
+        if not self.executable:
+            return {"status": "not_installed"}
         args = ["login", "--status"] if self.name == "antigravity" else ["auth", "list"]
         checked = self.invoke(args)
         if checked is None:
@@ -395,18 +396,17 @@ class NativeCLI:
             wsl_bin = shutil.which("wsl.exe")
             if not wsl_bin or not (ROOT / LINUX_CODEX).is_file():
                 raise ValueError("The dedicated WSL Codex installation is unavailable")
-            path = "/mnt/" + ROOT.drive[0].lower() + ROOT.as_posix()[2:] + "/" + LINUX_CODEX
-            command = [wsl_bin, "-d", "Ubuntu-24.04", "--user", "aethel", "--exec", path, "login"]
+            command = wsl_command(["./" + LINUX_CODEX, "-c", 'cli_auth_credentials_store="file"', "login"])
         elif self.name in ("antigravity", "opencode") and wsl:
             linux_bin = linux_location(self.name)
             if not linux_bin:
-                raise ValueError(f"Install the Linux {self.name} CLI in Ubuntu-24.04 WSL before starting isolated login")
+                raise ValueError(f"Install the Linux {self.name} CLI in WSL2 before starting isolated login")
             sub = ["login", "--no-browser"] if self.name == "antigravity" else ["--pure", "auth", "login"]
             if os.name == "nt":
                 wsl_bin = shutil.which("wsl.exe")
                 if not wsl_bin:
-                    raise ValueError(f"Ubuntu-24.04 WSL is required for isolated {self.name} login")
-                command = [wsl_bin, "-d", "Ubuntu-24.04", "--user", "aethel", "--cd", str(ROOT), "--exec", linux_bin, *sub]
+                    raise ValueError(f"WSL2 is required for isolated {self.name} login")
+                command = wsl_command([linux_bin, *sub])
             else:
                 command = [linux_bin, *sub]
         else:
@@ -524,6 +524,8 @@ class NativeCLI:
             "structured_events": True,
             "native_continuation": "disabled_for_ephemeral_codex" if self.name == "codex" else "cli_supports_session_id",
         }
+        if self.name != "codex":
+            report.update(live_enabled=False, blocker=BLOCKERS[self.name])
         if include_wsl_auth:
             stored = provider_cache.put_cached_status(self.name, report)
             report["checked_at"] = stored["checked_at"]
@@ -550,7 +552,7 @@ class NativeCLI:
             if cap.get("wsl_auth_status") == "signed_in" and not backend_credential_isolated("antigravity"):
                 remediation = "Keep discovery-only until an official credential broker or independent inner tool isolation prevents same-UID reads of antigravity-oauth-token."
             else:
-                remediation = "Run `aethel providers connect antigravity --wsl` under user `aethel`."
+                remediation = "Run `aethel providers connect antigravity --wsl` as your ordinary user."
         elif self.name == "opencode":
             remediation = (
                 "Run `aethel providers select-opencode opencode` for free-tier models, or "
@@ -562,8 +564,8 @@ class NativeCLI:
             "backend": self.name,
             "execution_binary": linux_bin or self.executable,
             "version": cap["version"],
-            "execution_environment": "Ubuntu-24.04 WSL" if os.name == "nt" else "Linux",
-            "linux_user": "aethel" if os.name == "nt" else os.environ.get("USER", "unknown"),
+            "execution_environment": "WSL2" if os.name == "nt" else "Linux",
+            "linux_user": (target()["user"] or "distribution default") if os.name == "nt" else os.environ.get("USER", "unknown"),
             "auth_state": cap.get("wsl_auth_status") or host_auth.get("status", "unknown"),
             "host_auth_state": host_auth.get("status", "unknown"),
             "billing_classification": cap.get("billing_classification"),
