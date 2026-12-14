@@ -1,6 +1,12 @@
 # Next actions
 
-The Codex Sol Medium builder requires explicit approval of the new builder-only digest. Startup now has its own 120-second budget, with the 90-second turn budget starting at worker readiness. Preserve the accepted specification and fixture base hash. Apply a validated patch only after separate approval of its patch digest. [Startup measurements](PERFORMANCE.md#model-free-codex-prewarm)
+## Daily terminal validation
+
+The current two-turn Codex plan is local at `.aethel/phase4-plans/daily-29788421b1857d6241538d5f41dd15492d2b37c56bba081c8618eecaf2e83274.json`. It requires explicit user approval of `29788421b1857d6241538d5f41dd15492d2b37c56bba081c8618eecaf2e83274`. No turn has run. Earlier drafts and receipt digests do not authorize it. The digest covers the canonical JSON object with sorted keys, compact separators and ASCII escaping. Check all source hashes and the current WSL proof before execution. This custom plan is separate from `providers approve-smoke`, which targets the source checkout and must not be used for this validation.
+
+Use a fresh disposable workspace containing exactly the three specified files and fresh state. Allow one strict persistent Codex read and a conditional proposal in the same session, with no retries, fallback or editor starts. Stop if the first read fails acceptance. Require separate user approvals of the actual patch and its inverse, and run the isolated test after apply. No live OpenCode plan is pending. The prior single-file builder approval was spent.
+
+## Historical notes
 
 The finalized native WSL versus Aethel Zen plan is blocked by native retries. Do not request approval until the one-POST-per-arm limit and an independently restricted native baseline are verified. The builder remains unstarted. [Plan digest and model-free results](OPENCODE_DIAGNOSTICS.md)
 

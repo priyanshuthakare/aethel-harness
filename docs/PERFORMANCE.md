@@ -1,6 +1,15 @@
 # Ordinary execution performance
 
-OpenCode's pinned Windows and WSL CLI and Bubblewrap CLI and ACP completed a synthetic TLS/SSE fixture. The production proxy also loaded Zen's public metadata. These tests measure local fixture and public metadata paths. The expired real turn remains the latest end-to-end result. [Boundaries and timings](OPENCODE_DIAGNOSTICS.md)
+## Daily terminal startup, December 15, 2026
+
+Five Windows launches from a temporary directory used the existing Python 3.13.7 installation. No prompt was sent.
+
+| Measured boundary | Samples in ms | Median |
+| --- | --- | --- |
+| Managed launcher through plain terminal exit with piped `/exit` | 296, 273, 261, 261, 279 | 273 ms |
+| Fresh Python process through focused composer in Textual 8.2.8 `run_test(size=(120,40))` | 801, 768, 730, 747, 728 | 747 ms |
+
+The second measurement includes imports, SQLite and UI mounting. It excludes physical terminal rendering, completion of background discovery, WSL worker startup and model latency. The first sample used fresh temporary state and subsequent samples reused it. The isolation probes took 14.88 seconds for Codex and 12.95 seconds for OpenCode on their respective runner clocks. They used zero model sessions. Earlier measurements below describe previous revisions. Interactive Codex now requires persistent execution.
 
 ## Model-free Codex prewarm
 
@@ -142,7 +151,7 @@ The installed WSL and pinned Windows OpenCode binaries are 1.19.6. The Windows P
 
 OpenCode 1.19.6 successfully negotiated ACP over stdio in a disposable, networkless bubblewrap sandbox. The maintained run path remains bounded one-shot. An offline `AcpSessionController` now owns exact-scope private transport reuse: completed turns keep one worker, while cancellation, deadlines, crashes, workspace invalidation and idle expiry close it before any reuse. It admits only at `session/prompt` through the existing durable gate and never retries after dispatch. Deterministic fixtures cover session reuse, scope drift, active cancel, deadline, post-dispatch crash and idle cleanup; a real POSIX `PrivateAcpStdio` worker test confirms two turns reuse one process and close reaps it. The controller has no daily-routing entry. Native OpenCode wiring, the live internal-endpoint boundary and warm workspace invalidation still need their own model-free checks.
 
-Codex retains its existing app-server lifecycle and bounded fallback. The deterministic suite exercised dispatch acknowledgment, no duplicate dispatch after acknowledgment, and idle cleanup. This handoff ran no authenticated Codex or OpenCode turn. Antigravity remains discovery-only due to unresolved same-UID credential isolation.
+The earlier deterministic suite exercised dispatch acknowledgment, prevention of duplicate dispatch after acknowledgment, and idle cleanup. The current interactive route disables the previous one-shot fallback.
 
 ## Approved live comparison
 

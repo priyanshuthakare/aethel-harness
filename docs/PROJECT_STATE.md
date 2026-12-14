@@ -1,6 +1,12 @@
 # Project state
 
-## Current verification and blockers
+## Daily terminal, December 15, 2026
+
+[Daily use](DAILY_USE.md) and the [v1 checklist](V1.md) supersede earlier next steps. Folder-scoped sessions support persistent display names. Manual dispatch and preview share the selection checks. Interactive Codex requires the persistent runner. The host can stage, approve and reverse Python and JSON edits and run isolated Python tests. This passed with a fake provider on disposable projects. Live multi-file proposals and cross-backend chat are unverified. OpenCode stays chat-only and Muse is limited to its standalone fixture. Antigravity remains blocked.
+
+Both model-free isolation checks passed with zero sessions. The current Codex fingerprint is `6490e141358e3885d903f52ffbb3b424862a9e3461e3850e7b98ed3cce5b4b03` and OpenCode is `830c78229eac43b7c80c41077bfb8d59918e985952fbe076cb7926034d15ba1d`. Recheck after covered changes. No live turns, training or changes to the seed occurred. The only current approval request is in [next actions](NEXT_ACTIONS.md).
+
+## Prior verification and blockers
 
 - **Codex planner, builder, and apply.** The approved planner produced the accepted timeout specification. A separately approved Sol Medium builder received only a read-only copy of the fixture and proposed the exact replacement. Startup took 11.54 s and the native turn took 6.19 s. One acting lease completed and closed with zero editors, retries, or fallback. The separately approved host apply changed only `request_timeout_seconds` from 15 to 20 on the temporary copy. Fixture acceptance and deterministic rollback checks passed. Verification of this workflow covers the fixture only. [Planner evidence](PHASE4_GATE.md) and [startup measurements](PERFORMANCE.md#model-free-codex-prewarm).
 - **Smart Mode.** One approved Balanced greeting through the plain terminal selected persistent WSL Codex `gpt-6.2-sol` at medium reasoning. The empty read-only workspace stayed unchanged. Startup took 12.60 s, native dispatch to completion took 4.67 s, and submission through the saved report took 17.89 s. One acting lease completed and closed with zero editors, retries, or fallback. This verifies greeting dispatch. `/route` now checks the same execution proof as submission, and routing excludes models with a measured quota of zero. Quota balances without a measurement remain unknown.

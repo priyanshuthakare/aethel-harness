@@ -1,33 +1,31 @@
 # Aethel Harness
 
-A local CLI for bounded Codex tasks, project-scoped memory, skill routing and evaluated adapter versions. The Windows smoke test used an existing ChatGPT subscription login and completed in one Codex session. The official Hermit and Harness² offline demos passed in a pinned Linux Docker image.
+Use Aethel from your project directory to chat, resume a session or review a proposed change. The terminal keeps local SQLite history. Model tools get read-only snapshots through verified WSL boundaries.
 
-[Daily use](docs/DAILY_USE.md) covers the terminal and the WSL Codex and OpenCode backends. [Performance and diagnostics](docs/PERFORMANCE.md) covers `/perf`, offline measurements and the approval-only live plan.
+## Start on this Windows installation
+
+From any project directory in PowerShell, run the checkout launcher directly.
+
+```powershell
+& 'E:\opensource_projects\aethel-harness\aethel.cmd'
+```
+
+For the short command in the current shell, run the following once, then use `aethel` from a project folder.
+
+```powershell
+$env:Path = 'E:\opensource_projects\aethel-harness;' + $env:Path
+aethel
+```
+
+Use `/help`, `/route explain the importer`, `/sessions`, `/rename NAME`, and `/resume SESSION_ID`. See [installation and daily use](docs/DAILY_USE.md) for a fresh checkout, WSL prerequisites, project scopes, and the exact approval workflow. See [verification](docs/V1.md) for test coverage and [startup measurements](docs/PERFORMANCE.md).
 
 ## Provider status
 
-| Provider | Verified scope and current gate |
+| Provider | Daily scope |
 | --- | --- |
-| Codex | The planner, read-only builder, and separately approved patch application were verified on the timeout fixture only. The patch changed `request_timeout_seconds` from 15 to 20 on a temporary copy. |
-| OpenCode | Muse Ember 1.1 Free returned `OK` in one approved greeting turn in the bounded WSL sandbox. Planning and editing with Muse remain unverified. DeepSeek Flash Free hit its free usage limit. |
-| Antigravity | Discovery only. Live execution remains blocked because agent-controlled processes with the same UID can read the staged OAuth credential. |
-
-Next steps are to preserve the fixture evidence, keep Muse scoped to the greeting test, and verify an independent Antigravity credential boundary before enabling execution. Any further live validation requires a fresh approved plan. [Current evidence and next steps](docs/PROJECT_STATE.md#next-steps)
-
-## Start
-
-Use Python 3.12 or newer with SQLite FTS5 and the official Codex CLI installed. Noninteractive CLI commands work with standard-library Python; the interactive Textual + Rich TUI uses the project `.venv` (`textual>=8.0.0`, `uv.lock`) with automatic plain REPL fallback (`--plain`) when Textual is absent. Use the same OS account that owns your Codex login.
-
-```powershell
-Set-Location E:\opensource_projects\aethel-harness
-codex login status
-python aethel.py doctor
-python aethel.py init
-python aethel.py config validate
-python aethel.py --project my-project run "Explain this repository's startup path" --workspace . --timeout 90
-```
-
-If Codex reports no login, run `codex login` interactively and choose ChatGPT. An API-key login is rejected. The default model is `gpt-6.2-sol`, discovered through the authenticated Codex app-server catalog on this machine. To select another model available to your Codex account, set `AETHEL_CODEX_MODEL` in the shell before starting a run. Profiles select reasoning effort. The execution profile uses the provider default effort.
+| Codex | Existing WSL ChatGPT login. Interactive turns require the persistent protected runner. The host can apply reviewed Python and JSON changes after digest approval. Multi-file tests used a fake provider. Earlier live evidence covers a single timeout fixture. |
+| OpenCode | Chat-only, one-shot Plan mode with an explicitly authorized provider. A previous Muse greeting succeeded. Native retries were observed on synthetic errors. |
+| Antigravity | Discovery only. Same-UID processes could read a dummy credential in the isolation test. |
 
 ## Work with runs and memory
 
@@ -98,6 +96,6 @@ python -m compileall -q src aethel.py
 python aethel.py --project smoke runs list
 ```
 
-A run uses one local read-only Codex session with approval prompts, hooks, apps, plugins and subagents disabled. It stores a summary, tool event counts, reported usage and the redacted final answer. The agent cannot write project artifacts through this CLI. Subscription usage limits come from Codex. Aethel enforces concurrency and time limits and does not retry the session.
+Ordinary runs use one selected backend. Aethel does not automatically resubmit failed interactive turns. The host writes project files only through the separately approved edit workflow. Live validation and training require exact plan approval.
 
 Keep the SQLite directory private and avoid entering credentials in prompts or memory. See the [security scope](docs/SECURITY.md), [verification record](docs/TEST_RESULTS.md), and [recovery steps](docs/NEXT_ACTIONS.md).
