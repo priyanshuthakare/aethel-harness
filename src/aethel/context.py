@@ -116,6 +116,23 @@ def assemble(task, state, project, adapter, explicit=(), memory_enabled=True, ha
         f"\nUser task\n{task}\n\nReference data (JSON lines)\n"
     )
     sources = []
+    if handoff:
+        # A worker can invalidate its thread after the host's warm check.
+        # Keep portable context even on a predicted native continuation.
+        recent = handoff.get("history", [])[-1:]
+        for payload in (handoff, {
+            "session_id": handoff["session_id"],
+            "original_objective": handoff.get("original_objective", "")[:160],
+            "history": [{k: str(turn.get(k, ""))[:320] for k in
+                         ("backend", "status", "request", "reported_progress")} for turn in recent],
+        }):
+            line = json.dumps({"previous_session_reference": payload}, ensure_ascii=False)
+            if len(prompt) + len(line) + 1 <= CONTEXT_BUDGET:
+                prompt += line + "\n"
+                sources.append({"handoff": handoff["session_id"], "why": "portable session history", "chars": len(line) + 1})
+                break
+        else:
+            raise ValueError("Session history exceeds the context budget. Shorten the request.")
     for skill in selected:
         path = SKILLS / skill / "SKILL.md"
         if not path.resolve().is_relative_to(SKILLS.resolve()):
@@ -124,11 +141,6 @@ def assemble(task, state, project, adapter, explicit=(), memory_enabled=True, ha
         if len(prompt) + len(line) + 1 <= CONTEXT_BUDGET:
             prompt += line + "\n"
             sources.append({"skill": skill, "why": "explicit" if skill in explicit else "keywords", "chars": len(line) + 1})
-    if handoff and not native_continuation:
-        line = json.dumps({"previous_session_reference": handoff}, ensure_ascii=True)
-        if len(prompt) + len(line) + 1 <= CONTEXT_BUDGET:
-            prompt += line + "\n"
-            sources.append({"handoff": handoff["session_id"], "why": "portable session history", "chars": len(line) + 1})
     if memory_enabled and not conversational:
         tokens = _content_tokens(task)
         for entry in state.memory(project, task, verified=True, limit=5):

@@ -31,6 +31,7 @@ HELP = (
     "/prewarm                   Prepare Codex without starting a model turn\n"
     "/status                    Show workspace, adapter, and authentication\n"
     "/project NAME [DIR]    Select a project and optional workspace\n"
+    "/rename NAME           Rename the active session\n"
     "/sessions              List portable sessions\n"
     "/new                   Start a fresh session with the next task\n"
     "/resume SESSION_ID     Continue from local history on the current backend\n"
@@ -121,6 +122,8 @@ class Terminal:
             self.project, self.workspace, self.session = project_id(values[0]), path, None
         elif command == "/new":
             self.session = None
+        elif command == "/rename":
+            show(sessions.rename(self.session, " ".join(values)))
         elif command == "/sessions":
             show(sessions.list())
         elif command == "/resume" and len(values) == 1:
@@ -246,10 +249,10 @@ def interactive(state, project, workspace=None, backend="codex", session=None, *
             except EOFError:
                 return 0
             except KeyboardInterrupt:
-                print()
+                print("Cancelled by user.")
             except SystemExit:
                 continue
-            except (OSError, ValueError) as error:
+            except (OSError, ValueError, RuntimeError) as error:
                 print(f"Aethel: {terminal_text(str(error))}", flush=True)
     finally:
         console.close()

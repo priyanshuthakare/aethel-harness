@@ -51,6 +51,7 @@ SLASH_COMMANDS: list[tuple[str, str, str]] = [
     ("/route", "[prompt]", "Preview offline Smart/Manual routing decision"),
     ("/capabilities", "[backend]", "Inspect cached capabilities, modalities, and provenance"),
     ("/quota", "", "Inspect opaque account quota groups and unknown balances"),
+    ("/rename", "NAME", "Rename the active session"),
     ("/sessions", "", "Browse and resume portable sessions"),
     ("/resume", "SESSION_ID", "Continue from local portable session"),
     ("/new", "", "Start a fresh portable session"),
@@ -552,7 +553,7 @@ class SessionSidebar(Vertical):
         for row in sessions[:30]:
             sid = row["id"]
             self._session_ids.append(sid)
-            snippet = (row.get("objective") or "").replace("\n", " ")[:24]
+            snippet = (row.get("name") or row.get("objective") or "").replace("\n", " ")[:24]
             label = Text(no_wrap=True, overflow="ellipsis")
             label.append("● " if sid == active_id else "  ", style="green" if sid == active_id else "dim")
             label.append(f"{sid[:8]} {snippet}", style="bold" if sid == active_id else "dim")
@@ -947,7 +948,7 @@ class SessionBrowserModal(_CompactOverlay):
         options.clear_options()
         self._filtered = [
             row for row in self._rows
-            if not q or q in row["id"].lower() or q in row["objective"].lower() or q in row["workspace"].lower()
+            if not q or q in row["id"].lower() or q in (row.get("name") or "").lower() or q in row["objective"].lower() or q in row["workspace"].lower()
         ]
         highlight_idx = 0
         for idx, row in enumerate(self._filtered):
@@ -961,7 +962,7 @@ class SessionBrowserModal(_CompactOverlay):
             line.append(f"{sid[:8]} ", style="bold" if sid == self._current_session else "")
             line.append(f"[{last_backend}] ", style="dim")
             line.append(f"{Path(row['workspace']).name}: ", style="cyan")
-            line.append(row["objective"].replace("\n", " "), style="dim")
+            line.append((row.get("name") or row["objective"]).replace("\n", " "), style="dim")
             options.add_option(Option(line, id=sid))
         if self._filtered:
             options.highlighted = highlight_idx
@@ -1536,6 +1537,9 @@ class AethelApp(App[int]):
 
     def _resume_session(self, session_id: str) -> None:
         mgr = Sessions(self.state, self.project)
+        if self._turn_active:
+            self.notify("Finish or cancel this turn before resuming a session")
+            return
         row = mgr.get(session_id)
         self.session = row["id"]
         self.workspace = Path(row["workspace"])
@@ -1715,6 +1719,9 @@ class AethelApp(App[int]):
             self._append_transcript(SystemEntry(str(exc), tone="error"))
             return
         command, *values = parts
+        if self._turn_active and command in {"/project", "/prewarm"}:
+            self.notify("Finish or cancel this turn first")
+            return
         if command == "/exit":
             self.exit(0)
         elif command == "/help":
@@ -1830,6 +1837,13 @@ class AethelApp(App[int]):
                 quota_payload(state=self.state, project=self.project, allowed_opencode_providers=allowed_oc),
                 indent=2,
             )))
+        elif command == "/rename":
+            try:
+                result = Sessions(self.state, self.project).rename(self.session, " ".join(values))
+                self._append_transcript(SystemEntry(f"Renamed session to {result['name']}"))
+                self._refresh_sidebar()
+            except ValueError as exc:
+                self._append_transcript(SystemEntry(str(exc), tone="error"))
         elif command == "/sessions":
             self.action_browse_sessions()
         elif command == "/resume" and len(values) == 1:
@@ -1984,6 +1998,9 @@ class AethelApp(App[int]):
             composer.focus()
 
     def action_new_session(self) -> None:
+        if self._turn_active:
+            self.notify("Finish or cancel this turn before starting a session")
+            return
         self.session = None
         self.portable_handoff = False
         self._sync_chrome()

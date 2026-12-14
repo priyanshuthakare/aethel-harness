@@ -1,6 +1,8 @@
 """Aethel's project-local command line."""
 
 import argparse
+import hashlib
+import os
 import json
 import sqlite3
 import sys
@@ -52,7 +54,10 @@ def _antigravity_readiness(report):
 def parser():
     cli = argparse.ArgumentParser(prog="aethel", description="Local subscription-backed agent workspace")
     cli.add_argument("--state", type=Path, default=ROOT / ".aethel", help="Local state directory")
-    cli.add_argument("--project", default="default", help="Project scope for runs and memory")
+    cwd = Path.cwd().resolve()
+    scope = hashlib.sha256(os.fsencode(os.path.normcase(str(cwd)))).hexdigest()[:16]
+    cli.add_argument("--project", default="default" if cwd == ROOT else "dir-" + scope,
+                     help="Project scope for runs and memory (defaults to the current directory)")
     cli.add_argument("--json", action="store_true", help="Emit compact JSON")
     commands = cli.add_subparsers(dest="command")
     tui_cmd = commands.add_parser("interactive", help="Open the persistent terminal session")
@@ -99,6 +104,8 @@ def parser():
             sub.add_argument("--no-windows", action="store_true")
     sessions = commands.add_parser("sessions").add_subparsers(dest="action", required=True)
     sessions.add_parser("list")
+    sessions.add_parser("create").add_argument("objective")
+    id_arg(sessions.add_parser("rename")).add_argument("name")
     id_arg(sessions.add_parser("inspect"))
     id_arg(sessions.add_parser("handoff"))
     continuation = id_arg(commands.add_parser("resume", help="Send a new turn using a local session handoff"))
@@ -364,6 +371,10 @@ def dispatch(args):
         return memory_command(state, project, args)
     if args.command == "sessions":
         sessions = Sessions(state, project)
+        if args.action == "create":
+            return sessions.get(sessions.create(Path.cwd().resolve(), args.objective))
+        if args.action == "rename":
+            return sessions.rename(args.id, args.name)
         if args.action == "list":
             return sessions.list()
         if args.action == "handoff":

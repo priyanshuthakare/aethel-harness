@@ -20,13 +20,28 @@ class Sessions:
                     ON runs(project, json_extract(report, '$.aethel_session_id'), started);
             """)
 
+            db.execute("BEGIN IMMEDIATE")
+            if "name" not in {r["name"] for r in db.execute("PRAGMA table_info(agent_sessions)")}:
+                db.execute("ALTER TABLE agent_sessions ADD COLUMN name TEXT")
+
+    def rename(self, session, name):
+        name = name.strip()
+        reject_secrets(name)
+        if not name.isprintable() or not 1 <= len(name) <= 100:
+            raise ValueError("Use a printable session name of 1 to 100 characters")
+        self.get(session)
+        with self.state.connect() as db:
+            db.execute("UPDATE agent_sessions SET name = ? WHERE project = ? AND id = ?",
+                       (name, self.project, session))
+        return {"session": session, "name": name}
+
     def create(self, workspace, objective):
         reject_secrets(objective)
         if not objective.strip() or len(objective) > 6000:
             raise ValueError("A session objective must be 1 to 6000 characters")
         session = uuid.uuid4().hex
         with self.state.connect() as db:
-            db.execute("INSERT INTO agent_sessions VALUES (?, ?, ?, ?, ?, NULL)",
+            db.execute("INSERT INTO agent_sessions (id, project, workspace, objective, created) VALUES (?, ?, ?, ?, ?)",
                        (session, self.project, str(workspace), objective, now()))
         return session
 
@@ -40,7 +55,7 @@ class Sessions:
 
     def list(self):
         with self.state.connect() as db:
-            rows = db.execute("""SELECT id, workspace, objective, created FROM agent_sessions
+            rows = db.execute("""SELECT id, workspace, objective, created, name FROM agent_sessions
                                  WHERE project = ? ORDER BY rowid DESC LIMIT 100""", (self.project,))
             return [dict(row) for row in rows]
 
