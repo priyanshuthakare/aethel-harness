@@ -24,6 +24,7 @@ from guard_check import ROOT
 from auth_check import check as check_auth
 from guarded_codex import protected_options
 from runner_common import cached_runtime, copy_workspace, emit, receipt, stage_codex_release, workspace_signature
+from src.aethel import __version__
 from src.aethel.agent_events import AgentEvents, terminal_text
 from src.aethel.backends import MODEL_ID
 from src.aethel.credential_check import NATIVE_RUNTIME
@@ -142,7 +143,7 @@ class _SandboxedAppServer:
 
         # Perform JSON-RPC initialize handshake (zero model sessions).
         t_init = time.monotonic()
-        init_res = self._rpc("initialize", {"clientInfo": {"name": "aethel", "title": "Aethel", "version": "0.1.0"}},
+        init_res = self._rpc("initialize", {"clientInfo": {"name": "aethel", "title": "Aethel", "version": __version__}},
                              timeout=min(30, startup_remaining(deadline, stop_path)))
         if "error" in init_res:
             raise RuntimeError(f"App-server initialize failed: {init_res['error']}")

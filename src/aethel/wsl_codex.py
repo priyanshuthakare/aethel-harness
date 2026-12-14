@@ -20,7 +20,7 @@ HOSTS = ("chatgpt.com", "auth.openai.com")
 PROOF = ROOT / ".aethel/security/wsl-codex.json"
 CONTROL = ROOT / ".aethel/turn-control"
 STARTUP_TIMEOUT = 120
-INPUTS = (LINUX_CODEX, NATIVE_RUNTIME, "src/aethel/wsl_target.py", "src/aethel/model_inventory.py",
+INPUTS = (LINUX_CODEX, NATIVE_RUNTIME, "src/aethel/__init__.py", "src/aethel/wsl_target.py", "src/aethel/model_inventory.py",
           "src/aethel/credential_check.py", "integrations/hermit/runner_common.py",
           "integrations/hermit/agent_runner.py", "integrations/hermit/codex_app_runner.py",
           "integrations/hermit/auth_check.py", "integrations/hermit/guarded_codex.py",

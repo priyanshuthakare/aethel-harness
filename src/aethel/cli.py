@@ -9,6 +9,7 @@ import sys
 import uuid
 from pathlib import Path
 
+from . import __version__
 from .agent_service import run_turn, select_opencode_provider, settings
 from .backends import BACKENDS, NativeCLI
 from .calibration import calibration_plan
@@ -54,6 +55,7 @@ def _antigravity_readiness(report):
 
 def parser():
     cli = argparse.ArgumentParser(prog="aethel", description="Local subscription-backed agent workspace")
+    cli.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     cli.add_argument("--state", type=Path, default=ROOT / ".aethel", help="Local state directory")
     cwd = Path.cwd().resolve()
     scope = hashlib.sha256(os.fsencode(os.path.normcase(str(cwd)))).hexdigest()[:16]

@@ -7,6 +7,7 @@ import threading
 import time
 from pathlib import Path
 
+from . import __version__
 from .codex import VERIFIED_DEFAULT_MODEL, environment
 from .context import ROOT
 from .credential_check import LINUX_CODEX
@@ -103,7 +104,7 @@ def codex_models(*, refresh=False, timeout=38, cache_path=DEFAULT_CACHE, use_cac
     try:
         threading.Thread(target=read, daemon=True).start()
         send({"id": 1, "method": "initialize", "params": {"clientInfo": {
-            "name": "aethel", "title": "Aethel", "version": "0.1.0"}}})
+            "name": "aethel", "title": "Aethel", "version": __version__}}})
         init_row = received.get(timeout=max(0.1, deadline - time.monotonic()))
         if "result" not in init_row:
             return _fallback("initialize_failed")
