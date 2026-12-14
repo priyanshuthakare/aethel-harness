@@ -1,8 +1,6 @@
 """Run a task against bounded provider and context interfaces."""
 
-import platform
 import re
-import shutil
 import sqlite3
 import sys
 import time
@@ -12,19 +10,6 @@ from pathlib import Path
 from .codex import PROFILES, Codex
 from .context import MAX_TASK, assemble, measure_breakdown
 from .state import now, reject_secrets
-
-
-def doctor():
-    return {
-        "platform": platform.platform(),
-        "architecture": platform.machine(),
-        "python": platform.python_version(),
-        "sqlite": sqlite3.sqlite_version,
-        "workspace_free_bytes": shutil.disk_usage(Path.cwd()).free,
-        "commands": {tool: bool(shutil.which(tool)) for tool in
-                     ("git", "node", "uv", "docker", "wsl", "bwrap", "hermit")},
-        "codex_authentication": Codex().auth(),
-    }
 
 
 def task_outcome(result, required_tools=(), expected_answer=None):

@@ -27,3 +27,16 @@ Captured the old and new Textual screens at 48 and 84 columns using the same neu
 Resolve the WSL distribution and login from ignored checkout-local settings, otherwise use WSL defaults. No accounts or credentials ship. The host uses the same target for inventory, login, execution, file operations and launcher management. Codex now binds the target configuration to the input fingerprint and checks the Linux identity and kernel inside both runners. The first model-free proofs after this change were Codex 27b9d162ac6ee944916596dfef7d6c6913409bdbf8670978c9a520a41ef388dc and OpenCode cd00fedc554e867230a18ff58936ef7f80a91ac596b823b7543700a107c995cf. Re-run checks after covered changes.
 
 Only Codex qualifies for this beta. OpenCode has a greeting receipt and no accepted project task. Antigravity still fails independent credential isolation. Keep both discovery-only. Only provider fixtures explicitly substitute the supported set in tests. No product approval or proof switches were added.
+
+## Installation
+
+Use a private checkout per Windows account. Keep the distribution and user selection local. Require Windows Python 3.12+, uv, Git, Linux Docker and a compatible WSL2 distribution. Install the locked UI environment and stage only the three pinned Codex files from the official package. The alternative local archive must pass identical checks. No redistribution of executables or runtime archives. Build from the repository Hermit pins if no matching image exists. Export on an offline read-only Docker run. Require a fresh isolation proof before writing the managed launcher. Login remains interactive. Uninstall preserves the checkout, user state, images and logins. Doctor uses native login status, file hashes, identity and proof checks.
+
+| Input | SHA-256 |
+| --- | --- |
+| Codex 0.177.1 Linux x64 npm archive | 26b4b7fdce1219ec28debee321fa1472d18272c08a2ca1c8d041f81dd9c23eb1 |
+| codex | 601d7a778446c76f8d1df3521d5a72b4a302fd758785f07d533e6ae185230b40 |
+| codex-code-mode-host | c44160dedf11941afb996a4d320058faf6eb5635d62ac74421f2ca1fb6286871 |
+| bwrap | 512b7d47b27de10e13e86525a03d43c1a85422021b013bb15dc6384ae51f6425 |
+| Local Linux Docker image | 38bc537f749a6c3f8bce4edace1707fea7fd530b0c5656cdb5aff5d9013d99d1 |
+| Existing local Hermit archive | d3efb924eb114985b9bf6fc601e1e7b09a6c9cd278e3b823b69f00ba9802978c |

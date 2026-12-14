@@ -21,7 +21,8 @@ from .installer import install as install_launcher, status as launcher_status, u
 from .learning import CAUSES, CATEGORIES, TEMPLATES, VERDICTS, Learning, Thresholds, evaluation
 from .registry import Registry
 from .research_network import network_check
-from .runtime import doctor, project_id
+from .runtime import project_id
+from .beta import doctor
 from .session_gate import check_budget
 from .sessions import Sessions
 from .smoke_plan import smoke_plan
@@ -455,6 +456,14 @@ def main(argv=None):
         else:
             print(f"aethel: {exc}", file=sys.stderr)
         return 1
+    if args.command == "doctor":
+        if args.json:
+            print(json.dumps(result))
+        else:
+            for check in result["checks"]:
+                marker = "OK" if check["ok"] else "FIX" if check["required"] else "INFO"
+                print(f"{marker:4}  {check['check']}  {check['fix']}".rstrip())
+        return int(not result["ready"])
     print(json.dumps(result, ensure_ascii=True, indent=None if args.json else 2))
     if args.command == "evolve":
         if args.approve_plan:
