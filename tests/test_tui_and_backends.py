@@ -78,6 +78,11 @@ class ModelDiscoveryAndBackendTests(unittest.TestCase):
             {"id": 2, "result": {"data": SAMPLE_CODEX_MODELS}},
         ]
         cache = self.root / "cache" / "codex.json"
+        # The fake transport still requires a staged file, including on cache hits.
+        (self.root / "codex").touch()
+        for attribute, value in (("ROOT", self.root), ("LINUX_CODEX", "codex"),
+                                 ("wsl_command", lambda argv: argv)):
+            self.enterContext(patch("src.aethel.model_inventory." + attribute, value))
         with patch("src.aethel.model_inventory.subprocess.Popen", return_value=_FakeProc(lines)):
             inv = codex_models(cache_path=cache, use_cache=True)
         self.assertEqual(inv["source"], "wsl_codex_app_server")
