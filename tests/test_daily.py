@@ -70,6 +70,34 @@ class DailyTests(unittest.TestCase):
             self.assertIn("indigo", codex.execute.call_args.args[2])
             self.assertEqual(len(Sessions(state, "demo").turns(session)), 3)
 
+    def test_greeting_only_muse_blocked_in_preview_and_submission(self):
+        from src.aethel.agent_service import run_turn
+        from src.aethel.smart_mode import preview_route
+
+        with tempfile.TemporaryDirectory() as tmp, patch("src.aethel.agent_service._backend_ready", return_value=True), \
+             patch("src.aethel.agent_service.WslOpenCode") as provider:
+            state = State(tmp)
+            (state.root / "providers.toml").write_text(
+                'enabled=["opencode"]\nallowed_opencode_providers=["opencode"]\n')
+            muse = "opencode/muse-ember-1.1-free"
+            route = preview_route("hello", mode="manual", state=state, execution_qualified=True,
+                                  manual_backend="opencode", manual_model=muse)
+            self.assertFalse(route["eligible"])
+            with self.assertRaisesRegex(ValueError, "standalone greeting") as error:
+                run_turn(state, "p", "hello", backend="opencode", model=muse)
+            self.assertEqual(route["reason"], str(error.exception))
+            provider.assert_not_called()
+
+    def test_insufficient_remaining_time_never_dispatches(self):
+        from src.aethel.agent_service import run_turn
+
+        with tempfile.TemporaryDirectory() as tmp, patch("src.aethel.agent_service.proof_ready", return_value=True), \
+             patch("src.aethel.agent_service.WslCodex") as provider:
+            result = run_turn(State(tmp), "p", "hi", workspace=tmp, timeout=10, quiet=True)
+            self.assertEqual(result["status"], "timeout")
+            self.assertIn("before provider dispatch", result["error"])
+            provider.return_value.execute.assert_not_called()
+
     def test_manual_route_matches_configured_execution_and_limits(self):
         from src.aethel.agent_service import run_turn
         from src.aethel.smart_mode import preview_route

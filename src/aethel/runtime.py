@@ -108,9 +108,12 @@ def run(state, project, workspace, profile, task, timeout, adapter_id, routes,
                 return report
             t_exec0 = time.monotonic()
             remaining_budget = (submitted_at + timeout) - t_exec0
-            if state.cancelled(run_id) or remaining_budget < 2.0:
+            # The protected runners reject a request with fewer than ten whole seconds.
+            minimum = 10 if aethel_session_id else 2
+            if state.cancelled(run_id) or remaining_budget < minimum:
                 status = "cancelled" if state.cancelled(run_id) else "timeout"
-                err = "Task cancelled before provider dispatch" if status == "cancelled" else "Task deadline exhausted before provider dispatch"
+                err = "Task cancelled before provider dispatch" if status == "cancelled" else (
+                    f"Less than {minimum}s left before provider dispatch. Increase the configured timeout.")
                 result = {"status": status, "error": err, "sessions": 0, "provider_status": status, "transport_status": "failed"}
             else:
                 effective_timeout = max(1, min(int(timeout), int(remaining_budget)))

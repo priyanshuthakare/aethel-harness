@@ -5,7 +5,7 @@ import shlex
 from pathlib import Path
 
 from .agent_events import terminal_text
-from .agent_service import run_turn, settings as provider_settings
+from .agent_service import _opencode_allowed, run_turn, settings as provider_settings
 from .backends import BACKENDS, BLOCKERS, NativeCLI
 from .codex import VERIFIED_DEFAULT_MODEL
 from .runtime import project_id
@@ -73,7 +73,8 @@ class Terminal:
     def models(self, *, refresh=False):
         if refresh or self.backend not in self.inventory:
             self.inventory[self.backend] = NativeCLI(self.backend).models(
-                detailed=True, refresh=refresh, use_cache=not refresh
+                detailed=True, refresh=refresh, use_cache=not refresh,
+                allowed_opencode_providers=sorted(_opencode_allowed(provider_settings(self.state))),
             )
         return self.inventory[self.backend]
 
@@ -215,7 +216,7 @@ class Terminal:
         def event(row):
             nonlocal showed
             if row.get("type") == "message":
-                print(terminal_text(row["text"]), flush=True)
+                print(terminal_text(row["text"]), end="" if row.get("delta") else "\n", flush=True)
                 showed = True
             elif row.get("type") in {"progress", "tool"}:
                 name = terminal_text(row["name"])
@@ -232,7 +233,9 @@ class Terminal:
                           background_discovery=True, require_persistent=backend == "codex",
                           persistent_codex=self._persistent_codex if backend == "codex" else None)
         self.session = result["aethel_session_id"]
-        if result.get("answer") and not showed:
+        if showed:
+            print()
+        elif result.get("answer"):
             print(terminal_text(result["answer"]))
         if "review" in result:
             print(result["review"])

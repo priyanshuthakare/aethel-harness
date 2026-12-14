@@ -220,6 +220,9 @@ def resolve_selection(config, selected, model, effort, *, profile="execution", b
             raise ValueError("This model and effort combination is unavailable in Antigravity discovery")
     else:
         allowed_oc = sorted(_opencode_allowed(config))
+        model = model or config["model"].get(selected) or ("opencode/big-pickle" if "opencode" in allowed_oc else None)
+        if model == "opencode/muse-ember-1.1-free":
+            raise ValueError("Muse Ember is unavailable for daily chat. It only supports the standalone greeting fixture.")
         inventory = NativeCLI(selected).models(
             detailed=True, use_cache=True, allowed_opencode_providers=allowed_oc,
             cached_only=background_discovery,
@@ -227,7 +230,6 @@ def resolve_selection(config, selected, model, effort, *, profile="execution", b
         if inventory.get("source") in {"missing_fresh_catalog", "catalog_invalidated"}:
             raise ValueError("OpenCode catalog is unavailable or expired. Refresh models before resubmitting.")
         available = inventory["models"]
-        model = model or config["model"].get(selected) or ("opencode/big-pickle" if "opencode" in allowed_oc else None)
         if not model:
             raise ValueError("Select an explicit OpenCode provider/model identifier")
         if model.split("/", 1)[0] not in allowed_oc:
