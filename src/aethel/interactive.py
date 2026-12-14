@@ -9,6 +9,7 @@ from .agent_service import run_turn, settings as provider_settings
 from .backends import BACKENDS, BLOCKERS, NativeCLI
 from .codex import VERIFIED_DEFAULT_MODEL
 from .runtime import project_id
+from .edits import local_edit, parse_edit
 from .sessions import Sessions
 from .smart_mode import (
     AUTONOMOUS_MULTI_MODEL_ENABLED,
@@ -31,6 +32,11 @@ HELP = (
     "/prewarm                   Prepare Codex without starting a model turn\n"
     "/status                    Show workspace, adapter, and authentication\n"
     "/project NAME [DIR]    Select a project and optional workspace\n"
+    "/edit FILES -- TASK    Ask Codex for a Python or JSON diff\n"
+    "/diff                  Review the latest pending change\n"
+    "/apply DIGEST          Approve a reviewed change\n"
+    "/test                  Run isolated Python unittest discovery\n"
+    "/rollback DIGEST       Approve the inverse change\n"
     "/rename NAME           Rename the active session\n"
     "/sessions              List portable sessions\n"
     "/new                   Start a fresh session with the next task\n"
@@ -74,11 +80,17 @@ class Terminal:
     def slash(self, line):
         from .cli import dispatch, parser
 
+        if line.startswith("/edit "):
+            paths, task = parse_edit(line)
+            self.task(task, edit_paths=paths)
+            return True
         command, *values = shlex.split(line)
         sessions = Sessions(self.state, self.project)
         if command == "/exit":
             return False
-        if command == "/help":
+        if command in {"/diff", "/apply", "/rollback", "/test"}:
+            print(local_edit(self.state, self.project, self.workspace, self.session, line))
+        elif command == "/help":
             print(HELP)
         elif command == "/provider":
             if not values:
@@ -197,7 +209,7 @@ class Terminal:
             raise ValueError("Unknown or incomplete slash command. See /help.")
         return True
 
-    def task(self, task):
+    def task(self, task, *, edit_paths=None):
         showed = False
 
         def event(row):
@@ -216,12 +228,14 @@ class Terminal:
             backend, model, effort = decision.backend, decision.model, decision.effort
             print(decision.reason, flush=True)
         result = run_turn(self.state, self.project, task, backend=backend, model=model, effort=effort,
-                          workspace=self.workspace, session=self.session, on_event=event,
+                          workspace=self.workspace, session=self.session, on_event=event, edit_paths=edit_paths,
                           background_discovery=True, require_persistent=backend == "codex",
                           persistent_codex=self._persistent_codex if backend == "codex" else None)
         self.session = result["aethel_session_id"]
         if result.get("answer") and not showed:
             print(terminal_text(result["answer"]))
+        if "review" in result:
+            print(result["review"])
         show({key: result[key] for key in ("id", "status", "aethel_session_id", "error") if key in result})
 
 

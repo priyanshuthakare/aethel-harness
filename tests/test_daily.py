@@ -43,6 +43,33 @@ class DailyTests(unittest.TestCase):
             self.assertLessEqual(len(prompt), 9000)
             self.assertEqual(sources[0]["handoff"], "s")
 
+    def test_backend_switch_returns_with_portable_context(self):
+        from src.aethel.agent_service import run_turn
+        from unittest.mock import Mock
+
+        with tempfile.TemporaryDirectory() as tmp, patch("src.aethel.agent_service._backend_ready", return_value=True), \
+             patch("src.aethel.agent_service.NativeCLI.models", return_value={"models": [
+                 {"id": "opencode/example", "availability": "free_catalog"}]}), \
+             patch("src.aethel.agent_service.WslOpenCode") as opencode:
+            state = State(tmp)
+            (state.root / "providers.toml").write_text(
+                'enabled=["codex","opencode"]\nallowed_opencode_providers=["opencode"]\n')
+            controller = Mock()
+            controller.has_active_thread.side_effect = [False, True]
+            codex = controller.for_turn.return_value
+            codex.execute.return_value = dict(status="completed", backend="codex", answer="cobalt")
+            opencode.return_value.execute.return_value = dict(status="completed", backend="opencode", answer="indigo")
+            first = run_turn(state, "demo", "Pick a colour", workspace=tmp,
+                             persistent_codex=controller, quiet=True)
+            session = first["aethel_session_id"]
+            run_turn(state, "demo", "Suggest another shade", session=session, backend="opencode",
+                     model="opencode/example", quiet=True)
+            self.assertIn("cobalt", opencode.return_value.execute.call_args.args[2])
+            run_turn(State(tmp), "demo", "Which shade came last?", session=session,
+                     persistent_codex=controller, quiet=True)
+            self.assertIn("indigo", codex.execute.call_args.args[2])
+            self.assertEqual(len(Sessions(state, "demo").turns(session)), 3)
+
     def test_manual_route_matches_configured_execution_and_limits(self):
         from src.aethel.agent_service import run_turn
         from src.aethel.smart_mode import preview_route

@@ -51,6 +51,11 @@ SLASH_COMMANDS: list[tuple[str, str, str]] = [
     ("/route", "[prompt]", "Preview offline Smart/Manual routing decision"),
     ("/capabilities", "[backend]", "Inspect cached capabilities, modalities, and provenance"),
     ("/quota", "", "Inspect opaque account quota groups and unknown balances"),
+    ("/edit", "FILES -- TASK", "Ask Codex for a Python or JSON diff"),
+    ("/diff", "", "Review pending changes"),
+    ("/apply", "DIGEST", "Approve the reviewed changes"),
+    ("/rollback", "DIGEST", "Approve the inverse changes"),
+    ("/test", "", "Run isolated Python unittest discovery"),
     ("/rename", "NAME", "Rename the active session"),
     ("/sessions", "", "Browse and resume portable sessions"),
     ("/resume", "SESSION_ID", "Continue from local portable session"),
@@ -1235,6 +1240,7 @@ class AethelApp(App[int]):
         self.inventory_cache: dict[str, dict[str, Any]] = {}
         self._sidebar_enabled = False
         self._turn_active = False
+        self._local_operation = False
         self._codex_prewarming = False
         self._leader_pending = False
         self._show_tool_details = False
@@ -1353,7 +1359,9 @@ class AethelApp(App[int]):
         eff = self._effective_effort()
         if eff:
             meta.append(f" · {eff}", style="dim")
-        if self._turn_active:
+        if self._local_operation:
+            meta.append("   local operation (55s limit)", style="yellow")
+        elif self._turn_active:
             meta.append("   streaming… (esc cancel)", style="yellow")
         elif self._refreshing_backend == self.backend:
             meta.append("   refreshing…", style="dim")
@@ -1558,7 +1566,7 @@ class AethelApp(App[int]):
         self._sync_chrome()
         self._refresh_sidebar()
 
-    def _submit_prompt(self, prompt: str) -> None:
+    def _submit_prompt(self, prompt: str, edit_paths=None) -> None:
         if self._codex_prewarming:
             self._append_transcript(SystemEntry("Codex is prewarming. Resubmit when it finishes.", tone="warning"))
             composer = self.query_one("#composer", PromptComposer)
@@ -1585,13 +1593,13 @@ class AethelApp(App[int]):
         self._active_run_id = None
         self._sync_chrome()
         self._execute_turn_worker(prompt, entry, chosen_backend, chosen_model, chosen_effort, submitted_at,
-                                  self.routing_mode, self.routing_preset)
+                                  self.routing_mode, self.routing_preset, edit_paths)
 
     @work(thread=True)
     def _execute_turn_worker(self, prompt: str, entry: AssistantEntry,
                              chosen_backend: str, chosen_model: str | None,
                              chosen_effort: str | None, submitted_at: float,
-                             routing_mode: str = "manual", routing_preset: str = "balanced") -> None:
+                             routing_mode: str = "manual", routing_preset: str = "balanced", edit_paths=None) -> None:
         def on_event(row: dict[str, Any]) -> None:
             kind = row.get("type")
             if kind == "message":
@@ -1627,7 +1635,7 @@ class AethelApp(App[int]):
                 backend=chosen_backend, model=chosen_model, effort=chosen_effort,
                 workspace=self.workspace, session=self.session,
                 on_event=on_event, quiet=True, on_run_started=on_run_started,
-                submitted_at=submitted_at,
+                submitted_at=submitted_at, edit_paths=edit_paths,
                 background_discovery=True,
                 require_persistent=chosen_backend == "codex",
                 persistent_codex=self._persistent_codex if chosen_backend == "codex" else None,
@@ -1676,6 +1684,8 @@ class AethelApp(App[int]):
         self.session = result.get("aethel_session_id") or self.session
         entry._backend = result.get("backend") or entry._backend
         entry._model = result.get("model") or entry._model
+        if result.get("review"):
+            self._append_transcript(SystemEntry(result["review"]))
         answer = result.get("answer")
         entry.finish(
             status=result.get("status", "completed"),
@@ -1712,20 +1722,49 @@ class AethelApp(App[int]):
     def _persist_display_timings(self, project: str, run_id: str, timings: dict[str, Any]) -> None:
         self.state.record_display_timings(project, run_id, timings)
 
+    @work(thread=True)
+    def _local_edit(self, project, workspace, session, line):
+        from .edits import local_edit
+
+        try:
+            message = local_edit(self.state, project, workspace, session, line)
+        except Exception as exc:
+            message = terminal_text(str(exc))
+        self.app.call_from_thread(self._finish_local_edit, message)
+
+    def _finish_local_edit(self, message):
+        self._turn_active = self._local_operation = False
+        self._append_transcript(SystemEntry(message))
+        self._sync_chrome()
+
     def _handle_slash(self, line: str) -> None:
         from .cli import dispatch, parser
 
         try:
+            if line.startswith("/edit "):
+                from .edits import parse_edit
+
+                paths, task = parse_edit(line)
+                self._submit_prompt(task, paths)
+                return
             parts = shlex.split(line)
         except ValueError as exc:
             self._append_transcript(SystemEntry(str(exc), tone="error"))
             return
         command, *values = parts
+        if command in {"/apply", "/diff", "/rollback", "/test"}:
+            if self._turn_active or self._codex_prewarming:
+                self.notify("Finish the current operation first")
+                return
+            self._turn_active = self._local_operation = True
+            self._append_transcript(SystemEntry(f"Running {command} ..."))
+            self._local_edit(self.project, self.workspace, self.session, line)
+            return
         if self._turn_active and command in {"/project", "/prewarm"}:
             self.notify("Finish or cancel this turn first")
             return
         if command == "/exit":
-            self.exit(0)
+            self.action_quit_app()
         elif command == "/help":
             table = Table(show_header=False, box=None, padding=(0, 2, 0, 0))
             table.add_column("Cmd", style="bold cyan")
@@ -2159,11 +2198,17 @@ class AethelApp(App[int]):
         if not self._turn_active:
             self.notify("no active turn (ctrl+q or /exit to quit)", timeout=2.0)
             return
+        if self._local_operation:
+            self.notify("Local file and test operations finish under a 55s deadline")
+            return
         self._cancel_event.set()
         if self._active_run_id:
             self.state.cancel(self.project, self._active_run_id)
         self.notify("cancelling active turn…", severity="warning", timeout=2.5)
 
     def action_quit_app(self) -> None:
+        if self._turn_active:
+            self.action_cancel_turn()
+            return
         self._persistent_codex.close()
         self.exit(0)

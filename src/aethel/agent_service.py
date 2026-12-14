@@ -250,12 +250,22 @@ def run_turn(state, project, task, *, backend=None, model=None, effort=None, pro
              workspace=None, session=None, timeout=None, category="general", template=None,
              skills=(), memory=True, on_event=None, quiet=False, on_run_started=None,
              submitted_at=None, persistent_codex=None, persistent_opencode=None,
-             background_discovery=False, required_tools=(), expected_answer=None, require_persistent=False):
+             background_discovery=False, required_tools=(), expected_answer=None, require_persistent=False,
+             edit_paths=None):
     t_service_start = time.monotonic()
     config = settings(state)
     selected = choose_backend(config, backend, category)
     model, effort = resolve_selection(config, selected, model, effort, profile=profile,
                                       background_discovery=background_discovery)
+    if edit_paths is not None:
+        from .edits import GUIDANCE, bridge, stage
+
+        if selected != "codex" or persistent_codex is None or not require_persistent:
+            raise ValueError("Edits require persistent Codex. OpenCode is chat-only.")
+        if workspace is None:
+            raise ValueError("Select a workspace first")
+        bases = bridge(workspace, "read", paths=edit_paths)
+        template = GUIDANCE + json.dumps(edit_paths)
     t_readiness_done = time.monotonic()
     timeout = config["timeout"] if timeout is None else timeout
     if not 10 <= timeout <= 720:
@@ -274,7 +284,7 @@ def run_turn(state, project, task, *, backend=None, model=None, effort=None, pro
         session = sessions.create(workspace, task)
     adapter, routes = Registry(state).selected(project)
     native_continuation = False
-    conversational = is_conversational_task(task) and not skills
+    conversational = is_conversational_task(task) and not skills and template is None
     if selected == "codex":
         if persistent_codex is not None:
             scope_sig = json.dumps(
@@ -320,6 +330,11 @@ def run_turn(state, project, task, *, backend=None, model=None, effort=None, pro
                      "submitted_at": t_service_start if submitted_at is None else submitted_at,
                      "readiness_check_ms": round((t_readiness_done - t_service_start) * 1000, 2),
                  })
+    if edit_paths is not None and result["status"] == "completed":
+        try:
+            result["review"] = stage(state, project, workspace, result, bases)
+        except (ValueError, OSError) as error:
+            result["review"] = f"No patch staged. {error}"
     if result["status"] == "usage_limit":
         result["handoff_available"] = True
         result["authorized_alternatives"] = [
