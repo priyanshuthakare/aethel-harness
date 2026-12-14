@@ -138,7 +138,8 @@ class SessionTests(unittest.TestCase):
         for name in ("opencode", "antigravity"):
             with patch("src.aethel.agent_service.backend_proof_ready", return_value=False), \
                  patch("src.aethel.agent_service.WslCodex") as codex:
-                with self.assertRaisesRegex(ValueError, "isolated|isolation|sandbox|authorized subscription|free-tier"):
+                expected = "Discovery only" if name == "opencode" else "isolation"
+                with self.assertRaisesRegex(ValueError, expected):
                     run_turn(self.state, "alpha", "Do local work", backend=name)
                 codex.assert_not_called()
         config = settings(self.state)

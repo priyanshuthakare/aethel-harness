@@ -23,9 +23,10 @@ class ReadinessTests(unittest.TestCase):
                 return cli.models(detailed=True, cached_only=True, allowed_opencode_providers=("opencode",))
             self.assertEqual(lookup()["source"], "missing_fresh_catalog")
             generation = cache.model_generation("opencode")
-            inventory = {"source": "fixture", "models": [{"id": "opencode/fixture"}]}
+            inventory = {"source": "fixture", "models": [{"id": "opencode/fixture", "executable": True}]}
             cache.put_cached_models("opencode", inventory, ("opencode",), generation=generation)
             self.assertTrue(lookup()["cached"])
+            self.assertFalse(lookup()["models"][0]["executable"])
             with patch.object(cache.time, "time", return_value=time.time() + cache.MODEL_CACHE_TTL_SECONDS + 5):
                 self.assertEqual(lookup()["source"], "missing_fresh_catalog")
             cache.invalidate("opencode")

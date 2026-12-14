@@ -307,7 +307,8 @@ class NativeCLI:
         if cached_only or (use_cache and not refresh):
             cached = provider_cache.get_cached_models("opencode", allowed_tuple)
             if cached is not None:
-                return cached
+                return dict(cached, models=[dict(row, executable=False, blocker=BLOCKERS["opencode"])
+                                            for row in cached["models"]])
             if cached_only:
                 return {"source": "missing_fresh_catalog", "models": []}
         generation = provider_cache.model_generation("opencode")
@@ -325,14 +326,12 @@ class NativeCLI:
             wsl_auth_info = wsl_opencode_auth() if proof_ok and os.name == "nt" and not free_only else None
             host_auth = {} if free_only else self.auth()
             auth_source = wsl_auth_info if (wsl_auth_info and wsl_auth_info.get("providers")) else host_auth
-            wsl_by_provider = {item["provider_id"]: item for item in (wsl_auth_info or {}).get("providers", [])}
             auth_by_provider = {item["provider_id"]: item for item in auth_source.get("providers", [])}
             allowed_set = set(allowed_tuple)
             rows = []
             for identifier, meta in _parse_opencode_verbose(result[1]):
                 provider_id = identifier.split("/", 1)[0]
                 auth_entry = auth_by_provider.get(provider_id)
-                wsl_entry = wsl_by_provider.get(provider_id)
                 variants = (meta or {}).get("variants") or {}
                 efforts = list(variants.keys()) if isinstance(variants, dict) else []
                 cost = (meta or {}).get("cost") or {}
@@ -345,19 +344,15 @@ class NativeCLI:
                 if auth_entry and auth_entry["kind"] == "oauth":
                     billing = "subscription"
                     availability = "subscription_authorized" if (not allowed_set or provider_id in allowed_set) else "subscription_unselected"
-                    is_executable = bool(proof_ok and (wsl_entry or os.name != "nt") and availability == "subscription_authorized")
                 elif is_free:
                     billing = "free_tier"
                     availability = "free_catalog"
-                    is_executable = bool(proof_ok and (not allowed_set or "opencode" in allowed_set))
                 elif auth_entry and auth_entry["kind"] == "api":
                     billing = "metered_api"
                     availability = "metered_api_approved" if provider_id in allowed_set else "metered_api_unapproved"
-                    is_executable = bool(proof_ok and wsl_entry and provider_id in allowed_set)
                 else:
                     billing = "unconfigured"
                     availability = "catalog_only"
-                    is_executable = False
                 caps = (meta or {}).get("capabilities") or {}
                 rows.append({
                     "id": identifier,
@@ -373,8 +368,8 @@ class NativeCLI:
                     "billing_class": billing,
                     "availability": availability,
                     "live_verified": False,
-                    "executable": is_executable,
-                    "blocker": None if is_executable else BLOCKERS["opencode"],
+                    "executable": False,
+                    "blocker": BLOCKERS["opencode"],
                 })
             return {"source": "native_cli_verbose", "models": rows, "auth_providers": auth_source.get("providers", [])}
 

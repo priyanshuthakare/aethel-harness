@@ -130,6 +130,7 @@ class ModelDiscoveryAndBackendTests(unittest.TestCase):
             inv = oc.models(detailed=True)
         by_id = {m["id"]: m for m in inv["models"]}
         self.assertEqual(by_id["opencode/big-pickle"]["availability"], "free_catalog")
+        self.assertFalse(by_id["opencode/big-pickle"]["executable"])
         self.assertEqual(by_id["opencode/big-pickle"]["efforts"], ["low", "high"])
         self.assertEqual(by_id["nvidia/llama"]["availability"], "metered_api_unapproved")
         self.assertEqual(oc.arguments(Path("."), "task", "opencode/big-pickle", "high", supported_efforts=["low", "high"])[-4:], ["--variant", "high", "--", "task"])
