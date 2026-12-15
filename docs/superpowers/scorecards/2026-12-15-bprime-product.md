@@ -1,9 +1,9 @@
 # Approach B′ product scorecard — overnight finish (2026-12-15)
 
 **Scorer:** overnight worker (model-free only)  
-**Base tip scored:** `cursor/aethel-on-t3-plan-a8a1` @ `9731d54` (+ overnight EvalFence patch regen)  
-**Smoke evidence:** `bash scripts/smoke_harness_preview.sh` → **fail=0** (Python 179 tests + TS harness + all demos + patch artifacts)  
-**Local vendor proof:** EffectWorker + PSM MCP/presenter regions present; EvalFence region applied via regenerated `eval-fence-provider-session.diff`  
+**Base tip scored:** `cursor/aethel-on-t3-plan-a8a1` @ `198d66d`  
+**Smoke evidence:** `bash scripts/smoke_harness_preview.sh` → **fail=0** (Python 179 tests + TS harness + all demos + patch artifacts + stdio MCP)  
+**Local vendor proof:** EffectWorker + PSM MCP/presenter + EvalFence regions present  
 **Not scored:** live model turns, live T3 desktop, clean full `vp check`
 
 This is a **product** score, not a plan-quality score. Do not confuse with [2026-12-15-plan-score.md](2026-12-15-plan-score.md) (~95% planning completeness).
@@ -48,10 +48,10 @@ No live models in this pass. Do not treat adapters-on-disk as live T3 product wi
 
 | Scope | Est. | How to read it |
 |---|---|---|
-| **Model-free product** (package APIs, adapters, diffs, demos, smoke, parity 10/10) | **~88%** | Remaining ~12% is live host registration / PSM+UI wires that are still design-documented rather than exercised in T3 |
-| **Full B′ product** (above + live desktop multi-provider + clean `vp check` + host wires) | **~65%** | Desktop + `vp` are hard env blocks; host wires are the model-free→product gap |
+| **Model-free product** (package APIs, adapters, diffs, demos, smoke, parity 10/10, stdio MCP) | **~92%** | Remaining ~8% is PreTool live PSM dispatch + digest RuntimeRequest fields + live Settings click |
+| **Full B′ product** (above + live desktop multi-provider + clean `vp check`) | **~68%** | Desktop + `vp` are hard env blocks |
 
-Breakdown used for the model-free ~88%:
+Breakdown used for the model-free ~92%:
 
 | Slice | Weight | Done | Contribution |
 |---|---|---|---|
@@ -59,19 +59,21 @@ Breakdown used for the model-free ~88%:
 | Admission singleton / ledger API | 10 | 100% | 10 |
 | Digests package + adapter + demo | 12 | 85% | 10.2 |
 | PreTool package + adapter + demo | 10 | 80% | 8.0 |
-| EvalFence + MCP + presenter patches | 15 | 85% | 12.75 |
-| Context store / search / presenter options | 12 | 90% | 10.8 |
-| EffectWorker gate patch + setup | 8 | 90% | 7.2 |
+| EvalFence + MCP policy + presenter patches | 15 | 90% | 13.5 |
+| Context store / search / presenter / **stdio MCP** | 12 | 95% | 11.4 |
+| EffectWorker gate patch + setup | 8 | 95% | 7.6 |
 | Smoke / demos / parity / docs wake path | 13 | 100% | 13 |
-| **Weighted** | **100** | | **~91.95 → rounded down to ~88%** after honesty haircut for “adapter ≠ live wire” |
+| **Weighted** | **100** | | **~93.7 → rounded to ~92%** after honesty haircut |
 
-Haircut (−~4 pts): status docs correctly list live PSM / MCP registration / apply UI as open; counting those as fully done would over-claim.
+Haircut (−~2 pts): PreTool/digest live wires and live T3 Settings registration still open.
 
-Full-product ~65% starts from model-free ~88% and discounts live desktop verification, clean `vp check`, and unproven host wires (~20–25 pts combined).
+Full-product ~68% starts from model-free ~92% and discounts live desktop verification + clean `vp check` (~24 pts).
 
 ## Verdict
 
-**Approach B′ overnight finish is a real model-free preview**, wakeable with one command, with parity 10/10 and green smoke. It is **not** a finished daily T3 product: desktop multi-provider, clean `vp check`, MCP host registration, and PreTool/digest live wires remain open.
+**Approach B′ overnight finish is a real model-free preview**, wakeable with one command, with parity 10/10 and green smoke (including stdio MCP). It is **not** a finished daily T3 product: desktop multi-provider, clean `vp check`, live Settings MCP registration, and PreTool/digest live wires remain open.
+
+**Hard blocker for the owner:** live T3 desktop multi-provider exercise + clean `vp check`. Model-free iteration has no further high-leverage surface without inventing unsafe digests or a provider-native tool-dispatch hook that does not exist on PSM.
 
 **Default UI stays** `aethel` / Textual until those hard blocks clear. T3 harness path remains opt-in (`AETHEL_HARNESS=1` / `aethelHarness.enabled`).
 
