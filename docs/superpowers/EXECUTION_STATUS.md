@@ -12,8 +12,21 @@
 | All T3 built-in providers on harness path | Done |
 | RuntimeMode user-owned (no harness cap) | Done |
 | Admission / digests / MCP / context FTS | Done |
+| aethel-context search API (`searchContext` + demo) | Done (MCP host registration follow-up) |
+| Presenter package API accepts optional store | Done |
 | EffectWorker + ProviderSessionManager patches | Done |
 | Parity checklist | **10/10** for listed model-free items |
+
+## Open (model-free product wiring)
+
+1. **decidePreTool → ProviderSessionManager** — Adapter stub ready at
+   `docs/superpowers/patches/t3-apps-server-aethel/DecidePreTool.ts`. Next file:
+   `apps/server/src/orchestration-v2/ProviderSessionManager.ts` (pre-tool / Read
+   admission seam). Call `decidePreTool(name, inputBytes, ranged)` when harness
+   is on; deny_rewrite for unranged Read over OUTPUT_CAP.
+2. **aethel-context MCP host registration** — Search works via package/CLI;
+   wire `AethelContextMcp.ts` into T3 MCP `tools/list` + `tools/call` for server
+   name `aethel-context` (same `AETHEL_CONTEXT_DB` as presenter).
 
 ## Hard blocks (env / desktop)
 
@@ -25,3 +38,4 @@
 - `scripts/smoke_harness_preview.sh`
 - `scripts/demo_harness_gate_block.mjs` (multi-provider + full-access)
 - `scripts/demo_context_store.mjs`
+- `scripts/demo_aethel_context_search.mjs` (AETHEL_CONTEXT_DB / package search)

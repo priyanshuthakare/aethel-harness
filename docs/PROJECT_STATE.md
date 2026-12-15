@@ -6,7 +6,7 @@ Approach **B′** (owner-approved): T3 Code as control plane; Aethel harness for
 
 **T3 sandbox research** ([research note](superpowers/research/2026-12-15-t3-sandbox-and-providers.md)): T3 has no first-party OS sandbox. Isolation is provider-native via `RuntimeMode` → adapter `sandboxPolicy`. Built-ins: codex, claudeAgent, cursor, fx, opencode, antigravity, kiro, pi, muse, acpRegistry.
 
-**Preview:** `bash scripts/smoke_harness_preview.sh`. See [OVERNIGHT_PREVIEW.md](superpowers/OVERNIGHT_PREVIEW.md) and [EXECUTION_STATUS.md](superpowers/EXECUTION_STATUS.md). Remaining: live T3 desktop multi-provider exercise; clean `vp check`. No live model sessions in this pass.
+**Preview:** `bash scripts/smoke_harness_preview.sh`. See [OVERNIGHT_PREVIEW.md](superpowers/OVERNIGHT_PREVIEW.md) and [EXECUTION_STATUS.md](superpowers/EXECUTION_STATUS.md). B′ context gaps: `searchContext` + presenter store options shipped; MCP host registration and `decidePreTool` ProviderSessionManager wiring remain open. Remaining: live T3 desktop multi-provider exercise; clean `vp check`. No live model sessions in this pass.
 
 ## Windows beta, December 15, 2026
 

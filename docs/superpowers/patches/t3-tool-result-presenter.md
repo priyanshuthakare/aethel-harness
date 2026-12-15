@@ -37,9 +37,17 @@ Adapter: [t3-apps-server-aethel/ToolResultPresenter.ts](./t3-apps-server-aethel/
 AETHEL_APPLY_PROVIDER_SESSION_PATCH=1 bash scripts/setup_t3_harness.sh
 ```
 
+## Package API (store options)
+
+`maybePresentTurnItemUpdated(event, enabledOrOptions)` accepts a boolean **or**
+`{ aethelHarnessEnabled, store? }`. When `store` is set, large bodies are indexed
+for later `searchContext` / aethel-context search. The T3 adapter passes
+`openContextBudgetStore()` so it stays thin.
+
 ## Apply status
 
 - [x] `presentToolResult` + `present` + `maybePresentTurnItemUpdated` + unit tests (20KB → ≤2KB)
+- [x] Package `maybePresentTurnItemUpdated` accepts optional `ContextBudgetStore`
 - [x] Microbench note: `docs/superpowers/scorecards/context-budget-bench.md` (p95 ~0.3ms ≪ 40ms)
 - [x] ProviderSessionManager ingest path patched (command_execution outputs before `ingestNormalized`)
 - [ ] Full T3 `vp` typecheck / focused server test (Node 26)

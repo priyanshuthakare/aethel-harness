@@ -53,6 +53,14 @@ else
   bad "demo_context_store (see /tmp/aethel-context-store.log)"
 fi
 
+# 4c) aethel-context search helpers (AETHEL_CONTEXT_DB + MCP-ish tool call)
+if node --experimental-strip-types --experimental-sqlite \
+  scripts/demo_aethel_context_search.mjs >/tmp/aethel-context-search.log 2>&1; then
+  pass "demo_aethel_context_search"
+else
+  bad "demo_aethel_context_search (see /tmp/aethel-context-search.log)"
+fi
+
 # 5) Settings key resolution (env + overlay)
 tmpdir="$(mktemp -d)"
 overlay="$tmpdir/t3-harness-settings.json"
@@ -78,7 +86,9 @@ for f in \
   docs/superpowers/patches/t3-apps-server-aethel/AethelHarnessSettings.ts \
   docs/superpowers/patches/t3-apps-server-aethel/McpPolicy.ts \
   docs/superpowers/patches/t3-apps-server-aethel/ToolResultPresenter.ts \
-  docs/superpowers/patches/t3-apps-server-aethel/EvalFence.ts
+  docs/superpowers/patches/t3-apps-server-aethel/EvalFence.ts \
+  docs/superpowers/patches/t3-apps-server-aethel/AethelContextMcp.ts \
+  docs/superpowers/patches/t3-apps-server-aethel/DecidePreTool.ts
 do
   if [[ -f "$f" ]]; then
     pass "artifact $f"

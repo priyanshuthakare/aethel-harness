@@ -34,6 +34,19 @@ export {
   ContextBudgetStore,
   type SearchHit,
 } from "./contextBudgetStore.ts"
+export {
+  AETHEL_CONTEXT_SEARCH_TOOL,
+  AETHEL_CONTEXT_SEARCH_TOOL_NAME,
+  AETHEL_CONTEXT_SERVER_NAME,
+  handleAethelContextToolCall,
+  openContextBudgetStore,
+  resolveContextDbPath,
+  searchContext,
+  type AethelContextToolCall,
+  type AethelContextToolResult,
+  type OpenContextStoreOptions,
+  type SearchContextInput,
+} from "./aethelContextSearch.ts"
 export { selectMcpServers, type McpPolicyInput } from "./spawnPolicy.ts"
 export {
   FORBIDDEN_SUBSTRINGS,
@@ -45,6 +58,7 @@ export {
 export {
   maybePresentTurnItemUpdated,
   present as presentFlaggedToolResult,
+  type MaybePresentTurnItemUpdatedOptions,
   type PresentToolResultInput,
 } from "./toolResultPresenter.ts"
 export {
