@@ -13,6 +13,7 @@
 | RuntimeMode user-owned (no harness cap) | Done |
 | Admission / digests / MCP / context FTS | Done |
 | EffectWorker + ProviderSessionManager patches | Done |
+| DigestApproval T3 adapter + model-free demo | Done (RuntimeRequest apply seam note; full T3 UI patch pending) |
 | Parity checklist | **10/10** for listed model-free items |
 
 ## Hard blocks (env / desktop)
@@ -25,3 +26,4 @@
 - `scripts/smoke_harness_preview.sh`
 - `scripts/demo_harness_gate_block.mjs` (multi-provider + full-access)
 - `scripts/demo_context_store.mjs`
+- `scripts/demo_digest_apply.mjs` (wrong digest refused / match allowed)

@@ -53,6 +53,14 @@ else
   bad "demo_context_store (see /tmp/aethel-context-store.log)"
 fi
 
+# 4c) Digest apply: wrong digest refused, matching digest allowed
+if node --experimental-strip-types \
+  scripts/demo_digest_apply.mjs >/tmp/aethel-digest-apply.log 2>&1; then
+  pass "demo_digest_apply"
+else
+  bad "demo_digest_apply (see /tmp/aethel-digest-apply.log)"
+fi
+
 # 5) Settings key resolution (env + overlay)
 tmpdir="$(mktemp -d)"
 overlay="$tmpdir/t3-harness-settings.json"
@@ -78,7 +86,9 @@ for f in \
   docs/superpowers/patches/t3-apps-server-aethel/AethelHarnessSettings.ts \
   docs/superpowers/patches/t3-apps-server-aethel/McpPolicy.ts \
   docs/superpowers/patches/t3-apps-server-aethel/ToolResultPresenter.ts \
-  docs/superpowers/patches/t3-apps-server-aethel/EvalFence.ts
+  docs/superpowers/patches/t3-apps-server-aethel/EvalFence.ts \
+  docs/superpowers/patches/t3-apps-server-aethel/DigestApproval.ts \
+  docs/superpowers/patches/t3-digest-apply.md
 do
   if [[ -f "$f" ]]; then
     pass "artifact $f"
