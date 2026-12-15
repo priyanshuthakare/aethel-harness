@@ -65,7 +65,8 @@ test -L vendor/t3code/packages/aethel-harness && echo "harness package linked"
 
 | Flag | Meaning |
 |---|---|
-| `AETHEL_HARNESS=1` | Enable T3-side harness gates once EffectWorker is patched |
+| `AETHEL_HARNESS=1` | Force-enable T3 harness gates (overrides overlay) |
+| `AETHEL_HARNESS_SETTINGS_PATH` | Optional path for `{ "enabled": true }` overlay (`aethelHarness.enabled`) |
 | `AETHEL_T3_DIR` | Override T3 path (default `vendor/t3code`) |
 | `AETHEL_T3_SOURCE` | Prefer this existing checkout for symlink/reuse |
 | `AETHEL_T3_REF` | Pin ref (default `c6ee9f783c3f941352473934e1237afbe90b15f9`) |

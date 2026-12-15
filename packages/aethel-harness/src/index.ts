@@ -4,6 +4,12 @@ export {
   type Role,
 } from "./constants.ts"
 export {
+  AETHEL_HARNESS_SETTING_KEY,
+  isAethelHarnessEnabled,
+  resolveAethelHarnessEnabled,
+  type ResolveAethelHarnessEnabledInput,
+} from "./aethelHarnessSettings.ts"
+export {
   AdmissionDenied,
   AdmissionService,
   type Lease,
@@ -35,7 +41,6 @@ export {
   createCliIsolationPort,
   finishTurnLease,
   HarnessBlocked,
-  isAethelHarnessEnabled,
   type AssertCanStartTurnInput,
   type IsolationStatus,
   type IsolationStatusPort,

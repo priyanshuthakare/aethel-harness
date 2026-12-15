@@ -12,6 +12,7 @@
     "./evalFence": "./src/evalFence.ts",
     "./toolResultPresenter": "./src/toolResultPresenter.ts",
     "./harnessGate": "./src/harnessGate.ts",
+    "./aethelHarnessSettings": "./src/aethelHarnessSettings.ts",
     "./constants": "./src/constants.ts"
   },
   "scripts": {

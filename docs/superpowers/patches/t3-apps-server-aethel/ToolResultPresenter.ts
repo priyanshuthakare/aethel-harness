@@ -3,16 +3,16 @@
  * Installed into `apps/server/src/aethel/ToolResultPresenter.ts` via setup_t3_harness.sh.
  */
 import {
-  isAethelHarnessEnabled,
   maybePresentTurnItemUpdated as presentEvent,
   presentFlaggedToolResult,
 } from "@aethel/harness"
+import * as AethelHarnessSettings from "./AethelHarnessSettings.ts"
 
 export { presentFlaggedToolResult as present }
 
 /**
- * Env-aware wrapper: reads AETHEL_HARNESS and stubs large command_execution outputs
- * before ProviderSessionManager ingests turn_item.updated into model-visible projection.
+ * Env + overlay aware wrapper: stubs large command_execution outputs before
+ * ProviderSessionManager ingests turn_item.updated into model-visible projection.
  */
 export function maybePresentTurnItemUpdated<E extends { readonly type: string }>(
   event: E,
@@ -20,6 +20,6 @@ export function maybePresentTurnItemUpdated<E extends { readonly type: string }>
 ): E {
   return presentEvent(
     event,
-    options?.aethelHarnessEnabled ?? isAethelHarnessEnabled(),
+    options?.aethelHarnessEnabled ?? AethelHarnessSettings.isEnabled(),
   )
 }

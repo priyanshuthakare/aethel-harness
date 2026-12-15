@@ -6,7 +6,7 @@ Overnight planning chose **Approach B**: keep T3 as the control plane; add an Ae
 
 - Spec: [superpowers/specs/2026-12-15-aethel-on-t3-design.md](superpowers/specs/2026-12-15-aethel-on-t3-design.md)
 - Plan: [superpowers/plans/2026-12-15-aethel-on-t3-harness.md](superpowers/plans/2026-12-15-aethel-on-t3-harness.md)
-- Plan score: [superpowers/scorecards/2026-12-15-plan-score.md](superpowers/scorecards/2026-12-15-plan-score.md) (**95.48% plan quality**; product build ~35–45% of Approach B model-free slice)
+- Plan score: [superpowers/scorecards/2026-12-15-plan-score.md](superpowers/scorecards/2026-12-15-plan-score.md) (**95.48% plan quality**; product build ~50–60% of Approach B model-free slice)
 - Parity checklist: [superpowers/checklists/t3-parity.md](superpowers/checklists/t3-parity.md) (**8/10**; open: isolate-status ok after providers check; T3 turn block with missing proof)
 
 Overnight preview ready: see [OVERNIGHT_PREVIEW.md](superpowers/OVERNIGHT_PREVIEW.md). Shipped: `isolate-status`, `context present/search`, `@aethel/harness`, `scripts/setup_t3_harness.sh`, EffectWorker + **ProviderSessionManager** patches (MCP filter + command_execution presenter), adapters under `docs/superpowers/patches/t3-apps-server-aethel/`, privacy note for `.aethel/context-index/`. Next: T3 Node 26/`vp` typecheck of patched server; refresh WSL isolate-status for checklist #1. No live model turns without a fresh exact-plan digest.

@@ -2,11 +2,8 @@
  * T3-side MCP allowlist wrapper (Approach B).
  * Installed into `apps/server/src/aethel/McpPolicy.ts` via setup_t3_harness.sh.
  */
-import {
-  isAethelHarnessEnabled,
-  selectMcpServers,
-  type McpPolicyInput,
-} from "@aethel/harness"
+import { selectMcpServers, type McpPolicyInput } from "@aethel/harness"
+import * as AethelHarnessSettings from "./AethelHarnessSettings.ts"
 
 export { selectMcpServers, type McpPolicyInput }
 
@@ -26,7 +23,7 @@ export function filterProjectMcpServers(
 ): ReadonlyArray<string> {
   return selectMcpServers({
     aethelHarnessEnabled:
-      options?.aethelHarnessEnabled ?? isAethelHarnessEnabled(),
+      options?.aethelHarnessEnabled ?? AethelHarnessSettings.isEnabled(),
     configuredServerNames: configured,
     harnessServerNames: options?.harnessServerNames ?? [...HARNESS_MCP_SERVER_NAMES],
   })

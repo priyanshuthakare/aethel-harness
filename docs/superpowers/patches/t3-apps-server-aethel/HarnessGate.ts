@@ -4,6 +4,9 @@
  *
  * Effect-free async API — wrap with Effect.tryPromise in EffectWorker.
  * Do not put I/O inside Orchestrator.ts.
+ *
+ * Prefer AethelHarnessSettings.isEnabled() for the feature flag (env + overlay).
+ * isAethelHarnessEnabled() remains env-only for low-level callers.
  */
 export {
   AdmissionDenied,

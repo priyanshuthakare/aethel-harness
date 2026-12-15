@@ -5,10 +5,11 @@
  import * as ServerSettings from "../serverSettings.ts";
  import { continueRestartedRun } from "./RestartContinuation.ts";
 +import * as HarnessGate from "../aethel/HarnessGate.ts";
++import * as AethelHarnessSettings from "../aethel/AethelHarnessSettings.ts";
  
  const isProviderTurnControlError = Schema.is(ProviderTurnControlService.ProviderTurnControlError);
  
-@@ -274,17 +276,61 @@
+@@ -274,17 +276,62 @@
                      }),
                  ),
                );
@@ -30,7 +31,7 @@
 +              const lease = yield* Effect.tryPromise({
 +                try: () =>
 +                  HarnessGate.assertCanStartTurn({
-+                    aethelHarnessEnabled: HarnessGate.isAethelHarnessEnabled(),
++                    aethelHarnessEnabled: AethelHarnessSettings.isEnabled(),
 +                    backend: "codex",
 +                    threadId: effect.threadId,
 +                    runId: effect.request.runId,

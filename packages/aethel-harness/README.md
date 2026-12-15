@@ -23,6 +23,7 @@ npm test
 | `selectMcpServers` | Fail-closed MCP allowlist when harness is enabled |
 | `assertMountPathsAllowed` / `FORBIDDEN_SUBSTRINGS` | Eval fence for worker mounts |
 | `assertCanStartTurn` / `createAdmissionFromEnv` / `finishTurnLease` | Effect-free T3 turn gate + shared ledger helper |
+| `resolveAethelHarnessEnabled` / `AETHEL_HARNESS_SETTING_KEY` | `aethelHarness.enabled` resolution (env + setting) |
 | `CONTEXT_BUDGET` / `ADMISSION_LIMITS` | Hardcoded fixture mirrors |
 
 Constants match `tests/fixtures/aethel_on_t3/context_budget_constants.json` and `admission_limits.json`. Digest golden vector: `tests/fixtures/aethel_on_t3/digest_vectors.json`.

@@ -8,7 +8,7 @@
 
 ## Intent
 
-When `AETHEL_HARNESS=1` (and later `aethelHarness.enabled`):
+When `AethelHarnessSettings.isEnabled()` is true (`AETHEL_HARNESS=1` or overlay `aethelHarness.enabled`):
 
 1. Call `HarnessGate.assertCanStartTurn` before `startRun(...)`.
 2. Fail closed if `aethel --json isolate-status --backend codex` reports `ok: false`.

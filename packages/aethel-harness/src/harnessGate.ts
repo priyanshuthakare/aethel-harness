@@ -4,6 +4,9 @@
  */
 import { spawn } from "node:child_process"
 import { AdmissionDenied, AdmissionService, type Lease } from "./admission.ts"
+import { isAethelHarnessEnabled } from "./aethelHarnessSettings.ts"
+
+export { isAethelHarnessEnabled }
 
 export class HarnessBlocked extends Error {
   readonly reason: string
@@ -33,14 +36,6 @@ export type AssertCanStartTurnInput = {
   runId: string
   isolation: IsolationStatusPort
   admission: AdmissionService
-}
-
-/** True when AETHEL_HARNESS is 1/true/yes (case-insensitive local opt-in). */
-export function isAethelHarnessEnabled(
-  env: NodeJS.ProcessEnv = process.env,
-): boolean {
-  const raw = (env.AETHEL_HARNESS ?? "").trim().toLowerCase()
-  return raw === "1" || raw === "true" || raw === "yes"
 }
 
 /**
