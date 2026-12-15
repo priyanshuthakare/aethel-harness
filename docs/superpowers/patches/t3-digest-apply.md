@@ -1,8 +1,11 @@
 # Patch note: DigestApproval on RuntimeRequest / apply
 
-**Target seam:** T3 `RuntimeRequest` / approval UI path that applies filesystem-mutating patches  
+**Target seam (investigated):** T3 `RuntimeRequestService.respond` →
+`ProviderSessionManager` session `respondToRuntimeRequest` (~L3088) → adapter
+`respondToRuntimeRequest`  
 **Adapter:** [t3-apps-server-aethel/DigestApproval.ts](./t3-apps-server-aethel/DigestApproval.ts)  
-**Logic:** `packages/aethel-harness/src/digest.ts` (`approvalDigest`, `assertApplyAllowed`)
+**Logic:** `packages/aethel-harness/src/digest.ts` (`approvalDigest`, `assertApplyAllowed`)  
+**Setup flag:** `AETHEL_APPLY_DIGEST_PATCH=1` — **fail-closed** (no operational `.diff` yet)
 
 ## Intent
 
@@ -15,15 +18,17 @@ When `AethelHarnessSettings.isEnabled()` (or `AETHEL_HARNESS=1`):
 
 When the harness flag is off, `assertApplyAllowedIfEnabled` is a no-op (T3 keeps its own approval UX).
 
-## Where to call (even if full T3 apply path is not patched yet)
+## Call-site investigation (model-free, pinned T3 tree)
 
-Preferred call site once T3 apply wiring lands:
+| Site | File / function | What is available | Digest-safe? |
+|---|---|---|---|
+| Prefer | `apps/server/src/orchestration-v2/RuntimeRequestService.ts` → `RuntimeRequestServiceV2.respond` (~L78–123) | `threadId`, `requestId`, `decision?`, `feedback?`, `answers?`; loads `OrchestrationV2RuntimeRequest` via `projections.getRuntimeRequest` | **No** — request schema has no staged batch / `expected` digest; respond input has no `userProvidedDigest` |
+| Forward | `ProviderSessionManager.ts` session runtime `respondToRuntimeRequest` (~L3088–3095) | Forwards the same `{ requestId, decision?, feedback?, answers? }` to the provider adapter | **No** — still no digest pair |
+| Related UI item | `OrchestrationV2` turn item `type: "file_change"` / `approval_request` with `requestKind: "file-change"` (`packages/contracts`) | Diff / prompt metadata for display; approval is accept/decline | **Not enough** — hashing display fields and auto-comparing would invent a digest protocol T3 UI does not collect |
 
-- Approval / apply handler that receives the user-confirmed digest for a staged change batch
-  (design: `RuntimeRequest` / approval UI — map filesystem-mutating approvals to DigestApproval when Aethel mode is on).
-- Immediately **before** writing files / invoking the host apply step; after staging and after the digest is shown to the owner.
+**Conclusion:** There is **no safe model-free call-site** for `assertApplyAllowedIfEnabled` without inventing `userProvidedDigest` / `expected` sources. Shipping a `digest-approval-runtime-request.diff` that fabricates those values would be a false gate. Do not apply a RuntimeRequest digest patch until T3 (or Aethel UI) stages a batch, computes `expected`, and the owner supplies the full 64-hex digest on apply.
 
-Suggested shape:
+Suggested future shape (only after those fields exist):
 
 ```ts
 import {
@@ -31,16 +36,19 @@ import {
   assertApplyAllowedIfEnabled,
 } from "../aethel/DigestApproval.ts"
 
+// #region aethel-harness-digest
 const expected = approvalDigest(stagedBatch)
 assertApplyAllowedIfEnabled(userProvidedDigest, expected)
+// #endregion aethel-harness-digest
 // … then apply …
 ```
 
-Install adapter:
+Install adapter (always copied; patch apply remains blocked):
 
 ```bash
 bash scripts/setup_t3_harness.sh
 # copies DigestApproval.ts → apps/server/src/aethel/DigestApproval.ts
+# AETHEL_APPLY_DIGEST_PATCH=1 → exits non-zero until a real call-site lands
 ```
 
 ## Apply status
@@ -48,4 +56,6 @@ bash scripts/setup_t3_harness.sh
 - [x] `approvalDigest` / `assertApplyAllowed` in `@aethel/harness` + golden vectors
 - [x] T3 adapter `DigestApproval.ts` with harness-enabled gate (EvalFence pattern)
 - [x] Model-free demo `scripts/demo_digest_apply.mjs`
-- [ ] Full T3 RuntimeRequest / approval UI patch (not in this pass)
+- [x] Exact investigated sites documented (`RuntimeRequestService.respond`, PSM ~L3088)
+- [x] `AETHEL_APPLY_DIGEST_PATCH=1` wired fail-closed in `setup_t3_harness.sh`
+- [ ] Full T3 RuntimeRequest / approval UI patch (blocked: no digest pair on respond)

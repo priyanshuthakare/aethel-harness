@@ -18,14 +18,13 @@
 | aethel-context search API (`searchContext` + demo) | Done (MCP host registration follow-up) |
 | Presenter package API accepts optional store | Done |
 | EffectWorker + ProviderSessionManager patches | Done |
-| PreToolGate adapter + model-free demo | Done (live PSM wire still open) |
-| DigestApproval T3 adapter + model-free demo | Done (RuntimeRequest apply seam note; full T3 UI patch pending) |
+| PreToolGate adapter + model-free demo | Done; **DecidePreTool.ts removed** (duplicate of PreToolGate); live pre-dispatch wire still open |
+| DigestApproval T3 adapter + model-free demo | Done; RuntimeRequest call-site **honestly blocked** (no `userProvidedDigest`/`expected` on `respond`); `AETHEL_APPLY_DIGEST_PATCH=1` fail-closed |
 | Parity checklist | **10/10** for listed model-free items |
 
 ## Open (model-free product wiring)
 
-1. **Live wire** `PreToolGate` / `DecidePreTool` / `EvalFence` / digest apply into
-   ProviderSessionManager / apply UI (adapters + demos ready).
+1. **Live wire** `PreToolGate` / `EvalFence` into a real pre-dispatch / already-patched seams as documented; digest apply waits on T3 digest pair fields.
 2. **aethel-context MCP host registration** — Search works via package/CLI;
    wire `AethelContextMcp.ts` into T3 MCP `tools/list` + `tools/call` for server
    name `aethel-context` (same `AETHEL_CONTEXT_DB` as presenter).

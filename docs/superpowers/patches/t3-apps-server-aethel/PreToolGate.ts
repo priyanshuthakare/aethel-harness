@@ -2,7 +2,8 @@
  * T3-side pre-tool gate (Approach B′).
  * Installed into `apps/server/src/aethel/PreToolGate.ts` via setup_t3_harness.sh.
  *
- * Call on the tool-dispatch seam before large unranged Read tools run when harness is on.
+ * Sole pre-tool adapter (DecidePreTool.ts removed as a duplicate).
+ * Call on a real pre-dispatch seam before large unranged Read tools run when harness is on.
  * See docs/superpowers/patches/t3-pretool-gate.md.
  */
 export {

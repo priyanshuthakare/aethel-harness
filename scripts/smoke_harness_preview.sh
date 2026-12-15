@@ -109,8 +109,8 @@ for f in \
   docs/superpowers/patches/t3-pretool-gate.md \
   docs/superpowers/patches/t3-apps-server-aethel/DigestApproval.ts \
   docs/superpowers/patches/t3-digest-apply.md \
-  docs/superpowers/patches/t3-apps-server-aethel/AethelContextMcp.ts \
-  docs/superpowers/patches/t3-apps-server-aethel/DecidePreTool.ts
+  docs/superpowers/patches/digest-approval-runtime-request.diff \
+  docs/superpowers/patches/t3-apps-server-aethel/AethelContextMcp.ts
 do
   if [[ -f "$f" ]]; then
     pass "artifact $f"
@@ -118,6 +118,13 @@ do
     bad "missing $f"
   fi
 done
+
+# DecidePreTool.ts must stay removed (consolidated into PreToolGate.ts)
+if [[ -f docs/superpowers/patches/t3-apps-server-aethel/DecidePreTool.ts ]]; then
+  bad "DecidePreTool.ts must remain deleted (use PreToolGate.ts only)"
+else
+  pass "DecidePreTool.ts consolidated away"
+fi
 
 # 6b) EvalFence call-site patch must invoke assertMountPathsAllowedIfEnabled
 if grep -q 'assertMountPathsAllowedIfEnabled' \
@@ -127,6 +134,28 @@ if grep -q 'assertMountPathsAllowedIfEnabled' \
   pass "eval-fence patch call-site content"
 else
   bad "eval-fence patch missing assertMountPathsAllowedIfEnabled / region marker"
+fi
+
+# 6b2) DigestApproval docs + adapter + placeholder must name assertApplyAllowedIfEnabled / sites / region
+if grep -q 'assertApplyAllowedIfEnabled' \
+  docs/superpowers/patches/t3-apps-server-aethel/DigestApproval.ts \
+  && grep -q 'RuntimeRequestService.respond' docs/superpowers/patches/t3-digest-apply.md \
+  && grep -q 'respondToRuntimeRequest' docs/superpowers/patches/t3-digest-apply.md \
+  && grep -q 'aethel-harness-digest' docs/superpowers/patches/t3-digest-apply.md \
+  && grep -q 'aethel-harness-digest' docs/superpowers/patches/digest-approval-runtime-request.diff; then
+  pass "digest-approval docs + region marker content"
+else
+  bad "digest-approval missing assertApplyAllowedIfEnabled / RuntimeRequest sites / region marker"
+fi
+
+# 6b3) PreToolGate docs must point at single adapter + region marker
+if grep -q 'decidePreToolIfEnabled' \
+  docs/superpowers/patches/t3-apps-server-aethel/PreToolGate.ts \
+  && grep -q 'aethel-harness-pretool' docs/superpowers/patches/t3-pretool-gate.md \
+  && grep -q 'DecidePreTool' docs/superpowers/patches/t3-pretool-gate.md; then
+  pass "pretool gate docs + region marker content"
+else
+  bad "pretool gate missing decidePreToolIfEnabled / region marker / consolidation note"
 fi
 
 # 6c) T3 adapter surface must not re-export WSL isolation helpers (B′)
@@ -182,6 +211,22 @@ if [[ -e "$T3_DIR/apps/server/src/orchestration-v2/ProviderSessionManager.ts" ]]
   fi
 elif [[ "${AETHEL_APPLY_PROVIDER_SESSION_PATCH:-0}" == "1" || "${AETHEL_APPLY_EVAL_FENCE_PATCH:-0}" == "1" ]]; then
   bad "ProviderSessionManager apply flag set but ProviderSessionManager.ts not found under $T3_DIR"
+fi
+
+# Digest apply flag must fail closed (no invented digest sources on RuntimeRequest.respond)
+if grep -q 'AETHEL_APPLY_DIGEST_PATCH' scripts/setup_t3_harness.sh; then
+  pass "setup wires AETHEL_APPLY_DIGEST_PATCH"
+else
+  bad "setup_t3_harness.sh missing AETHEL_APPLY_DIGEST_PATCH fail-closed gate"
+fi
+if AETHEL_APPLY_DIGEST_PATCH=1 bash scripts/setup_t3_harness.sh >/tmp/aethel-digest-apply-flag.log 2>&1; then
+  bad "AETHEL_APPLY_DIGEST_PATCH=1 must fail closed (see /tmp/aethel-digest-apply-flag.log)"
+else
+  if grep -qi 'refused\|no safe' /tmp/aethel-digest-apply-flag.log; then
+    pass "AETHEL_APPLY_DIGEST_PATCH=1 fail-closed"
+  else
+    bad "AETHEL_APPLY_DIGEST_PATCH=1 failed without refusal message (see /tmp/aethel-digest-apply-flag.log)"
+  fi
 fi
 
 echo "=== smoke done (fail=$fail) ==="
