@@ -2,7 +2,7 @@
 
 Usable **model-free** Approach **B′** preview: T3-native RuntimeMode (user-owned), all built-in providers, no WSL turn gate.
 
-**Status:** model-free parity **10/10** (see [t3-parity.md](checklists/t3-parity.md) and [EXECUTION_STATUS.md](EXECUTION_STATUS.md)). Remaining for full product: live T3 desktop multi-provider exercise; clean `vp check`.
+**Status:** model-free parity **10/10** (see [t3-parity.md](checklists/t3-parity.md), [EXECUTION_STATUS.md](EXECUTION_STATUS.md), and [scorecards/2026-12-15-bprime-product.md](scorecards/2026-12-15-bprime-product.md)). Remaining for full product: live T3 desktop multi-provider exercise; clean `vp check`; MCP host registration; PreTool/digest live PSM/UI wires.
 
 ## Wake-up commands (exact)
 

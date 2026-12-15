@@ -2,7 +2,8 @@
 
 **Updated:** 2026-12-15  
 **Wake command:** `bash scripts/smoke_harness_preview.sh`  
-**Spec:** [specs/2026-12-15-aethel-on-t3-bprime-design.md](specs/2026-12-15-aethel-on-t3-bprime-design.md)
+**Spec:** [specs/2026-12-15-aethel-on-t3-bprime-design.md](specs/2026-12-15-aethel-on-t3-bprime-design.md)  
+**Product scorecard:** [scorecards/2026-12-15-bprime-product.md](scorecards/2026-12-15-bprime-product.md) (~88% model-free / ~65% full product)
 
 ## Done
 

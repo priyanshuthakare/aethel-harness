@@ -42,3 +42,16 @@
 - [x] Documented ProviderSessionManager cwd patch (`eval-fence-provider-session.diff`)
 - [x] Setup flag `AETHEL_APPLY_EVAL_FENCE_PATCH=1`
 - [x] Smoke checks patch artifact + call-site content
+
+### Task 5: Overnight model-free finish (adapters / demos)
+
+- [x] PreToolGate adapter + `demo_pretool_gate.mjs` + smoke artifact
+- [x] DigestApproval adapter + `demo_digest_apply.mjs` + smoke artifact
+- [x] aethel-context search API + presenter store options + search demo
+- [x] Process-scoped admission singleton (no DB) documented in status
+- [x] Product scorecard `docs/superpowers/scorecards/2026-12-15-bprime-product.md`
+- [ ] Live wire PreToolGate into ProviderSessionManager tool dispatch
+- [ ] Live wire DigestApproval into RuntimeRequest / apply UI
+- [ ] Register `aethel-context` on T3 MCP host (`tools/list` + `tools/call`)
+- [ ] Live T3 desktop multi-provider exercise
+- [ ] Clean full `vp check`
