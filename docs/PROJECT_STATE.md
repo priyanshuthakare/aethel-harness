@@ -1,5 +1,9 @@
 # Project state
 
+## Aethel-on-T3 planning, December 15, 2026
+
+Approach **B** is the working default: T3 Code as agent control plane; Aethel as harness (admission, WSL/Hermit proofs, digest apply); harness-owned context-budget store porting context-mode algorithms (not the context-mode npm plugin—conflicts with Codex hooks/MCP lockdown and ELv2 hosted-service limits). Design, detailed plan, scorecard (plan quality **95.48%**), parity checklist, contract fixtures, and a Python `ContextBudgetStore` prototype landed under `docs/superpowers/` / `src/aethel/context_budget.py`. Product implementation of the full harness remains early. Textual beta stays default until [t3-parity](superpowers/checklists/t3-parity.md) is complete. No live model sessions in this planning pass.
+
 ## Windows beta, December 15, 2026
 
 Use the [quick start](../README.md#quick-start), [daily guide](DAILY_USE.md), [checklist](V1.md) and [decisions](DECISIONS.md). These supersede previous instructions below. Codex is the sole supported backend. The approved two-turn context and multi-file edit test passed before portability changes. Apply, isolated tests and rollback passed. A fresh clone and new ordinary WSL2 user passed setup and model-free isolation. No login was copied. Other providers are discovery-only.

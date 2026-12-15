@@ -1,5 +1,16 @@
 # Next actions
 
+## Aethel-on-T3 (Approach B default)
+
+Overnight planning chose **Approach B**: keep T3 as the control plane; add an Aethel harness layer (admission, isolation proofs, digest approvals); bake **context-mode algorithms** into the harness (do not install the ELv2 npm plugin into Codex). Override by answering A or C if needed.
+
+- Spec: [superpowers/specs/2026-12-15-aethel-on-t3-design.md](superpowers/specs/2026-12-15-aethel-on-t3-design.md)
+- Plan: [superpowers/plans/2026-12-15-aethel-on-t3-harness.md](superpowers/plans/2026-12-15-aethel-on-t3-harness.md)
+- Plan score: [superpowers/scorecards/2026-12-15-plan-score.md](superpowers/scorecards/2026-12-15-plan-score.md) (**95.48% plan quality**; product build still ~8–12%)
+- Parity checklist: [superpowers/checklists/t3-parity.md](superpowers/checklists/t3-parity.md)
+
+Next execution (model-free): finish `isolate-status` CLI, digest golden vectors, then sibling T3 `@aethel/harness` scaffold. No live model turns without a fresh exact-plan digest.
+
 ## Windows beta
 
 The two-turn approval was consumed and both disposable changes were reversed. No plan or patch is awaiting approval. See [decisions](DECISIONS.md) for digests. Keep this repository private. Before external distribution, the owner must choose the project's license and review third-party notices. Have a new tester complete personal WSL login and check the opening on a physical terminal. Any new live acceptance run needs a new exact plan and approval.
