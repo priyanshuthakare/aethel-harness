@@ -16,3 +16,10 @@ export {
   type PreToolDecision,
 } from "./contextBudget.ts"
 export { selectMcpServers, type McpPolicyInput } from "./spawnPolicy.ts"
+export {
+  assertCanStartTurn,
+  HarnessBlocked,
+  type AssertCanStartTurnInput,
+  type IsolationStatus,
+  type IsolationStatusPort,
+} from "./harnessGate.ts"

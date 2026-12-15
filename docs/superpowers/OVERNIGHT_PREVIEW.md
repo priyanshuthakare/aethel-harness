@@ -5,15 +5,15 @@ This is the **usable preview** path while the full T3 EffectWorker gate is still
 ## What works now (model-free)
 
 ```bash
-# From repo root
-python3 -m unittest tests.test_aethel_on_t3_contracts tests.test_context_budget -v
+# From repo root — one-shot model-free demo
+python3 scripts/demo_harness_preview.py
 
 # Isolation readiness (read existing proof only — does not run a live probe)
-python3 -m aethel isolate-status --backend codex --json
+python3 -m aethel --json isolate-status --backend codex
 
 # Context budget: index a large tool dump and search it
-python3 -m aethel context present --db .aethel/context-index/demo.db --call-id demo1 --file /path/to/big.log
-python3 -m aethel context search --db .aethel/context-index/demo.db --query error
+python3 -m aethel --json context present --db .aethel/context-index/demo.db --call-id demo1 --file /path/to/big.log
+python3 -m aethel --json context search --db .aethel/context-index/demo.db --query error
 
 # TypeScript harness package
 cd packages/aethel-harness && npm test

@@ -9,6 +9,7 @@
     "./digest": "./src/digest.ts",
     "./contextBudget": "./src/contextBudget.ts",
     "./spawnPolicy": "./src/spawnPolicy.ts",
+    "./harnessGate": "./src/harnessGate.ts",
     "./constants": "./src/constants.ts"
   },
   "scripts": {
