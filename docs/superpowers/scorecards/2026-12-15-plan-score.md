@@ -37,11 +37,11 @@ Residual honesty deductions already baked into scores:
 |---|---|
 | Research + design + plan | ~100% of planning track |
 | Cross-stack fixtures / Python context budget / isolate-status | ~90% (live WSL proof `ok: true` still env-dependent) |
-| T3 `@aethel/harness` package (admission, digest, context, spawn, eval fence, presenter, HarnessGate) | ~85% |
+| T3 `@aethel/harness` package (admission, digest, context+FTS store, spawn, eval fence, presenter, HarnessGate) | ~90% |
 | EffectWorker gate patch (assert + finish + `createAdmissionFromEnv` + settings) | ~85% (applied locally; not in T3 upstream) |
 | ProviderSessionManager MCP + tool-result seams | ~70% (patched + adapters; `vp` typecheck still pending) |
 | `aethelHarness.enabled` (env + overlay; contracts field deferred) | ~75% |
-| Full “fastest + safest daily harness” | **~50–60%** of the product goal |
+| Full “fastest + safest daily harness” | **~55–65%** of the product goal |
 
 **Do not read 95.48% as “harness is 95% built.”** It means the **refactor plan** is detailed enough to execute.
 

@@ -19,6 +19,7 @@ npm test
 | `AdmissionService` | Daily (acting:1 / editor:0) and absolute (4/4) lease reserve/finish |
 | `approvalDigest` | SHA-256 of Python-compatible sorted compact JSON |
 | `presentToolResult` / `decidePreTool` | Stub large tool bodies; deny unranged Read over OUTPUT_CAP |
+| `ContextBudgetStore` | SQLite (+FTS5) index for large tool bodies; `present` + `search` |
 | `present` (`toolResultPresenter`) | Flag-aware wrapper (raw when harness off) |
 | `selectMcpServers` | Fail-closed MCP allowlist when harness is enabled |
 | `assertMountPathsAllowed` / `FORBIDDEN_SUBSTRINGS` | Eval fence for worker mounts |

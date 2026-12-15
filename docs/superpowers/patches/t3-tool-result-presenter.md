@@ -3,6 +3,7 @@
 **Target file:** `apps/server/src/orchestration-v2/ProviderSessionManager.ts`  
 **Seam:** native `turn_item.updated` / `command_output.delta` handling (~L3137–3455 at T3 `c6ee9f78`)  
 **Primitive:** `packages/aethel-harness/src/contextBudget.ts` `presentToolResult`  
+**Store:** `packages/aethel-harness/src/contextBudgetStore.ts` `ContextBudgetStore` (SQLite FTS5)  
 **Flag wrapper:** `packages/aethel-harness/src/toolResultPresenter.ts` `present`
 
 ## Intent

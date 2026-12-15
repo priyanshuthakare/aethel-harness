@@ -8,6 +8,7 @@
     "./admission": "./src/admission.ts",
     "./digest": "./src/digest.ts",
     "./contextBudget": "./src/contextBudget.ts",
+    "./contextBudgetStore": "./src/contextBudgetStore.ts",
     "./spawnPolicy": "./src/spawnPolicy.ts",
     "./evalFence": "./src/evalFence.ts",
     "./toolResultPresenter": "./src/toolResultPresenter.ts",

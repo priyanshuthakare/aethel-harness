@@ -22,6 +22,10 @@ export {
   presentToolResult,
   type PreToolDecision,
 } from "./contextBudget.ts"
+export {
+  ContextBudgetStore,
+  type SearchHit,
+} from "./contextBudgetStore.ts"
 export { selectMcpServers, type McpPolicyInput } from "./spawnPolicy.ts"
 export {
   FORBIDDEN_SUBSTRINGS,
