@@ -1,4 +1,7 @@
 import { randomBytes } from "node:crypto"
+import { mkdirSync } from "node:fs"
+import { dirname } from "node:path"
+import { DatabaseSync } from "node:sqlite"
 import { ADMISSION_LIMITS, type Role } from "./constants.ts"
 
 export type { Role }
@@ -35,6 +38,12 @@ type AdmissionRecord = {
   outcome: string | null
 }
 
+type AdmissionStore = {
+  list(role?: Role): AdmissionRecord[]
+  insert(record: AdmissionRecord): void
+  closeLease(id: string, outcome: string): boolean
+}
+
 export class AdmissionDenied extends Error {
   constructor(message: string) {
     super(message)
@@ -42,16 +51,97 @@ export class AdmissionDenied extends Error {
   }
 }
 
-export class AdmissionService {
-  #caps: RoleCaps
+class MemoryStore implements AdmissionStore {
   #records: AdmissionRecord[] = []
 
-  private constructor(caps: RoleCaps) {
+  list(role?: Role): AdmissionRecord[] {
+    return role == null
+      ? [...this.#records]
+      : this.#records.filter((r) => r.role === role)
+  }
+
+  insert(record: AdmissionRecord): void {
+    this.#records.push(record)
+  }
+
+  closeLease(id: string, outcome: string): boolean {
+    const record = this.#records.find((r) => r.id === id)
+    if (!record || record.ended) {
+      return false
+    }
+    record.ended = true
+    record.outcome = outcome
+    return true
+  }
+}
+
+class SqliteStore implements AdmissionStore {
+  #db: DatabaseSync
+
+  constructor(path: string) {
+    mkdirSync(dirname(path), { recursive: true })
+    this.#db = new DatabaseSync(path)
+    this.#db.exec(`
+      CREATE TABLE IF NOT EXISTS admissions (
+        id TEXT PRIMARY KEY,
+        role TEXT NOT NULL,
+        ended INTEGER,
+        outcome TEXT
+      );
+    `)
+  }
+
+  list(role?: Role): AdmissionRecord[] {
+    const rows =
+      role == null
+        ? this.#db.prepare("SELECT id, role, ended, outcome FROM admissions").all()
+        : this.#db
+            .prepare(
+              "SELECT id, role, ended, outcome FROM admissions WHERE role = ?",
+            )
+            .all(role)
+    return rows.map((row) => ({
+      id: String(row.id),
+      role: row.role as Role,
+      ended: Boolean(row.ended),
+      outcome: row.outcome == null ? null : String(row.outcome),
+    }))
+  }
+
+  insert(record: AdmissionRecord): void {
+    this.#db
+      .prepare(
+        "INSERT INTO admissions(id, role, ended, outcome) VALUES (?, ?, ?, ?)",
+      )
+      .run(record.id, record.role, record.ended ? 1 : 0, record.outcome)
+  }
+
+  closeLease(id: string, outcome: string): boolean {
+    const result = this.#db
+      .prepare(
+        "UPDATE admissions SET ended = 1, outcome = ? WHERE id = ? AND ended = 0",
+      )
+      .run(outcome, id)
+    return Number(result.changes) > 0
+  }
+}
+
+export class AdmissionService {
+  #caps: RoleCaps
+  #store: AdmissionStore
+
+  private constructor(caps: RoleCaps, store: AdmissionStore) {
     this.#caps = caps
+    this.#store = store
   }
 
   static daily(): AdmissionService {
-    return new AdmissionService({ ...DAILY_CAPS })
+    return new AdmissionService({ ...DAILY_CAPS }, new MemoryStore())
+  }
+
+  /** Durable daily gate shared across processes via SQLite (node:sqlite). */
+  static openDaily(dbPath: string): AdmissionService {
+    return new AdmissionService({ ...DAILY_CAPS }, new SqliteStore(dbPath))
   }
 
   static create(caps: RoleCaps = ABSOLUTE_CAPS): AdmissionService {
@@ -68,7 +158,16 @@ export class AdmissionService {
         )
       }
     }
-    return new AdmissionService({ acting: caps.acting, editor: caps.editor })
+    return new AdmissionService(
+      { acting: caps.acting, editor: caps.editor },
+      new MemoryStore(),
+    )
+  }
+
+  /** Durable absolute-cap gate. */
+  static open(dbPath: string, caps: RoleCaps = ABSOLUTE_CAPS): AdmissionService {
+    const mem = AdmissionService.create(caps)
+    return new AdmissionService(mem.#caps, new SqliteStore(dbPath))
   }
 
   reserve(role: Role): Lease {
@@ -76,15 +175,15 @@ export class AdmissionService {
       throw new Error("Unknown session role")
     }
     const cap = this.#caps[role]
-    const used = this.#records.filter((r) => r.role === role).length
+    const used = this.#store.list(role).length
     if (used >= cap) {
       throw new AdmissionDenied(`The ${role} session budget is exhausted`)
     }
-    if (this.#records.some((r) => !r.ended)) {
+    if (this.#store.list().some((r) => !r.ended)) {
       throw new AdmissionDenied("Another session still holds the execution slot")
     }
     const id = randomBytes(16).toString("hex")
-    this.#records.push({ id, role, ended: false, outcome: null })
+    this.#store.insert({ id, role, ended: false, outcome: null })
     return { id, role }
   }
 
@@ -92,11 +191,8 @@ export class AdmissionService {
     if (!OUTCOMES.has(outcome)) {
       throw new Error("Unknown session outcome")
     }
-    const record = this.#records.find((r) => r.id === leaseId)
-    if (!record || record.ended) {
+    if (!this.#store.closeLease(leaseId, outcome)) {
       throw new Error("The admission receipt is already closed or was not issued")
     }
-    record.ended = true
-    record.outcome = outcome
   }
 }

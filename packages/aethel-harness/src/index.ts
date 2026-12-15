@@ -9,6 +9,7 @@ export {
   type Lease,
   type RoleCaps,
 } from "./admission.ts"
+// AdmissionService.openDaily(path) / open(path) share a SQLite ledger across processes.
 export { approvalDigest, assertApplyAllowed } from "./digest.ts"
 export {
   decidePreTool,
@@ -18,6 +19,7 @@ export {
 export { selectMcpServers, type McpPolicyInput } from "./spawnPolicy.ts"
 export {
   assertCanStartTurn,
+  createAdmissionFromEnv,
   createCliIsolationPort,
   finishTurnLease,
   HarnessBlocked,

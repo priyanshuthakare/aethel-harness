@@ -43,6 +43,16 @@ export function isAethelHarnessEnabled(
   return raw === "1" || raw === "true" || raw === "yes"
 }
 
+/**
+ * Prefer durable SQLite ledger when `AETHEL_ADMISSION_DB` is set; else in-memory daily().
+ */
+export function createAdmissionFromEnv(
+  env: NodeJS.ProcessEnv = process.env,
+): AdmissionService {
+  const path = (env.AETHEL_ADMISSION_DB ?? "").trim()
+  return path ? AdmissionService.openDaily(path) : AdmissionService.daily()
+}
+
 const FINISH_OUTCOMES = new Set([
   "completed",
   "failed",

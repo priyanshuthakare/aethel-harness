@@ -9,6 +9,7 @@ export {
   AdmissionDenied,
   AdmissionService,
   assertCanStartTurn,
+  createAdmissionFromEnv,
   createCliIsolationPort,
   finishTurnLease,
   HarnessBlocked,

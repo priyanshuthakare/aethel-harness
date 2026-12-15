@@ -69,6 +69,7 @@ test -L vendor/t3code/packages/aethel-harness && echo "harness package linked"
 | `AETHEL_T3_SOURCE` | Prefer this existing checkout for symlink/reuse |
 | `AETHEL_T3_REF` | Pin ref (default `c6ee9f783c3f941352473934e1237afbe90b15f9`) |
 | `AETHEL_APPLY_EFFECTWORKER_PATCH=1` | Attempt to apply `docs/superpowers/patches/effectworker-provider-turn-start.diff` |
+| `AETHEL_ADMISSION_DB` | Path to shared SQLite admissions ledger (`AdmissionService.openDaily`) |
 
 ## Architecture reminder
 

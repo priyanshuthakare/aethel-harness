@@ -1,4 +1,7 @@
 import assert from "node:assert/strict"
+import { mkdtempSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
 import { test } from "node:test"
 import { AdmissionService } from "./admission.ts"
 
@@ -41,4 +44,15 @@ test("absolute create enforces acting:4 editor:4 caps", () => {
 
 test("create rejects caps above absolute limits", () => {
   assert.throws(() => AdmissionService.create({ acting: 5, editor: 0 }), /limit|cap/i)
+})
+
+test("openDaily shares ledger across instances on the same sqlite file", () => {
+  const dir = mkdtempSync(join(tmpdir(), "aethel-admit-"))
+  const db = join(dir, "admissions.sqlite")
+  const a = AdmissionService.openDaily(db)
+  const lease = a.reserve("acting")
+  const b = AdmissionService.openDaily(db)
+  assert.throws(() => b.reserve("acting"), /slot|active|exhausted|budget/i)
+  b.finish(lease.id, "completed")
+  assert.throws(() => AdmissionService.openDaily(db).reserve("acting"), /exhausted|budget/i)
 })
