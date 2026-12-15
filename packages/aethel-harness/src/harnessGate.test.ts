@@ -1,12 +1,14 @@
 import assert from "node:assert/strict"
 import { mkdtempSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
-import { join } from "node:path"
+import { dirname, join } from "node:path"
+import { fileURLToPath } from "node:url"
 import { test } from "node:test"
 import { AdmissionService } from "./admission.ts"
 import {
   assertCanStartTurn,
   createAdmissionFromEnv,
+  createCliIsolationPort,
   finishTurnLease,
   HarnessBlocked,
   isAethelHarnessEnabled,
@@ -86,6 +88,32 @@ test("non-codex backend blocked even when isolation ok", async () => {
       assert.match(err.reason, /codex/i)
       return true
     },
+  )
+})
+
+test("createCliIsolationPort + missing proof blocks assertCanStartTurn", async () => {
+  const root = join(dirname(fileURLToPath(import.meta.url)), "../../..")
+  const isolation = createCliIsolationPort({
+    command: "python3",
+    argsPrefix: ["-m", "aethel"],
+    cwd: root,
+    env: {
+      ...process.env,
+      PYTHONPATH: [root, process.env.PYTHONPATH ?? ""].filter(Boolean).join(":"),
+    },
+    proofPath: join(root, ".aethel", "missing-proof-for-cli-test.json"),
+  })
+  await assert.rejects(
+    () =>
+      assertCanStartTurn({
+        aethelHarnessEnabled: true,
+        backend: "codex",
+        threadId: "t",
+        runId: "r",
+        isolation,
+        admission: AdmissionService.daily(),
+      }),
+    HarnessBlocked,
   )
 })
 

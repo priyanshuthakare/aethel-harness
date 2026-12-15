@@ -83,11 +83,14 @@ export function createCliIsolationPort(options?: {
   argsPrefix?: string[]
   cwd?: string
   env?: NodeJS.ProcessEnv
+  /** Optional proof JSON path forwarded as `isolate-status --proof`. */
+  proofPath?: string
 }): IsolationStatusPort {
   const command = options?.command ?? "python3"
   const argsPrefix = options?.argsPrefix ?? ["-m", "aethel"]
   const cwd = options?.cwd
   const env = options?.env
+  const proofPath = options?.proofPath
 
   return {
     async status(backend: string): Promise<IsolationStatus> {
@@ -98,6 +101,9 @@ export function createCliIsolationPort(options?: {
         "--backend",
         backend,
       ]
+      if (proofPath) {
+        args.push("--proof", proofPath)
+      }
       const captureOpts: { cwd?: string; env?: NodeJS.ProcessEnv } = {}
       if (cwd !== undefined) captureOpts.cwd = cwd
       if (env !== undefined) captureOpts.env = env

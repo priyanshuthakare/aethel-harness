@@ -37,7 +37,15 @@ else
   bad "packages/aethel-harness npm test (see /tmp/aethel-harness-npm-test.log)"
 fi
 
-# 4) Settings key resolution (env + overlay)
+# 4) Missing-proof gate block (real isolate-status CLI → HarnessBlocked)
+if node --experimental-strip-types --experimental-sqlite \
+  scripts/demo_harness_gate_block.mjs >/tmp/aethel-gate-block.log 2>&1; then
+  pass "demo_harness_gate_block (missing proof)"
+else
+  bad "demo_harness_gate_block (see /tmp/aethel-gate-block.log)"
+fi
+
+# 5) Settings key resolution (env + overlay)
 tmpdir="$(mktemp -d)"
 overlay="$tmpdir/t3-harness-settings.json"
 printf '%s\n' '{ "enabled": true }' >"$overlay"
@@ -54,7 +62,7 @@ else
 fi
 rm -rf "$tmpdir"
 
-# 5) Patch artifacts present
+# 6) Patch artifacts present
 for f in \
   docs/superpowers/patches/effectworker-provider-turn-start.diff \
   docs/superpowers/patches/provider-session-manager-aethel.diff \
@@ -70,7 +78,7 @@ do
   fi
 done
 
-# 6) Optional: vendor markers when T3 is linked/patched
+# 7) Optional: vendor markers when T3 is linked/patched
 T3_DIR="${AETHEL_T3_DIR:-$ROOT/vendor/t3code}"
 if [[ -e "$T3_DIR/apps/server/src/orchestration-v2/EffectWorker.ts" ]]; then
   if grep -q '#region aethel-harness' "$T3_DIR/apps/server/src/orchestration-v2/EffectWorker.ts"; then
