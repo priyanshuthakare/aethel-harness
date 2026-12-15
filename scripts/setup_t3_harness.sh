@@ -73,6 +73,24 @@ else
   echo "packages/aethel-harness already present"
 fi
 
+# Ensure apps/server depends on the workspace package (pnpm Node 26 installs)
+SERVER_PKG="$T3_DIR/apps/server/package.json"
+if [[ -f "$SERVER_PKG" ]] && command -v python3 >/dev/null 2>&1; then
+  python3 - "$SERVER_PKG" <<'PY'
+import json, sys
+from pathlib import Path
+p = Path(sys.argv[1])
+data = json.loads(p.read_text())
+deps = data.setdefault("dependencies", {})
+if deps.get("@aethel/harness") != "workspace:*":
+    deps["@aethel/harness"] = "workspace:*"
+    p.write_text(json.dumps(data, indent=2) + "\n")
+    print("added apps/server dependency @aethel/harness workspace:*")
+else:
+    print("apps/server already depends on @aethel/harness")
+PY
+fi
+
 # Install Effect-free Aethel adapters into T3 server tree
 mkdir -p "$T3_DIR/apps/server/src/aethel"
 for adapter in HarnessGate.ts AethelHarnessSettings.ts McpPolicy.ts ToolResultPresenter.ts; do

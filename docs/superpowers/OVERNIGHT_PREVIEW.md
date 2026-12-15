@@ -29,10 +29,13 @@ PYTHONPATH=src python3 -m aethel --json context search \
 # 4) TypeScript harness + HarnessGate unit tests (Node >= 22)
 cd packages/aethel-harness && npm test && cd ../..
 
-# 5) Wire local T3 checkout (reuses /tmp/research/t3code or /tmp/t3code when present)
+# 5) Model-free smoke (Python + TS + patch artifacts)
+bash scripts/smoke_harness_preview.sh
+
+# 6) Wire local T3 checkout (reuses /tmp/research/t3code or /tmp/t3code when present)
 bash scripts/setup_t3_harness.sh
-# Optional: apply EffectWorker provider-turn.start patch into vendor/t3code
-AETHEL_APPLY_EFFECTWORKER_PATCH=1 bash scripts/setup_t3_harness.sh
+# Optional: apply EffectWorker + ProviderSessionManager patches
+AETHEL_APPLY_EFFECTWORKER_PATCH=1 AETHEL_APPLY_PROVIDER_SESSION_PATCH=1 bash scripts/setup_t3_harness.sh
 
 # Confirm gate file landed (vendor/ is gitignored — local only)
 test -f vendor/t3code/apps/server/src/aethel/HarnessGate.ts && echo "HarnessGate present"

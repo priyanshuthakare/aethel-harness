@@ -98,7 +98,10 @@ export function createCliIsolationPort(options?: {
         "--backend",
         backend,
       ]
-      const stdout = await runCapture(command, args, { cwd, env })
+      const captureOpts: { cwd?: string; env?: NodeJS.ProcessEnv } = {}
+      if (cwd !== undefined) captureOpts.cwd = cwd
+      if (env !== undefined) captureOpts.env = env
+      const stdout = await runCapture(command, args, captureOpts)
       const parsed = JSON.parse(stdout) as IsolationStatus
       if (
         typeof parsed?.ok !== "boolean" ||

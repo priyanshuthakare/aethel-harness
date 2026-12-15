@@ -9,7 +9,7 @@
  
  const isProviderTurnControlError = Schema.is(ProviderTurnControlService.ProviderTurnControlError);
  
-@@ -274,17 +276,62 @@
+@@ -274,17 +276,64 @@
                      }),
                  ),
                );
@@ -19,9 +19,11 @@
 -                (cause) =>
 +          case "provider-turn.start": {
 +            // #region aethel-harness
-+            // Opt-in via AETHEL_HARNESS=1. assertCanStartTurn no-ops when disabled.
++            // Opt-in via AETHEL_HARNESS=1 / aethelHarness.enabled. assertCanStartTurn no-ops when disabled.
 +            // Lease finish runs after startRun settles (success → completed, failure → failed).
 +            // Admission: createAdmissionFromEnv() uses AETHEL_ADMISSION_DB when set.
++            // Capture runId outside Effect.gen so the tagged request stays narrowed.
++            const runId = effect.request.runId;
 +            return Effect.gen(function* () {
 +              const admission = HarnessGate.createAdmissionFromEnv();
 +              const isolation = HarnessGate.createCliIsolationPort({
@@ -34,7 +36,7 @@
 +                    aethelHarnessEnabled: AethelHarnessSettings.isEnabled(),
 +                    backend: "codex",
 +                    threadId: effect.threadId,
-+                    runId: effect.request.runId,
++                    runId,
 +                    isolation,
 +                    admission,
 +                  }),
@@ -45,7 +47,7 @@
                      cause,
                    }),
 +              });
-+              return yield* startRun(effect, effect.request.runId, willRetry).pipe(
++              return yield* startRun(effect, runId, willRetry).pipe(
 +                Effect.tap(() =>
 +                  Effect.sync(() => HarnessGate.finishTurnLease(admission, lease, "completed")),
 +                ),

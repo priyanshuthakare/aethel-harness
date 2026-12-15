@@ -1,0 +1,91 @@
+#!/usr/bin/env bash
+# Model-free wake-up smoke for Aethel-on-T3 Approach B preview.
+# No live model sessions. Exit nonzero on any failed check.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$ROOT"
+
+fail=0
+pass() { printf 'PASS  %s\n' "$*"; }
+bad()  { printf 'FAIL  %s\n' "$*"; fail=1; }
+
+echo "=== Aethel harness smoke (model-free) ==="
+
+# 1) Python focused contracts
+if PYTHONPATH=src python3 -m unittest \
+  tests.test_aethel_on_t3_contracts \
+  tests.test_context_budget \
+  tests.test_isolate_status \
+  -q; then
+  pass "python focused unittest"
+else
+  bad "python focused unittest"
+fi
+
+# 2) Full Python suite (hermit-archive cases skip when missing)
+if PYTHONPATH=src python3 -m unittest discover -s tests -q; then
+  pass "python discover -s tests"
+else
+  bad "python discover -s tests"
+fi
+
+# 3) TS harness package
+if (cd packages/aethel-harness && npm test >/tmp/aethel-harness-npm-test.log 2>&1); then
+  pass "packages/aethel-harness npm test"
+else
+  bad "packages/aethel-harness npm test (see /tmp/aethel-harness-npm-test.log)"
+fi
+
+# 4) Settings key resolution (env + overlay)
+tmpdir="$(mktemp -d)"
+overlay="$tmpdir/t3-harness-settings.json"
+printf '%s\n' '{ "enabled": true }' >"$overlay"
+if AETHEL_HARNESS_SETTINGS_PATH="$overlay" node --experimental-strip-types -e '
+import { resolveAethelHarnessEnabled, AETHEL_HARNESS_SETTING_KEY } from "./packages/aethel-harness/src/index.ts"
+if (AETHEL_HARNESS_SETTING_KEY !== "aethelHarness.enabled") process.exit(2)
+if (!resolveAethelHarnessEnabled({ env: {}, settingEnabled: true })) process.exit(3)
+if (resolveAethelHarnessEnabled({ env: {}, settingEnabled: false })) process.exit(4)
+if (!resolveAethelHarnessEnabled({ env: { AETHEL_HARNESS: "1" }, settingEnabled: false })) process.exit(5)
+'; then
+  pass "aethelHarness.enabled resolution"
+else
+  bad "aethelHarness.enabled resolution"
+fi
+rm -rf "$tmpdir"
+
+# 5) Patch artifacts present
+for f in \
+  docs/superpowers/patches/effectworker-provider-turn-start.diff \
+  docs/superpowers/patches/provider-session-manager-aethel.diff \
+  docs/superpowers/patches/t3-apps-server-aethel/HarnessGate.ts \
+  docs/superpowers/patches/t3-apps-server-aethel/AethelHarnessSettings.ts \
+  docs/superpowers/patches/t3-apps-server-aethel/McpPolicy.ts \
+  docs/superpowers/patches/t3-apps-server-aethel/ToolResultPresenter.ts
+do
+  if [[ -f "$f" ]]; then
+    pass "artifact $f"
+  else
+    bad "missing $f"
+  fi
+done
+
+# 6) Optional: vendor markers when T3 is linked/patched
+T3_DIR="${AETHEL_T3_DIR:-$ROOT/vendor/t3code}"
+if [[ -e "$T3_DIR/apps/server/src/orchestration-v2/EffectWorker.ts" ]]; then
+  if grep -q '#region aethel-harness' "$T3_DIR/apps/server/src/orchestration-v2/EffectWorker.ts"; then
+    pass "vendor EffectWorker harness region"
+  else
+    echo "INFO  vendor EffectWorker present but unpatched (ok; apply with AETHEL_APPLY_EFFECTWORKER_PATCH=1)"
+  fi
+fi
+if [[ -e "$T3_DIR/apps/server/src/orchestration-v2/ProviderSessionManager.ts" ]]; then
+  if grep -q '#region aethel-harness-mcp' "$T3_DIR/apps/server/src/orchestration-v2/ProviderSessionManager.ts"; then
+    pass "vendor ProviderSessionManager harness region"
+  else
+    echo "INFO  vendor ProviderSessionManager present but unpatched (ok; apply with AETHEL_APPLY_PROVIDER_SESSION_PATCH=1)"
+  fi
+fi
+
+echo "=== smoke done (fail=$fail) ==="
+exit "$fail"
