@@ -61,6 +61,14 @@ else
   bad "demo_pretool_gate (see /tmp/aethel-pretool.log)"
 fi
 
+# 4d) Digest apply: wrong digest refused, matching digest allowed
+if node --experimental-strip-types \
+  scripts/demo_digest_apply.mjs >/tmp/aethel-digest-apply.log 2>&1; then
+  pass "demo_digest_apply"
+else
+  bad "demo_digest_apply (see /tmp/aethel-digest-apply.log)"
+fi
+
 # 5) Settings key resolution (env + overlay)
 tmpdir="$(mktemp -d)"
 overlay="$tmpdir/t3-harness-settings.json"
@@ -88,7 +96,9 @@ for f in \
   docs/superpowers/patches/t3-apps-server-aethel/ToolResultPresenter.ts \
   docs/superpowers/patches/t3-apps-server-aethel/EvalFence.ts \
   docs/superpowers/patches/t3-apps-server-aethel/PreToolGate.ts \
-  docs/superpowers/patches/t3-pretool-gate.md
+  docs/superpowers/patches/t3-pretool-gate.md \
+  docs/superpowers/patches/t3-apps-server-aethel/DigestApproval.ts \
+  docs/superpowers/patches/t3-digest-apply.md
 do
   if [[ -f "$f" ]]; then
     pass "artifact $f"
