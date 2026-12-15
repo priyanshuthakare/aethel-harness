@@ -8,9 +8,9 @@
 - Plan: [superpowers/plans/2026-12-15-aethel-on-t3-bprime.md](superpowers/plans/2026-12-15-aethel-on-t3-bprime.md)
 - Parity: [superpowers/checklists/t3-parity.md](superpowers/checklists/t3-parity.md)
 - Status: [superpowers/EXECUTION_STATUS.md](superpowers/EXECUTION_STATUS.md)
-- Scorecard: [superpowers/scorecards/2026-12-15-bprime-product.md](superpowers/scorecards/2026-12-15-bprime-product.md) (~88% model-free / ~65% full)
+- Scorecard: [superpowers/scorecards/2026-12-15-bprime-product.md](superpowers/scorecards/2026-12-15-bprime-product.md) (~92% model-free / ~68% full)
 
-**Wake:** `bash scripts/smoke_harness_preview.sh`. Model-free B′ preview is usable; remaining full-product blocks: live T3 desktop multi-provider; clean `vp check`; MCP host registration; PreTool live PSM wire. No live model turns without a fresh exact-plan digest.
+**Wake:** `bash scripts/smoke_harness_preview.sh`. Model-free B′ preview is usable (gate, demos, stdio MCP, vendor patches). **Owner hard blocks:** live T3 desktop multi-provider; clean `vp check`. Remaining wires: PreToolGate live PSM dispatch; T3 Settings MCP registration; digest RuntimeRequest fields (blocked until T3 exposes them). No live model turns without a fresh exact-plan digest.
 
 ## Windows beta
 
