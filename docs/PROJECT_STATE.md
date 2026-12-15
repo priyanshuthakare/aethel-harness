@@ -2,11 +2,11 @@
 
 ## Aethel-on-T3 planning, December 15, 2026
 
-Approach **B** is the working default: T3 Code as agent control plane; Aethel as harness (admission, WSL/Hermit proofs, digest apply); harness-owned context-budget store porting context-mode algorithms (not the context-mode npm plugin—conflicts with Codex hooks/MCP lockdown and ELv2 hosted-service limits).
+Approach **B′** (owner-approved): T3 Code as control plane; Aethel harness for admission, digests, MCP/context; **T3 provider-native RuntimeMode** (user switches modes — not harness-capped); **no WSL turn-start gate**; **all T3 built-in providers**. Context-mode algorithms stay harness-owned (not the ELv2 npm plugin).
 
-**T3 sandbox research** ([research note](superpowers/research/2026-12-15-t3-sandbox-and-providers.md)): T3 has no first-party OS sandbox (`SecureRuntime` / bwrap). Isolation is provider-native via `RuntimeMode` → adapter `sandboxPolicy` (Codex bubblewrap, Cursor `cursorsandbox`, Claude permission modes, ACP clientPolicy). First-class `BUILT_IN_DRIVERS`: codex, claudeAgent, cursor, fx, opencode, antigravity, kiro, pi, muse, acpRegistry. Approach B option: drop WSL `isolate-status` gate; gate on T3 runtime/sandbox posture; allow all T3 providers; keep admission + digests.
+**T3 sandbox research** ([research note](superpowers/research/2026-12-15-t3-sandbox-and-providers.md)): T3 has no first-party OS sandbox. Isolation is provider-native via `RuntimeMode` → adapter `sandboxPolicy`. Built-ins: codex, claudeAgent, cursor, fx, opencode, antigravity, kiro, pi, muse, acpRegistry.
 
-**Overnight preview shipped (model-free):** wake with `bash scripts/smoke_harness_preview.sh`. Includes Python context/isolate/digest; `@aethel/harness` (admission, digest, **ContextBudgetStore FTS**, spawn, eval fence, presenter+store, `aethelHarness.enabled`, HarnessGate); EffectWorker + ProviderSessionManager patches; missing-proof gate demo; Node 26 adapter import + aethel-region tsc fixes. Textual default until [t3-parity](superpowers/checklists/t3-parity.md) 10/10 (**8/10**; open: live WSL isolate-status ok + full desktop turn block). Hard blocks: WSL proof refresh; full `vp check`/desktop. No live model sessions in this pass. See [OVERNIGHT_PREVIEW.md](superpowers/OVERNIGHT_PREVIEW.md).
+**Preview:** `bash scripts/smoke_harness_preview.sh`. See [OVERNIGHT_PREVIEW.md](superpowers/OVERNIGHT_PREVIEW.md) and [EXECUTION_STATUS.md](superpowers/EXECUTION_STATUS.md). Remaining: live T3 desktop multi-provider exercise; clean `vp check`. No live model sessions in this pass.
 
 ## Windows beta, December 15, 2026
 

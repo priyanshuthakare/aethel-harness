@@ -40,7 +40,7 @@ fi
 # 4) Missing-proof gate block (real isolate-status CLI → HarnessBlocked)
 if node --experimental-strip-types --experimental-sqlite \
   scripts/demo_harness_gate_block.mjs >/tmp/aethel-gate-block.log 2>&1; then
-  pass "demo_harness_gate_block (missing proof)"
+  pass "demo_harness_gate_block (B-prime providers)"
 else
   bad "demo_harness_gate_block (see /tmp/aethel-gate-block.log)"
 fi

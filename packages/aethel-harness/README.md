@@ -1,6 +1,6 @@
 # `@aethel/harness`
 
-Approach B harness primitives for Aethel-on-T3: admission leases, approval digests, context-budget gates, MCP spawn policy, eval-fence mount checks, and flag-aware tool-result presentation.
+Approach B′ harness primitives for Aethel-on-T3: admission leases, approval digests, context-budget gates, MCP spawn policy, eval-fence mount checks, flag-aware tool-result presentation, and T3 built-in provider / RuntimeMode helpers (no WSL turn gate).
 
 This package is intentionally standalone — unit tests run with Node 22 `node:test` and do not require the T3 monorepo or Node 26.
 
@@ -23,7 +23,8 @@ npm test
 | `present` (`toolResultPresenter`) | Flag-aware wrapper (raw when harness off) |
 | `selectMcpServers` | Fail-closed MCP allowlist when harness is enabled |
 | `assertMountPathsAllowed` / `FORBIDDEN_SUBSTRINGS` | Eval fence for worker mounts |
-| `assertCanStartTurn` / `createAdmissionFromEnv` / `finishTurnLease` | Effect-free T3 turn gate + shared ledger helper |
+| `assertCanStartTurn` / `createAdmissionFromEnv` / `finishTurnLease` | Effect-free T3 turn gate (all built-ins; no WSL) + ledger |
+| `T3_BUILT_IN_DRIVERS` / `T3_RUNTIME_MODES` | Allowlist + user-owned RuntimeMode validation |
 | `resolveAethelHarnessEnabled` / `AETHEL_HARNESS_SETTING_KEY` | `aethelHarness.enabled` resolution (env + setting) |
 | `CONTEXT_BUDGET` / `ADMISSION_LIMITS` | Hardcoded fixture mirrors |
 
