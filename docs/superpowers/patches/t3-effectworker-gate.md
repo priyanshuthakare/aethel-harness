@@ -13,7 +13,7 @@ When `AETHEL_HARNESS=1` (and later `aethelHarness.enabled`):
 1. Call `HarnessGate.assertCanStartTurn` before `startRun(...)`.
 2. Fail closed if `aethel --json isolate-status --backend codex` reports `ok: false`.
 3. Reserve an acting lease via `@aethel/harness` `AdmissionService.daily()`.
-4. Finish the lease when the turn finalizes (still **TODO** — pair with `RunFinalizationService`).
+4. Finish the lease after `startRun` settles via `finishTurnLease` (success → `completed`, failure → `failed`). Shared cross-worker ledger / RunFinalizationService still future work.
 
 Do **not** put I/O inside `Orchestrator.ts`.
 
@@ -35,11 +35,11 @@ The patched case is wrapped in `// #region aethel-harness` … `// #endregion ae
 ## Apply status
 
 - [x] `apps/server/src/aethel/HarnessGate.ts` template tracked under Aethel patches; installed into local T3 by setup
-- [x] `@aethel/harness` `assertCanStartTurn` + node:test coverage (flag off / block / reserve)
-- [x] EffectWorker case diff checked in (apply optional via env)
-- [ ] Lease `finish` paired with run finalization
-- [ ] `aethelHarness.enabled` server setting registered (env-only for now)
-- [ ] Focused `vp test run` green (requires full T3 toolchain)
-- [ ] Linked via `scripts/setup_t3_harness.sh` on this machine
+- [x] `@aethel/harness` `assertCanStartTurn` + `finishTurnLease` + node:test coverage
+- [x] EffectWorker case diff checked in (apply optional via env); includes lease finish on settle
+- [x] Linked via `scripts/setup_t3_harness.sh` on this machine (vendor symlink)
+- [ ] `aethelHarness.enabled` server setting registered (env `AETHEL_HARNESS=1/true/yes` for now)
+- [ ] Focused `vp test run` green (requires full T3 Node 26 toolchain)
+- [ ] Shared admission ledger across T3 worker processes
 
-Until the EffectWorker patch is applied in a running T3 server, Aethel Python preview + `@aethel/harness` package tests are the ready surface.
+Until a full T3 server is running with the patch, Aethel Python preview + `@aethel/harness` package tests remain the primary ready surface.

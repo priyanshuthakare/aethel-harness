@@ -35,11 +35,38 @@ export type AssertCanStartTurnInput = {
   admission: AdmissionService
 }
 
-/** True when AETHEL_HARNESS=1 (local opt-in). */
+/** True when AETHEL_HARNESS is 1/true/yes (case-insensitive local opt-in). */
 export function isAethelHarnessEnabled(
   env: NodeJS.ProcessEnv = process.env,
 ): boolean {
-  return env.AETHEL_HARNESS === "1"
+  const raw = (env.AETHEL_HARNESS ?? "").trim().toLowerCase()
+  return raw === "1" || raw === "true" || raw === "yes"
+}
+
+const FINISH_OUTCOMES = new Set([
+  "completed",
+  "failed",
+  "timed_out",
+  "interrupted",
+  "launch_error",
+])
+
+/**
+ * Release an acting lease after the provider turn settles.
+ * Call from T3 run-finalization paths (EffectWorker / RunFinalizationService).
+ */
+export function finishTurnLease(
+  admission: AdmissionService,
+  lease: Lease | null | undefined,
+  outcome: string,
+): void {
+  if (lease == null) {
+    return
+  }
+  if (!FINISH_OUTCOMES.has(outcome)) {
+    throw new HarnessBlocked(`unknown lease outcome: ${outcome}`)
+  }
+  admission.finish(lease.id, outcome)
 }
 
 /**

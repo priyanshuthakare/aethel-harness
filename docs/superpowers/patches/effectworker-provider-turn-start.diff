@@ -9,7 +9,7 @@
  
  const isProviderTurnControlError = Schema.is(ProviderTurnControlService.ProviderTurnControlError);
  
-@@ -274,17 +276,49 @@
+@@ -274,17 +276,61 @@
                      }),
                  ),
                );
@@ -20,15 +20,15 @@
 +          case "provider-turn.start": {
 +            // #region aethel-harness
 +            // Opt-in via AETHEL_HARNESS=1. assertCanStartTurn no-ops when disabled.
-+            // Lease finish: pair with RunFinalizationService settle paths (TODO — not
-+            // wired in this patch; admission is process-local daily() for now).
++            // Lease finish runs after startRun settles (success → completed, failure → failed).
++            // Process-local AdmissionService.daily() — not yet shared across T3 workers.
 +            return Effect.gen(function* () {
 +              const admission = AdmissionService.daily();
 +              const isolation = HarnessGate.createCliIsolationPort({
 +                command: "python3",
 +                argsPrefix: ["-m", "aethel"],
 +              });
-+              yield* Effect.tryPromise({
++              const lease = yield* Effect.tryPromise({
 +                try: () =>
 +                  HarnessGate.assertCanStartTurn({
 +                    aethelHarnessEnabled: HarnessGate.isAethelHarnessEnabled(),
@@ -45,7 +45,20 @@
                      cause,
                    }),
 +              });
-+              return yield* startRun(effect, effect.request.runId, willRetry);
++              return yield* startRun(effect, effect.request.runId, willRetry).pipe(
++                Effect.tap(() =>
++                  Effect.sync(() => HarnessGate.finishTurnLease(admission, lease, "completed")),
++                ),
++                Effect.tapError(() =>
++                  Effect.sync(() => {
++                    try {
++                      HarnessGate.finishTurnLease(admission, lease, "failed");
++                    } catch {
++                      // Lease may already be closed.
++                    }
++                  }),
++                ),
++              );
 +            }).pipe(
 +              Effect.mapError(
 +                (cause) =>

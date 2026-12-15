@@ -48,7 +48,8 @@ test -L vendor/t3code/packages/aethel-harness && echo "harness package linked"
 | `@aethel/harness` admission/digest/context/spawn + **HarnessGate** tests | Works via `npm test` |
 | `scripts/setup_t3_harness.sh` | Works; prefers symlink from `/tmp/research/t3code` or `/tmp/t3code` |
 | T3 `apps/server/src/aethel/HarnessGate.ts` | Installed into local vendor checkout by setup |
-| EffectWorker `provider-turn.start` gate | Patch file ready; apply with `AETHEL_APPLY_EFFECTWORKER_PATCH=1` |
+| EffectWorker `provider-turn.start` gate | Patch includes assert + **finishTurnLease**; apply with `AETHEL_APPLY_EFFECTWORKER_PATCH=1` |
+| `finishTurnLease` / env `AETHEL_HARNESS=1\|true\|yes` | Package API + tests |
 | Full T3 `vp` install / live server | **Not** required for the above; Node 26 + pnpm still needed for full T3 |
 
 ## Daily product boundary

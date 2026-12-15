@@ -19,6 +19,7 @@ export { selectMcpServers, type McpPolicyInput } from "./spawnPolicy.ts"
 export {
   assertCanStartTurn,
   createCliIsolationPort,
+  finishTurnLease,
   HarnessBlocked,
   isAethelHarnessEnabled,
   type AssertCanStartTurnInput,

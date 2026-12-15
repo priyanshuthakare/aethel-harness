@@ -10,6 +10,7 @@ export {
   AdmissionService,
   assertCanStartTurn,
   createCliIsolationPort,
+  finishTurnLease,
   HarnessBlocked,
   isAethelHarnessEnabled,
   type AssertCanStartTurnInput,

@@ -3,6 +3,7 @@ import { test } from "node:test"
 import { AdmissionService } from "./admission.ts"
 import {
   assertCanStartTurn,
+  finishTurnLease,
   HarnessBlocked,
   isAethelHarnessEnabled,
   type IsolationStatusPort,
@@ -84,8 +85,40 @@ test("non-codex backend blocked even when isolation ok", async () => {
   )
 })
 
-test("isAethelHarnessEnabled reads AETHEL_HARNESS=1 only", () => {
+test("isAethelHarnessEnabled accepts 1/true/yes", () => {
   assert.equal(isAethelHarnessEnabled({}), false)
   assert.equal(isAethelHarnessEnabled({ AETHEL_HARNESS: "0" }), false)
   assert.equal(isAethelHarnessEnabled({ AETHEL_HARNESS: "1" }), true)
+  assert.equal(isAethelHarnessEnabled({ AETHEL_HARNESS: "true" }), true)
+  assert.equal(isAethelHarnessEnabled({ AETHEL_HARNESS: "YES" }), true)
+})
+
+test("finishTurnLease no-ops on null and finishes reserved lease", async () => {
+  const admission = AdmissionService.daily()
+  finishTurnLease(admission, null, "completed")
+  const lease = await assertCanStartTurn({
+    aethelHarnessEnabled: true,
+    backend: "codex",
+    threadId: "t",
+    runId: "r",
+    isolation: port(true, "verified"),
+    admission,
+  })
+  assert.ok(lease)
+  finishTurnLease(admission, lease, "completed")
+  // Daily cap is 1 acting — after finish, a new reserve should work again only if
+  // AdmissionService counts completed leases toward the cap. Mirror SessionGate:
+  // issued count includes finished; daily still blocks a second reserve.
+  await assert.rejects(
+    () =>
+      assertCanStartTurn({
+        aethelHarnessEnabled: true,
+        backend: "codex",
+        threadId: "t2",
+        runId: "r2",
+        isolation: port(true, "verified"),
+        admission,
+      }),
+    HarnessBlocked,
+  )
 })
