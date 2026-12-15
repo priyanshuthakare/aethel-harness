@@ -2,7 +2,9 @@
 
 ## Aethel-on-T3 planning, December 15, 2026
 
-Approach **B** is the working default: T3 Code as agent control plane; Aethel as harness (admission, WSL/Hermit proofs, digest apply); harness-owned context-budget store porting context-mode algorithms (not the context-mode npm plugin—conflicts with Codex hooks/MCP lockdown and ELv2 hosted-service limits). Design, detailed plan, scorecard (plan quality **95.48%**), parity checklist, contract fixtures, and a Python `ContextBudgetStore` prototype landed under `docs/superpowers/` / `src/aethel/context_budget.py`. Product implementation of the full harness remains early. Textual beta stays default until [t3-parity](superpowers/checklists/t3-parity.md) is complete. No live model sessions in this planning pass.
+Approach **B** is the working default: T3 Code as agent control plane; Aethel as harness (admission, WSL/Hermit proofs, digest apply); harness-owned context-budget store porting context-mode algorithms (not the context-mode npm plugin—conflicts with Codex hooks/MCP lockdown and ELv2 hosted-service limits).
+
+**Overnight preview shipped (model-free):** design/plan/scorecard; `ContextBudgetStore` + `aethel context present|search`; `aethel isolate-status`; digest vectors; Codex lockdown regression; `@aethel/harness` TS package including `harnessGate` (19 tests); `scripts/demo_harness_preview.py`; `scripts/setup_t3_harness.sh`; EffectWorker patch notes. Wake-up: [OVERNIGHT_PREVIEW.md](superpowers/OVERNIGHT_PREVIEW.md). Textual remains default until [t3-parity](superpowers/checklists/t3-parity.md) is 10/10. Full T3 server gate integration still pending. No live model sessions in this pass.
 
 ## Windows beta, December 15, 2026
 

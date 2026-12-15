@@ -1,0 +1,44 @@
+--- a/apps/server/src/orchestration-v2/EffectWorker.ts
++++ b/apps/server/src/orchestration-v2/EffectWorker.ts
+@@
+-          case "provider-turn.start":
+-            return startRun(effect, effect.request.runId, willRetry).pipe(
+-              Effect.mapError(
+-                (cause) =>
+-                  new OrchestrationEffectExecutionError({
+-                    effectId: effect.id,
+-                    effectType: effect.request.type,
+-                    cause,
+-                  }),
+-              ),
+-            );
++          case "provider-turn.start":
++            // #region aethel-harness
++            return Effect.gen(function* () {
++              const enabled = (yield* readAethelHarnessEnabled()) === true
++              if (enabled) {
++                // Call into @aethel/harness assertCanStartTurn via HarnessGate adapter
++                yield* aethelHarnessGateBeforeStart({
++                  threadId: effect.threadId,
++                  runId: effect.request.runId,
++                  backend: "codex",
++                })
++              }
++              return yield* startRun(effect, effect.request.runId, willRetry)
++            }).pipe(
++              Effect.mapError(
++                (cause) =>
++                  new OrchestrationEffectExecutionError({
++                    effectId: effect.id,
++                    effectType: effect.request.type,
++                    cause,
++                  }),
++              ),
++            );
++            // #endregion aethel-harness
+
+# Apply notes:
+# 1. Link packages/aethel-harness into the T3 checkout (scripts/setup_t3_harness.sh).
+# 2. Implement readAethelHarnessEnabled from AETHEL_HARNESS / aethelHarness.enabled.
+# 3. Keep Orchestrator.ts pure — I/O only here in EffectWorker.
+# 4. Prefer packages/aethel-harness/src/harnessGate.ts for the policy core.
