@@ -1,6 +1,6 @@
 # Aethel Harness overnight preview (Approach B)
 
-Usable **model-free** product pieces while the full T3 EffectWorker integration finishes.
+Usable **model-free** Approach **B′** preview: T3-native RuntimeMode (user-owned), all built-in providers, no WSL turn gate.
 
 ## Wake-up commands (exact)
 

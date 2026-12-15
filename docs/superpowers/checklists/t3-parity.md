@@ -1,22 +1,28 @@
-# T3 + Aethel harness parity checklist
+# T3 + Aethel harness parity checklist (Approach B′)
 
-**Dual-path rule:** Python Textual / `aethel` CLI remains the default daily product until every item below is checked. T3+harness is opt-in only (`AETHEL_HARNESS=1` / `aethelHarness.enabled`).
+**Dual-path rule:** Python Textual / `aethel` CLI remains available; T3+harness is opt-in (`AETHEL_HARNESS=1` / `aethelHarness.enabled`).  
+**Sandbox:** T3 provider-native `RuntimeMode` (user-owned). WSL proofs are **not** required on the T3 path.
 
-1. [ ] `aethel isolate-status --backend codex --json` reports `ok: true` after `providers check codex`
-2. [ ] T3 turn with harness flag blocks when isolation proof is missing  
-   *(model-free gate path proven via `scripts/demo_harness_gate_block.mjs` + harnessGate CLI test; full desktop EffectWorker path still open)*
+1. [x] Turn gate does not require WSL `isolate-status` (Approach B′)
+2. [x] Model-free gate allows all T3 built-in providers; unknown drivers blocked (`demo_harness_gate_block.mjs`)
 3. [x] Digest apply refuses the wrong 64-hex digest (Python + TS vectors)
-4. [x] Context budget stubs large outputs (20KB → ≤2KB presented) on the fixture set (`presentToolResult` / `toolResultPresenter`)
+4. [x] Context budget stubs large outputs (20KB → ≤2KB presented) on the fixture set
 5. [x] Unmanaged hooks/MCP absent from spawn/MCP policy tests (`selectMcpServers`)
-6. [x] `python -m unittest discover -s tests` green on the Aethel checkout (hermit-archive tests skip when `.aethel/native-hermit` is absent)
-7. [x] No Antigravity/OpenCode daily enablement
+6. [x] `python -m unittest discover -s tests` green on the Aethel checkout
+7. [x] T3 built-ins enabled on harness path (Codex-only daily policy removed for T3)
 8. [x] Privacy doc mentions `.aethel/context-index/`
-9. [x] Aethel distributions do not use T3 trademarks/branding (product strings say Aethel Harness)
-10. [x] Owner license decision remains recorded as open (`docs/DECISIONS.md`)
+9. [x] Aethel distributions do not use T3 trademarks/branding
+10. [x] Owner license decision remains recorded as open
+
+## Still open for full product
+
+- Live T3 desktop/server turn with harness on (all providers)
+- Clean full `vp check` (upstream T3 diagnostics may remain)
 
 ## Model-free CI for this workstream
 
 ```bash
-python -m unittest tests.test_aethel_on_t3_contracts -v
+bash scripts/smoke_harness_preview.sh
 python -m unittest discover -s tests
+cd packages/aethel-harness && npm test
 ```

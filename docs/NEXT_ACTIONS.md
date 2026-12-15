@@ -1,15 +1,15 @@
 # Next actions
 
-## Aethel-on-T3 (Approach B default)
+## Aethel-on-T3 (Approach B′ default)
 
-Overnight planning chose **Approach B**: keep T3 as the control plane; add an Aethel harness layer (admission, isolation proofs, digest approvals); bake **context-mode algorithms** into the harness (do not install the ELv2 npm plugin into Codex). Override by answering A or C if needed.
+**B′ (owner-approved):** T3 control plane + Aethel harness; **no WSL turn gate**; **all T3 built-in providers**; **RuntimeMode user-owned** (switchable in T3). Context-mode algorithms stay harness-owned (no ELv2 npm plugin in Codex).
 
-- Spec: [superpowers/specs/2026-12-15-aethel-on-t3-design.md](superpowers/specs/2026-12-15-aethel-on-t3-design.md)
-- Plan: [superpowers/plans/2026-12-15-aethel-on-t3-harness.md](superpowers/plans/2026-12-15-aethel-on-t3-harness.md)
-- Plan score: [superpowers/scorecards/2026-12-15-plan-score.md](superpowers/scorecards/2026-12-15-plan-score.md) (**95.48% plan quality**; product build ~50–60% of Approach B model-free slice)
-- Parity checklist: [superpowers/checklists/t3-parity.md](superpowers/checklists/t3-parity.md) (**8/10**; open: isolate-status ok after providers check; T3 turn block with missing proof)
+- Spec: [superpowers/specs/2026-12-15-aethel-on-t3-bprime-design.md](superpowers/specs/2026-12-15-aethel-on-t3-bprime-design.md)
+- Plan: [superpowers/plans/2026-12-15-aethel-on-t3-bprime.md](superpowers/plans/2026-12-15-aethel-on-t3-bprime.md)
+- Parity: [superpowers/checklists/t3-parity.md](superpowers/checklists/t3-parity.md)
+- Status: [superpowers/EXECUTION_STATUS.md](superpowers/EXECUTION_STATUS.md)
 
-**Wake-ready preview:** [OVERNIGHT_PREVIEW.md](superpowers/OVERNIGHT_PREVIEW.md) + `bash scripts/smoke_harness_preview.sh`. Execution map: [EXECUTION_STATUS.md](superpowers/EXECUTION_STATUS.md). Hard blocks for 10/10 parity: WSL isolate-status ok; full T3 desktop harness turn; clean `vp check`. No live model turns without a fresh exact-plan digest.
+**Wake:** `bash scripts/smoke_harness_preview.sh`. Remaining: live T3 desktop multi-provider exercise; clean `vp check`. No live model turns without a fresh exact-plan digest.
 
 ## Windows beta
 

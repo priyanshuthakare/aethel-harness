@@ -1,14 +1,12 @@
 import assert from "node:assert/strict"
 import { mkdtempSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
-import { dirname, join } from "node:path"
-import { fileURLToPath } from "node:url"
+import { join } from "node:path"
 import { test } from "node:test"
 import { AdmissionService } from "./admission.ts"
 import {
   assertCanStartTurn,
   createAdmissionFromEnv,
-  createCliIsolationPort,
   finishTurnLease,
   HarnessBlocked,
   isAethelHarnessEnabled,
@@ -29,7 +27,7 @@ function port(ok: boolean, reason = "no"): IsolationStatusPort {
 test("flag off is no-op even when isolation would fail", async () => {
   const lease = await assertCanStartTurn({
     aethelHarnessEnabled: false,
-    backend: "codex",
+    providerDriver: "codex",
     threadId: "t",
     runId: "r",
     isolation: port(false, "no"),
@@ -38,83 +36,97 @@ test("flag off is no-op even when isolation would fail", async () => {
   assert.equal(lease, null)
 })
 
-test("flag on + ok=false blocks with isolation reason", async () => {
-  await assert.rejects(
-    () =>
-      assertCanStartTurn({
-        aethelHarnessEnabled: true,
-        backend: "codex",
-        threadId: "t",
-        runId: "r",
-        isolation: port(false, "proof missing"),
-        admission: AdmissionService.daily(),
-      }),
-    (err: unknown) => {
-      assert.ok(err instanceof HarnessBlocked)
-      assert.equal(err.reason, "proof missing")
-      return true
-    },
-  )
-})
-
-test("flag on + ok=true reserves acting lease", async () => {
-  const admission = AdmissionService.daily()
+test("flag on ignores WSL isolation failure (Approach B′)", async () => {
   const lease = await assertCanStartTurn({
     aethelHarnessEnabled: true,
-    backend: "codex",
+    providerDriver: "codex",
     threadId: "t",
     runId: "r",
-    isolation: port(true, "verified"),
-    admission,
+    isolation: port(false, "proof missing"),
+    admission: AdmissionService.daily(),
   })
   assert.ok(lease)
   assert.equal(lease.role, "acting")
-  assert.match(lease.id, /^[0-9a-f]{32}$/)
 })
 
-test("non-codex backend blocked even when isolation ok", async () => {
+test("flag on allows all T3 built-in providers", async () => {
+  for (const driver of [
+    "codex",
+    "claudeAgent",
+    "cursor",
+    "fx",
+    "opencode",
+    "antigravity",
+    "kiro",
+    "pi",
+    "muse",
+    "acpRegistry",
+  ]) {
+    const lease = await assertCanStartTurn({
+      aethelHarnessEnabled: true,
+      providerDriver: driver,
+      runtimeMode: "full-access",
+      threadId: "t",
+      runId: `r-${driver}`,
+      admission: AdmissionService.daily(),
+    })
+    assert.ok(lease, driver)
+  }
+})
+
+test("unknown provider driver is blocked", async () => {
   await assert.rejects(
     () =>
       assertCanStartTurn({
         aethelHarnessEnabled: true,
-        backend: "opencode",
+        providerDriver: "not-a-t3-driver",
         threadId: "t",
         runId: "r",
-        isolation: port(true, "verified"),
         admission: AdmissionService.daily(),
       }),
     (err: unknown) => {
       assert.ok(err instanceof HarnessBlocked)
-      assert.match(err.reason, /codex/i)
+      assert.match(err.reason, /built-in/i)
       return true
     },
   )
 })
 
-test("createCliIsolationPort + missing proof blocks assertCanStartTurn", async () => {
-  const root = join(dirname(fileURLToPath(import.meta.url)), "../../..")
-  const isolation = createCliIsolationPort({
-    command: "python3",
-    argsPrefix: ["-m", "aethel"],
-    cwd: root,
-    env: {
-      ...process.env,
-      PYTHONPATH: [root, process.env.PYTHONPATH ?? ""].filter(Boolean).join(":"),
-    },
-    proofPath: join(root, ".aethel", "missing-proof-for-cli-test.json"),
+test("user RuntimeMode full-access is allowed (not capped)", async () => {
+  const lease = await assertCanStartTurn({
+    aethelHarnessEnabled: true,
+    providerDriver: "cursor",
+    runtimeMode: "full-access",
+    threadId: "t",
+    runId: "r",
+    admission: AdmissionService.daily(),
   })
+  assert.ok(lease)
+})
+
+test("invalid RuntimeMode string is blocked", async () => {
   await assert.rejects(
     () =>
       assertCanStartTurn({
         aethelHarnessEnabled: true,
-        backend: "codex",
+        providerDriver: "codex",
+        runtimeMode: "danger-full-access",
         threadId: "t",
         runId: "r",
-        isolation,
         admission: AdmissionService.daily(),
       }),
     HarnessBlocked,
   )
+})
+
+test("deferred empty providerDriver still reserves lease", async () => {
+  const lease = await assertCanStartTurn({
+    aethelHarnessEnabled: true,
+    threadId: "t",
+    runId: "r",
+    admission: AdmissionService.daily(),
+  })
+  assert.ok(lease)
 })
 
 test("isAethelHarnessEnabled accepts 1/true/yes", () => {
@@ -129,7 +141,6 @@ test("createAdmissionFromEnv uses daily() without AETHEL_ADMISSION_DB", () => {
   const a = createAdmissionFromEnv({})
   const b = createAdmissionFromEnv({ AETHEL_ADMISSION_DB: "  " })
   a.reserve("acting")
-  // Separate in-memory ledgers — second instance still has budget.
   assert.doesNotThrow(() => b.reserve("acting"))
 })
 
@@ -151,25 +162,20 @@ test("finishTurnLease no-ops on null and finishes reserved lease", async () => {
   finishTurnLease(admission, null, "completed")
   const lease = await assertCanStartTurn({
     aethelHarnessEnabled: true,
-    backend: "codex",
+    providerDriver: "codex",
     threadId: "t",
     runId: "r",
-    isolation: port(true, "verified"),
     admission,
   })
   assert.ok(lease)
   finishTurnLease(admission, lease, "completed")
-  // Daily cap is 1 acting — after finish, a new reserve should work again only if
-  // AdmissionService counts completed leases toward the cap. Mirror SessionGate:
-  // issued count includes finished; daily still blocks a second reserve.
   await assert.rejects(
     () =>
       assertCanStartTurn({
         aethelHarnessEnabled: true,
-        backend: "codex",
+        providerDriver: "codex",
         threadId: "t2",
         runId: "r2",
-        isolation: port(true, "verified"),
         admission,
       }),
     HarnessBlocked,

@@ -1,10 +1,12 @@
 /**
  * Effect-free Aethel harness gate for T3 EffectWorker provider-turn.start.
+ * Approach B′: no WSL proof; all T3 built-in providers; RuntimeMode user-owned.
  * When disabled, assertCanStartTurn is a no-op (returns null).
  */
 import { spawn } from "node:child_process"
 import { AdmissionDenied, AdmissionService, type Lease } from "./admission.ts"
 import { isAethelHarnessEnabled } from "./aethelHarnessSettings.ts"
+import { isT3BuiltInDriver, isT3RuntimeMode } from "./providers.ts"
 
 export { isAethelHarnessEnabled }
 
@@ -31,10 +33,24 @@ export type IsolationStatusPort = {
 
 export type AssertCanStartTurnInput = {
   aethelHarnessEnabled: boolean
-  backend: string
+  /**
+   * T3 provider driver kind (e.g. codex, claudeAgent, cursor).
+   * Empty/undefined = deferred (admission only); non-empty must be a T3 built-in.
+   */
+  providerDriver?: string | null
+  /**
+   * Optional RuntimeMode from T3 settings/UI. Validated if present; never capped.
+   */
+  runtimeMode?: string | null
   threadId: string
   runId: string
-  isolation: IsolationStatusPort
+  /**
+   * @deprecated Approach B′ — WSL isolation is not required for T3 turns.
+   * If provided, it is ignored (kept for call-site compatibility during migration).
+   */
+  isolation?: IsolationStatusPort
+  /** @deprecated Use providerDriver. */
+  backend?: string
   admission: AdmissionService
 }
 
@@ -76,14 +92,13 @@ export function finishTurnLease(
 
 /**
  * Shell out to `aethel --json isolate-status --backend <backend>`.
- * Never starts a live isolation probe; the CLI only reads existing proof.
+ * Optional Aethel CLI helper only — not used by the T3 turn gate (Approach B′).
  */
 export function createCliIsolationPort(options?: {
   command?: string
   argsPrefix?: string[]
   cwd?: string
   env?: NodeJS.ProcessEnv
-  /** Optional proof JSON path forwarded as `isolate-status --proof`. */
   proofPath?: string
 }): IsolationStatusPort {
   const command = options?.command ?? "python3"
@@ -129,7 +144,8 @@ export function createCliIsolationPort(options?: {
 
 /**
  * Gate a provider turn start. Returns null when the harness flag is off.
- * When enabled: fail closed on bad isolation, then reserve an acting lease.
+ * When enabled: validate optional driver/mode, then reserve an acting lease.
+ * Does not consult WSL proofs. Does not restrict RuntimeMode choice.
  */
 export async function assertCanStartTurn(
   input: AssertCanStartTurnInput,
@@ -137,13 +153,18 @@ export async function assertCanStartTurn(
   if (!input.aethelHarnessEnabled) {
     return null
   }
-  if (input.backend !== "codex") {
-    throw new HarnessBlocked("daily harness allows Codex only")
+  const driver = (input.providerDriver ?? input.backend ?? "").trim()
+  if (driver && !isT3BuiltInDriver(driver)) {
+    throw new HarnessBlocked(
+      `provider driver not in T3 built-ins: ${driver}`,
+    )
   }
-  const status = await input.isolation.status(input.backend)
-  if (!status.ok) {
-    throw new HarnessBlocked(status.reason || "isolation not ready")
+  const mode = (input.runtimeMode ?? "").trim()
+  if (mode && !isT3RuntimeMode(mode)) {
+    throw new HarnessBlocked(`unknown RuntimeMode: ${mode}`)
   }
+  // isolation port intentionally ignored (Approach B′)
+  void input.isolation
   try {
     return input.admission.reserve("acting")
   } catch (err) {

@@ -14,6 +14,7 @@
     "./toolResultPresenter": "./src/toolResultPresenter.ts",
     "./harnessGate": "./src/harnessGate.ts",
     "./aethelHarnessSettings": "./src/aethelHarnessSettings.ts",
+    "./providers": "./src/providers.ts",
     "./constants": "./src/constants.ts"
   },
   "scripts": {
