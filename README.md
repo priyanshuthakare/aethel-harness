@@ -29,6 +29,19 @@ aethel
 
 Press F5 to resume, Ctrl+N for a new session or type `/help`. Try `/route Explain how tests are organized` before sending the prompt. Sending a prompt uses your account quota. Use `aethel interactive --plain` for a line terminal.
 
+## Aethel-on-T3 harness preview
+
+Approach B preview (T3 control plane + Aethel harness layer + harness-owned context budget). Textual/`aethel` remains the default daily UI until the [parity checklist](docs/superpowers/checklists/t3-parity.md) is complete. Wake-up commands: [OVERNIGHT_PREVIEW.md](docs/superpowers/OVERNIGHT_PREVIEW.md).
+
+```bash
+python3 -m aethel --json isolate-status --backend codex
+python3 -m aethel --json context present --db .aethel/context-index/demo.db --call-id demo1 --file big.log
+cd packages/aethel-harness && npm test
+bash scripts/setup_t3_harness.sh
+```
+
+Do not install the context-mode npm plugin into Codex under Aethel. No live model turns without a fresh exact-plan digest.
+
 ## Beta scope
 
 Codex is the only supported daily backend. OpenCode and Antigravity are discovery-only. There is no automatic switch on failure. Research, training and alternate-provider commands are outside the supported workflow. Use only projects cleared for provider access. [Review privacy and local storage](docs/PRIVACY.md) first.

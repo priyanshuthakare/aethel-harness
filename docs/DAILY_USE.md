@@ -37,6 +37,18 @@ Only `/edit` sends a model turn here. Read every hunk before typing either full 
 
 `/test` runs `python3 -B -m unittest discover -s tests` with WSL system Python on an isolated, networkless, read-only snapshot. Project virtual environments and external services are unavailable. Check the count and exit code. Zero tests provide no validation. The test deadline is 30 seconds and the host helper has 55 seconds. Failed tests leave rollback under your control.
 
+## Harness preview (Aethel-on-T3)
+
+Model-free helpers for the Approach B harness layer. They do not replace Textual daily use.
+
+```powershell
+aethel --json isolate-status --backend codex
+aethel --json context present --db .aethel/context-index/demo.db --call-id demo1 --file big.log
+aethel --json context search --db .aethel/context-index/demo.db --query error
+```
+
+`isolate-status` only reads an existing proof; run `aethel providers check codex` when you need a fresh probe. See [OVERNIGHT_PREVIEW.md](superpowers/OVERNIGHT_PREVIEW.md).
+
 ## Troubleshooting
 
 | Symptom | What to do |

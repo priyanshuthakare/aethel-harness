@@ -1,5 +1,7 @@
 /.aethel/
 /.venv/
+/.worktrees/
+/vendor/
 /upstream/
 __pycache__/
 *.egg-info/
