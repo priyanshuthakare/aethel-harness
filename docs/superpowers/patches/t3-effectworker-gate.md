@@ -12,8 +12,8 @@ When `AETHEL_HARNESS=1` (and later `aethelHarness.enabled`):
 
 1. Call `HarnessGate.assertCanStartTurn` before `startRun(...)`.
 2. Fail closed if `aethel --json isolate-status --backend codex` reports `ok: false`.
-3. Reserve an acting lease via `@aethel/harness` `AdmissionService.daily()`.
-4. Finish the lease after `startRun` settles via `finishTurnLease` (success → `completed`, failure → `failed`). Shared cross-worker ledger / RunFinalizationService still future work.
+3. Reserve an acting lease via `createAdmissionFromEnv()` (`AETHEL_ADMISSION_DB` → SQLite `openDaily`, else in-memory `daily()`).
+4. Finish the lease after `startRun` settles via `finishTurnLease` (success → `completed`, failure → `failed`). RunFinalizationService pairing remains optional hardening.
 
 Do **not** put I/O inside `Orchestrator.ts`.
 

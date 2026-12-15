@@ -18,6 +18,17 @@ export {
 } from "./contextBudget.ts"
 export { selectMcpServers, type McpPolicyInput } from "./spawnPolicy.ts"
 export {
+  FORBIDDEN_SUBSTRINGS,
+  assertMountPathsAllowed,
+  findForbiddenSubstrings,
+  isForbiddenMountPath,
+  type EvalFenceHit,
+} from "./evalFence.ts"
+export {
+  present as presentFlaggedToolResult,
+  type PresentToolResultInput,
+} from "./toolResultPresenter.ts"
+export {
   assertCanStartTurn,
   createAdmissionFromEnv,
   createCliIsolationPort,

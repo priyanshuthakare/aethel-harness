@@ -45,12 +45,13 @@ test -L vendor/t3code/packages/aethel-harness && echo "harness package linked"
 |---|---|
 | `isolate-status` JSON | Works (fail-closed without a verified WSL proof file) |
 | `context present/search` | Works |
-| `@aethel/harness` admission/digest/context/spawn + **HarnessGate** tests | Works via `npm test` |
+| `@aethel/harness` admission/digest/context/spawn/evalFence/presenter + **HarnessGate** | Works via `npm test` |
 | `scripts/setup_t3_harness.sh` | Works; prefers symlink from `/tmp/research/t3code` or `/tmp/t3code` |
 | T3 `apps/server/src/aethel/HarnessGate.ts` | Installed into local vendor checkout by setup |
-| EffectWorker `provider-turn.start` gate | Patch includes assert + **finishTurnLease**; apply with `AETHEL_APPLY_EFFECTWORKER_PATCH=1` |
-| `finishTurnLease` / env `AETHEL_HARNESS=1\|true\|yes` | Package API + tests |
-| Full T3 `vp` install / live server | **Not** required for the above; Node 26 + pnpm still needed for full T3 |
+| EffectWorker `provider-turn.start` gate | Patch includes assert + **finishTurnLease** + `createAdmissionFromEnv`; apply with `AETHEL_APPLY_EFFECTWORKER_PATCH=1` |
+| `finishTurnLease` / `AETHEL_HARNESS` / `AETHEL_ADMISSION_DB` | Package API + tests |
+| Parity checklist | **8/10** (open: live isolate-status ok; T3 missing-proof block) |
+| Full T3 `vp` install / live server | **Not** required for the above; Node 26 + pnpm still needed for ProviderSessionManager wires |
 
 ## Daily product boundary
 

@@ -1,8 +1,12 @@
 import assert from "node:assert/strict"
+import { mkdtempSync, rmSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
 import { test } from "node:test"
 import { AdmissionService } from "./admission.ts"
 import {
   assertCanStartTurn,
+  createAdmissionFromEnv,
   finishTurnLease,
   HarnessBlocked,
   isAethelHarnessEnabled,
@@ -91,6 +95,27 @@ test("isAethelHarnessEnabled accepts 1/true/yes", () => {
   assert.equal(isAethelHarnessEnabled({ AETHEL_HARNESS: "1" }), true)
   assert.equal(isAethelHarnessEnabled({ AETHEL_HARNESS: "true" }), true)
   assert.equal(isAethelHarnessEnabled({ AETHEL_HARNESS: "YES" }), true)
+})
+
+test("createAdmissionFromEnv uses daily() without AETHEL_ADMISSION_DB", () => {
+  const a = createAdmissionFromEnv({})
+  const b = createAdmissionFromEnv({ AETHEL_ADMISSION_DB: "  " })
+  a.reserve("acting")
+  // Separate in-memory ledgers — second instance still has budget.
+  assert.doesNotThrow(() => b.reserve("acting"))
+})
+
+test("createAdmissionFromEnv shares SQLite ledger via AETHEL_ADMISSION_DB", () => {
+  const dir = mkdtempSync(join(tmpdir(), "aethel-adm-"))
+  const db = join(dir, "admissions.sqlite")
+  try {
+    const a = createAdmissionFromEnv({ AETHEL_ADMISSION_DB: db })
+    a.reserve("acting")
+    const b = createAdmissionFromEnv({ AETHEL_ADMISSION_DB: db })
+    assert.throws(() => b.reserve("acting"), /exhausted|budget/i)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
 })
 
 test("finishTurnLease no-ops on null and finishes reserved lease", async () => {

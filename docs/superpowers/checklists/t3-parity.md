@@ -4,14 +4,14 @@
 
 1. [ ] `aethel isolate-status --backend codex --json` reports `ok: true` after `providers check codex`
 2. [ ] T3 turn with harness flag blocks when isolation proof is missing
-3. [ ] Digest apply refuses the wrong 64-hex digest (Python + TS vectors)
-4. [ ] Context budget stubs large outputs (20KB → ≤2KB presented) on the fixture set
-5. [ ] Unmanaged hooks/MCP absent from spawn/MCP policy tests
-6. [ ] `python -m unittest discover -s tests` green on the Aethel checkout
-7. [ ] No Antigravity/OpenCode daily enablement
-8. [ ] Privacy doc mentions `.aethel/context-index/`
-9. [ ] Aethel distributions do not use T3 trademarks/branding
-10. [ ] Owner license decision remains recorded as open
+3. [x] Digest apply refuses the wrong 64-hex digest (Python + TS vectors)
+4. [x] Context budget stubs large outputs (20KB → ≤2KB presented) on the fixture set (`presentToolResult` / `toolResultPresenter`)
+5. [x] Unmanaged hooks/MCP absent from spawn/MCP policy tests (`selectMcpServers`)
+6. [x] `python -m unittest discover -s tests` green on the Aethel checkout (hermit-archive tests skip when `.aethel/native-hermit` is absent)
+7. [x] No Antigravity/OpenCode daily enablement
+8. [x] Privacy doc mentions `.aethel/context-index/`
+9. [x] Aethel distributions do not use T3 trademarks/branding (product strings say Aethel Harness)
+10. [x] Owner license decision remains recorded as open (`docs/DECISIONS.md`)
 
 ## Model-free CI for this workstream
 
