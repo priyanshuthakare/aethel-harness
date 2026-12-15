@@ -10,7 +10,7 @@ fail=0
 pass() { printf 'PASS  %s\n' "$*"; }
 bad()  { printf 'FAIL  %s\n' "$*"; fail=1; }
 
-echo "=== Aethel harness smoke (model-free) ==="
+echo "=== Aethel harness smoke (Approach B′, model-free) ==="
 
 # 1) Python focused contracts
 if PYTHONPATH=src python3 -m unittest \
@@ -37,10 +37,10 @@ else
   bad "packages/aethel-harness npm test (see /tmp/aethel-harness-npm-test.log)"
 fi
 
-# 4) Multi-provider + RuntimeMode gate demo (Approach B′)
+# 4) B′ gate demo (built-in providers + full-access; unknown driver blocked)
 if node --experimental-strip-types --experimental-sqlite \
   scripts/demo_harness_gate_block.mjs >/tmp/aethel-gate-block.log 2>&1; then
-  pass "demo_harness_gate_block (B-prime providers)"
+  pass "demo_harness_gate_block (B′ providers)"
 else
   bad "demo_harness_gate_block (see /tmp/aethel-gate-block.log)"
 fi
@@ -86,7 +86,7 @@ else
 fi
 rm -rf "$tmpdir"
 
-# 6) Patch artifacts present
+# 6) Patch artifacts present (including EvalFence adapter)
 for f in \
   docs/superpowers/patches/effectworker-provider-turn-start.diff \
   docs/superpowers/patches/provider-session-manager-aethel.diff \
@@ -119,26 +119,59 @@ else
   bad "eval-fence patch missing assertMountPathsAllowedIfEnabled / region marker"
 fi
 
-# 7) Optional: vendor markers when T3 is linked/patched
+# 6c) T3 adapter surface must not re-export WSL isolation helpers (B′)
+if grep -E -q 'createCliIsolationPort|IsolationStatusPort|\bIsolationStatus\b' \
+  docs/superpowers/patches/t3-apps-server-aethel/HarnessGate.ts; then
+  bad "T3 HarnessGate.ts still re-exports WSL isolation symbols"
+else
+  pass "T3 HarnessGate.ts quarantines WSL isolation exports"
+fi
+
+# 7) Vendor adapters + optional apply-flag enforcement
 T3_DIR="${AETHEL_T3_DIR:-$ROOT/vendor/t3code}"
+AETHEL_VENDOR="$T3_DIR/apps/server/src/aethel"
+if [[ -d "$AETHEL_VENDOR" ]]; then
+  if [[ -f "$AETHEL_VENDOR/EvalFence.ts" ]]; then
+    pass "vendor EvalFence adapter present"
+  else
+    bad "vendor aethel/ present but EvalFence.ts missing (re-run setup_t3_harness.sh)"
+  fi
+  if [[ -f "$AETHEL_VENDOR/HarnessGate.ts" ]]; then
+    pass "vendor HarnessGate adapter present"
+  else
+    bad "vendor aethel/ present but HarnessGate.ts missing (re-run setup_t3_harness.sh)"
+  fi
+fi
+
 if [[ -e "$T3_DIR/apps/server/src/orchestration-v2/EffectWorker.ts" ]]; then
   if grep -q '#region aethel-harness' "$T3_DIR/apps/server/src/orchestration-v2/EffectWorker.ts"; then
     pass "vendor EffectWorker harness region"
+  elif [[ "${AETHEL_APPLY_EFFECTWORKER_PATCH:-0}" == "1" ]]; then
+    bad "AETHEL_APPLY_EFFECTWORKER_PATCH=1 but EffectWorker harness region missing after apply"
   else
     echo "INFO  vendor EffectWorker present but unpatched (ok; apply with AETHEL_APPLY_EFFECTWORKER_PATCH=1)"
   fi
+elif [[ "${AETHEL_APPLY_EFFECTWORKER_PATCH:-0}" == "1" ]]; then
+  bad "AETHEL_APPLY_EFFECTWORKER_PATCH=1 but EffectWorker.ts not found under $T3_DIR"
 fi
+
 if [[ -e "$T3_DIR/apps/server/src/orchestration-v2/ProviderSessionManager.ts" ]]; then
   if grep -q '#region aethel-harness-mcp' "$T3_DIR/apps/server/src/orchestration-v2/ProviderSessionManager.ts"; then
     pass "vendor ProviderSessionManager harness region"
+  elif [[ "${AETHEL_APPLY_PROVIDER_SESSION_PATCH:-0}" == "1" ]]; then
+    bad "AETHEL_APPLY_PROVIDER_SESSION_PATCH=1 but ProviderSessionManager harness region missing after apply"
   else
     echo "INFO  vendor ProviderSessionManager present but unpatched (ok; apply with AETHEL_APPLY_PROVIDER_SESSION_PATCH=1)"
   fi
   if grep -q '#region aethel-harness-eval-fence' "$T3_DIR/apps/server/src/orchestration-v2/ProviderSessionManager.ts"; then
     pass "vendor ProviderSessionManager eval-fence region"
+  elif [[ "${AETHEL_APPLY_EVAL_FENCE_PATCH:-0}" == "1" ]]; then
+    bad "AETHEL_APPLY_EVAL_FENCE_PATCH=1 but eval-fence region missing after apply"
   else
     echo "INFO  vendor ProviderSessionManager eval-fence unpatched (ok; apply with AETHEL_APPLY_EVAL_FENCE_PATCH=1)"
   fi
+elif [[ "${AETHEL_APPLY_PROVIDER_SESSION_PATCH:-0}" == "1" || "${AETHEL_APPLY_EVAL_FENCE_PATCH:-0}" == "1" ]]; then
+  bad "ProviderSessionManager apply flag set but ProviderSessionManager.ts not found under $T3_DIR"
 fi
 
 echo "=== smoke done (fail=$fail) ==="
