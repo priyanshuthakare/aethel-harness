@@ -20,6 +20,7 @@ npm test
 | `approvalDigest` | SHA-256 of Python-compatible sorted compact JSON |
 | `presentToolResult` / `decidePreTool` | Stub large tool bodies; deny unranged Read over OUTPUT_CAP |
 | `selectMcpServers` | Fail-closed MCP allowlist when harness is enabled |
+| `assertCanStartTurn` / `HarnessBlocked` | Effect-free T3 turn gate (no-op when `AETHEL_HARNESS` off) |
 | `CONTEXT_BUDGET` / `ADMISSION_LIMITS` | Hardcoded fixture mirrors |
 
 Constants match `tests/fixtures/aethel_on_t3/context_budget_constants.json` and `admission_limits.json`. Digest golden vector: `tests/fixtures/aethel_on_t3/digest_vectors.json`.

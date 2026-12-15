@@ -1,8 +1,19 @@
 /**
- * Portable harness gate used before a provider turn starts.
- * Effect-free so it can run under Node 22 without the full T3 Effect stack.
+ * Effect-free Aethel harness gate for T3 EffectWorker provider-turn.start.
+ * When disabled, assertCanStartTurn is a no-op (returns null).
  */
-import { AdmissionService, type Lease, type Role } from "./admission.ts"
+import { spawn } from "node:child_process"
+import { AdmissionDenied, AdmissionService, type Lease } from "./admission.ts"
+
+export class HarnessBlocked extends Error {
+  readonly reason: string
+
+  constructor(reason: string) {
+    super(reason)
+    this.name = "HarnessBlocked"
+    this.reason = reason
+  }
+}
 
 export type IsolationStatus = {
   ok: boolean
@@ -15,33 +26,127 @@ export type IsolationStatusPort = {
   status: (backend: string) => Promise<IsolationStatus>
 }
 
-export class HarnessBlocked extends Error {
-  readonly reason: string
-  constructor(reason: string) {
-    super(reason)
-    this.name = "HarnessBlocked"
-    this.reason = reason
-  }
-}
-
 export type AssertCanStartTurnInput = {
   aethelHarnessEnabled: boolean
   backend: string
+  threadId: string
+  runId: string
   isolation: IsolationStatusPort
-  admission?: AdmissionService
-  role?: Role
+  admission: AdmissionService
 }
 
+/** True when AETHEL_HARNESS=1 (local opt-in). */
+export function isAethelHarnessEnabled(
+  env: NodeJS.ProcessEnv = process.env,
+): boolean {
+  return env.AETHEL_HARNESS === "1"
+}
+
+/**
+ * Shell out to `aethel --json isolate-status --backend <backend>`.
+ * Never starts a live isolation probe; the CLI only reads existing proof.
+ */
+export function createCliIsolationPort(options?: {
+  command?: string
+  argsPrefix?: string[]
+  cwd?: string
+  env?: NodeJS.ProcessEnv
+}): IsolationStatusPort {
+  const command = options?.command ?? "python3"
+  const argsPrefix = options?.argsPrefix ?? ["-m", "aethel"]
+  const cwd = options?.cwd
+  const env = options?.env
+
+  return {
+    async status(backend: string): Promise<IsolationStatus> {
+      const args = [
+        ...argsPrefix,
+        "--json",
+        "isolate-status",
+        "--backend",
+        backend,
+      ]
+      const stdout = await runCapture(command, args, { cwd, env })
+      const parsed = JSON.parse(stdout) as IsolationStatus
+      if (
+        typeof parsed?.ok !== "boolean" ||
+        typeof parsed?.backend !== "string" ||
+        typeof parsed?.reason !== "string"
+      ) {
+        throw new HarnessBlocked("isolate-status returned invalid JSON shape")
+      }
+      return {
+        ok: parsed.ok,
+        backend: parsed.backend,
+        fingerprint:
+          typeof parsed.fingerprint === "string" ? parsed.fingerprint : null,
+        reason: parsed.reason,
+      }
+    },
+  }
+}
+
+/**
+ * Gate a provider turn start. Returns null when the harness flag is off.
+ * When enabled: fail closed on bad isolation, then reserve an acting lease.
+ */
 export async function assertCanStartTurn(
   input: AssertCanStartTurnInput,
 ): Promise<Lease | null> {
   if (!input.aethelHarnessEnabled) {
     return null
   }
+  if (input.backend !== "codex") {
+    throw new HarnessBlocked("daily harness allows Codex only")
+  }
   const status = await input.isolation.status(input.backend)
   if (!status.ok) {
     throw new HarnessBlocked(status.reason || "isolation not ready")
   }
-  const admission = input.admission ?? AdmissionService.daily()
-  return admission.reserve(input.role ?? "acting")
+  try {
+    return input.admission.reserve("acting")
+  } catch (err) {
+    if (err instanceof AdmissionDenied) {
+      throw new HarnessBlocked(err.message)
+    }
+    throw err
+  }
+}
+
+function runCapture(
+  command: string,
+  args: string[],
+  options: { cwd?: string; env?: NodeJS.ProcessEnv },
+): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const child = spawn(command, args, {
+      cwd: options.cwd,
+      env: options.env,
+      stdio: ["ignore", "pipe", "pipe"],
+    })
+    let stdout = ""
+    let stderr = ""
+    child.stdout.setEncoding("utf8")
+    child.stderr.setEncoding("utf8")
+    child.stdout.on("data", (chunk: string) => {
+      stdout += chunk
+    })
+    child.stderr.on("data", (chunk: string) => {
+      stderr += chunk
+    })
+    child.on("error", (err) => {
+      reject(new HarnessBlocked(`isolate-status launch failed: ${err.message}`))
+    })
+    child.on("close", (code) => {
+      if (code !== 0) {
+        reject(
+          new HarnessBlocked(
+            `isolate-status exited ${code}: ${stderr.trim() || stdout.trim() || "no output"}`,
+          ),
+        )
+        return
+      }
+      resolve(stdout.trim())
+    })
+  })
 }

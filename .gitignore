@@ -1,7 +1,9 @@
 /.aethel/
 /.venv/
 /.worktrees/
+# Local T3 clones (scripts/setup_t3_harness.sh). Never commit the full tree.
 /vendor/
+/vendor/t3code/
 /upstream/
 __pycache__/
 *.egg-info/

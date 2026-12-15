@@ -1,26 +1,55 @@
 # Aethel Harness overnight preview (Approach B)
 
-This is the **usable preview** path while the full T3 EffectWorker gate is still landing.
+Usable **model-free** product pieces while the full T3 EffectWorker integration finishes.
 
-## What works now (model-free)
+## Wake-up commands (exact)
 
 ```bash
-# From repo root — one-shot model-free demo
-python3 scripts/demo_harness_preview.py
+# From Aethel repo root (/workspace or your checkout)
+cd /workspace   # or: cd ~/path/to/aethel-harness
 
-# Isolation readiness (read existing proof only — does not run a live probe)
-python3 -m aethel --json isolate-status --backend codex
+# 1) Python contract + context budget tests
+PYTHONPATH=src python3 -m unittest \
+  tests.test_aethel_on_t3_contracts \
+  tests.test_context_budget \
+  tests.test_isolate_status -v
 
-# Context budget: index a large tool dump and search it
-python3 -m aethel --json context present --db .aethel/context-index/demo.db --call-id demo1 --file /path/to/big.log
-python3 -m aethel --json context search --db .aethel/context-index/demo.db --query error
+# 2) Isolation readiness (reads existing proof only — no live probe)
+# Note: --json is a *global* flag and must come before the subcommand.
+PYTHONPATH=src python3 -m aethel --json isolate-status --backend codex
 
-# TypeScript harness package
-cd packages/aethel-harness && npm test
+# 3) Context budget CLI (demo)
+tmpdir=$(mktemp -d)
+printf 'error: boom\n%.0s' {1..5000} > "$tmpdir/big.log"
+PYTHONPATH=src python3 -m aethel --json context present \
+  --db "$tmpdir/demo.db" --call-id demo1 --file "$tmpdir/big.log"
+PYTHONPATH=src python3 -m aethel --json context search \
+  --db "$tmpdir/demo.db" --query error
 
-# Optional: clone/link T3 for local development
+# 4) TypeScript harness + HarnessGate unit tests (Node >= 22)
+cd packages/aethel-harness && npm test && cd ../..
+
+# 5) Wire local T3 checkout (reuses /tmp/research/t3code or /tmp/t3code when present)
 bash scripts/setup_t3_harness.sh
+# Optional: apply EffectWorker provider-turn.start patch into vendor/t3code
+AETHEL_APPLY_EFFECTWORKER_PATCH=1 bash scripts/setup_t3_harness.sh
+
+# Confirm gate file landed (vendor/ is gitignored — local only)
+test -f vendor/t3code/apps/server/src/aethel/HarnessGate.ts && echo "HarnessGate present"
+test -L vendor/t3code/packages/aethel-harness && echo "harness package linked"
 ```
+
+## What works on wake
+
+| Surface | Status |
+|---|---|
+| `isolate-status` JSON | Works (fail-closed without a verified WSL proof file) |
+| `context present/search` | Works |
+| `@aethel/harness` admission/digest/context/spawn + **HarnessGate** tests | Works via `npm test` |
+| `scripts/setup_t3_harness.sh` | Works; prefers symlink from `/tmp/research/t3code` or `/tmp/t3code` |
+| T3 `apps/server/src/aethel/HarnessGate.ts` | Installed into local vendor checkout by setup |
+| EffectWorker `provider-turn.start` gate | Patch file ready; apply with `AETHEL_APPLY_EFFECTWORKER_PATCH=1` |
+| Full T3 `vp` install / live server | **Not** required for the above; Node 26 + pnpm still needed for full T3 |
 
 ## Daily product boundary
 
@@ -28,13 +57,17 @@ bash scripts/setup_t3_harness.sh
 - **Codex remains** the only daily backend.
 - **No live model turns** without a fresh exact-plan digest approval.
 - **Do not** `npm i context-mode` into Codex under Aethel.
+- **Do not** commit `vendor/t3code` (covered by `/vendor/` in `.gitignore`).
 
 ## Env flags
 
 | Flag | Meaning |
 |---|---|
-| `AETHEL_HARNESS=1` | Enable T3-side harness gates once patched into a T3 checkout |
-| `AETHEL_T3_DIR` | Override T3 clone path for `setup_t3_harness.sh` |
+| `AETHEL_HARNESS=1` | Enable T3-side harness gates once EffectWorker is patched |
+| `AETHEL_T3_DIR` | Override T3 path (default `vendor/t3code`) |
+| `AETHEL_T3_SOURCE` | Prefer this existing checkout for symlink/reuse |
+| `AETHEL_T3_REF` | Pin ref (default `c6ee9f783c3f941352473934e1237afbe90b15f9`) |
+| `AETHEL_APPLY_EFFECTWORKER_PATCH=1` | Attempt to apply `docs/superpowers/patches/effectworker-provider-turn-start.diff` |
 
 ## Architecture reminder
 

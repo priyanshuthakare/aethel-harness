@@ -1,0 +1,19 @@
+/**
+ * T3-side harness gate wrapper (Approach B).
+ * Copy/link into `apps/server/src/aethel/HarnessGate.ts` via `scripts/setup_t3_harness.sh`.
+ *
+ * Effect-free async API — wrap with Effect.tryPromise in EffectWorker.
+ * Do not put I/O inside Orchestrator.ts.
+ */
+export {
+  AdmissionDenied,
+  AdmissionService,
+  assertCanStartTurn,
+  createCliIsolationPort,
+  HarnessBlocked,
+  isAethelHarnessEnabled,
+  type AssertCanStartTurnInput,
+  type IsolationStatus,
+  type IsolationStatusPort,
+  type Lease,
+} from "@aethel/harness"
