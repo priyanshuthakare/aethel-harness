@@ -1,0 +1,50 @@
+diff --git a/apps/server/src/orchestration-v2/ProviderSessionManager.ts b/apps/server/src/orchestration-v2/ProviderSessionManager.ts
+index 5bf56fc5..7d7c8d04 100644
+--- a/apps/server/src/orchestration-v2/ProviderSessionManager.ts
++++ b/apps/server/src/orchestration-v2/ProviderSessionManager.ts
+@@ -92,6 +92,8 @@ import {
+   endOrphanedNativeSubagent,
+   endRunlessRootTurns,
+ } from "@t3tools/provider-core/server/subagentProjection";
++import * as AethelMcpPolicy from "../aethel/McpPolicy.ts";
++import * as AethelToolResultPresenter from "../aethel/ToolResultPresenter.ts";
+ import * as ProviderAdapterRegistry from "./ProviderAdapterRegistry.ts";
+ import * as ProjectionStore from "./ProjectionStore.ts";
+ import * as ThreadCommandExecutor from "./ThreadCommandExecutor.ts";
+@@ -605,9 +607,13 @@ export const layerWithOptions = (
+             const mcpProject = {
+               id: thread.projectId,
+               servers: new Set(
+-                Object.entries(
+-                  settings.projectSettingsOverrides[thread.projectId]?.mcpServers ?? {},
+-                ).flatMap(([name, config]) => (config.transport ? [name] : [])),
++                // #region aethel-harness-mcp
++                AethelMcpPolicy.filterProjectMcpServers(
++                  Object.entries(
++                    settings.projectSettingsOverrides[thread.projectId]?.mcpServers ?? {},
++                  ).flatMap(([name, config]) => (config.transport ? [name] : [])),
++                ),
++                // #endregion aethel-harness-mcp
+               ),
+             };
+             const entries = Object.values(settings.projectSettingsOverrides);
+@@ -3429,12 +3435,18 @@ export const layerWithOptions = (
+                           !current.attachedThreadIds.has(threadId))
+                       )
+                         return;
++                      // #region aethel-harness-presenter
++                      // Stub large command_execution outputs before model-visible ingest.
++                      const ingestEvent = AethelToolResultPresenter.maybePresentTurnItemUpdated(
++                        event,
++                      );
++                      // #endregion aethel-harness-presenter
+                       yield* providerEventIngestor
+                         .ingestNormalized({
+                           providerSessionId: entry.runtime.providerSessionId,
+                           providerInstanceId: entry.runtime.instanceId,
+                           threadId,
+-                          event,
++                          event: ingestEvent,
+                         })
+                         .pipe(
+                           Effect.mapError(

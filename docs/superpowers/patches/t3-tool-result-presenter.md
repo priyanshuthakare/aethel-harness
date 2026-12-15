@@ -27,8 +27,18 @@ Keep T3 `CommandOutputHub` for client-bounded snapshots; ContextBudget is for pr
 SQLite under T3 userdata: `userdata/aethel-context/<projectKey>/context.db`  
 Not `~/.context-mode`, not the Aethel verified-memory DB. Local Aethel CLI demos use `.aethel/context-index/`.
 
+## Diff
+
+Same file as MCP: [provider-session-manager-aethel.diff](./provider-session-manager-aethel.diff) (`#region aethel-harness-presenter`)  
+Adapter: [t3-apps-server-aethel/ToolResultPresenter.ts](./t3-apps-server-aethel/ToolResultPresenter.ts)
+
+```bash
+AETHEL_APPLY_PROVIDER_SESSION_PATCH=1 bash scripts/setup_t3_harness.sh
+```
+
 ## Apply status
 
-- [x] `presentToolResult` + `present` flag wrapper + unit tests (20KB → ≤2KB)
-- [ ] Wire ProviderSessionManager path behind flag (needs T3 `vp`)
+- [x] `presentToolResult` + `present` + `maybePresentTurnItemUpdated` + unit tests (20KB → ≤2KB)
 - [x] Microbench note: `docs/superpowers/scorecards/context-budget-bench.md` (p95 ~0.3ms ≪ 40ms)
+- [x] ProviderSessionManager ingest path patched (command_execution outputs before `ingestNormalized`)
+- [ ] Full T3 `vp` typecheck / focused server test (Node 26)

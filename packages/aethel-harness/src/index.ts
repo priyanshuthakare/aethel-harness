@@ -25,6 +25,7 @@ export {
   type EvalFenceHit,
 } from "./evalFence.ts"
 export {
+  maybePresentTurnItemUpdated,
   present as presentFlaggedToolResult,
   type PresentToolResultInput,
 } from "./toolResultPresenter.ts"

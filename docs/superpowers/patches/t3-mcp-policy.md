@@ -24,8 +24,18 @@ When the harness flag is off, return configured servers unchanged (identity).
 | `-c features.skill_mcp_dependency_install=false` | Out of scope for this seam |
 | `-c features.multi_agent=false` / `multi_agent_v2=false` | Out of scope for this seam |
 
+## Diff
+
+[provider-session-manager-aethel.diff](./provider-session-manager-aethel.diff) (`#region aethel-harness-mcp`)  
+Adapter: [t3-apps-server-aethel/McpPolicy.ts](./t3-apps-server-aethel/McpPolicy.ts)
+
+```bash
+AETHEL_APPLY_PROVIDER_SESSION_PATCH=1 bash scripts/setup_t3_harness.sh
+```
+
 ## Apply status
 
 - [x] `selectMcpServers` + unit tests in `@aethel/harness`
 - [x] Python Codex lockdown regression (`tests/test_codex_lockdown_flags.py` or equivalent)
-- [ ] Live wire into ProviderSessionManager behind flag (needs T3 Node 26 / `vp` checkout)
+- [x] ProviderSessionManager MCP filter patch + `McpPolicy.filterProjectMcpServers` adapter
+- [ ] Full T3 `vp` typecheck / focused server test (Node 26)
