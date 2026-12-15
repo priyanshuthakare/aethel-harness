@@ -67,6 +67,29 @@ def parser():
     tui_cmd.add_argument("--plain", action="store_true", help="Use the plain line REPL instead of the Textual TUI")
     for name in ("doctor", "init", "status"):
         commands.add_parser(name)
+    isolate = commands.add_parser(
+        "isolate-status",
+        help="Read existing WSL isolation proof readiness (no live probe)",
+    )
+    isolate.add_argument("--backend", choices=BACKENDS, default="codex")
+    isolate.add_argument(
+        "--proof",
+        type=Path,
+        help="Optional proof JSON path (defaults to .aethel/security/wsl-codex.json)",
+    )
+    context_cmd = commands.add_parser(
+        "context",
+        help="Harness-owned tool-output index (context-mode algorithms)",
+    )
+    context_actions = context_cmd.add_subparsers(dest="action", required=True)
+    context_present = context_actions.add_parser("present", help="Index or passthrough tool output")
+    context_present.add_argument("--db", type=Path, required=True)
+    context_present.add_argument("--call-id", required=True)
+    context_present.add_argument("--file", type=Path, required=True)
+    context_search = context_actions.add_parser("search", help="Search indexed tool output")
+    context_search.add_argument("--db", type=Path, required=True)
+    context_search.add_argument("--query", required=True)
+    context_search.add_argument("--limit", type=int, default=5)
     evolve = commands.add_parser("evolve", help="Inspect or explicitly approve the fixed Harness² pilot")
     pilot_mode = evolve.add_mutually_exclusive_group()
     pilot_mode.add_argument("--plan", action="store_true")
@@ -237,6 +260,28 @@ def adapter_command(registry, project, args):
 
 def dispatch(args):
     project = project_id(args.project)
+    if args.command == "isolate-status":
+        from .isolate_status import status_for_backend
+
+        return status_for_backend(args.backend, proof_path=args.proof)
+    if args.command == "context":
+        from .context_budget import ContextBudgetStore, load_constants
+
+        store = ContextBudgetStore(args.db, load_constants())
+        try:
+            if args.action == "present":
+                text = args.file.read_text(encoding="utf-8", errors="replace")
+                presented = store.present_tool_result(args.call_id, text)
+                return {
+                    "call_id": args.call_id,
+                    "input_bytes": len(text.encode("utf-8", errors="replace")),
+                    "presented_bytes": len(presented.encode("utf-8", errors="replace")),
+                    "presented": presented,
+                }
+            hits = store.search(args.query, limit=args.limit)
+            return {"query": args.query, "hits": hits}
+        finally:
+            store.close()
     if args.command == "doctor":
         return doctor()
     if args.command == "skills":

@@ -9,7 +9,7 @@ Overnight planning chose **Approach B**: keep T3 as the control plane; add an Ae
 - Plan score: [superpowers/scorecards/2026-12-15-plan-score.md](superpowers/scorecards/2026-12-15-plan-score.md) (**95.48% plan quality**; product build still ~8–12%)
 - Parity checklist: [superpowers/checklists/t3-parity.md](superpowers/checklists/t3-parity.md)
 
-Next execution (model-free): finish `isolate-status` CLI, digest golden vectors, then sibling T3 `@aethel/harness` scaffold. No live model turns without a fresh exact-plan digest.
+Overnight preview ready: see [OVERNIGHT_PREVIEW.md](superpowers/OVERNIGHT_PREVIEW.md). `isolate-status`, `context present/search`, `@aethel/harness` package tests, and `scripts/setup_t3_harness.sh` shipped. Next: EffectWorker gate in a T3 checkout. No live model turns without a fresh exact-plan digest.
 
 ## Windows beta
 
