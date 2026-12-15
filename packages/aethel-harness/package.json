@@ -1,0 +1,20 @@
+{
+  "name": "@aethel/harness",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./admission": "./src/admission.ts",
+    "./digest": "./src/digest.ts",
+    "./contextBudget": "./src/contextBudget.ts",
+    "./spawnPolicy": "./src/spawnPolicy.ts",
+    "./constants": "./src/constants.ts"
+  },
+  "scripts": {
+    "test": "node --experimental-strip-types --test src/*.test.ts"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
