@@ -14,7 +14,7 @@
 | RuntimeMode user-owned (no harness cap) | Done |
 | Admission / digests / MCP / context FTS | Done |
 | Process-scoped admission singleton (no DB) | Done |
-| EvalFence ProviderSessionManager call-site patch | Done (apply via `AETHEL_APPLY_EVAL_FENCE_PATCH=1`) |
+| EvalFence ProviderSessionManager call-site patch | Done (apply via `AETHEL_APPLY_EVAL_FENCE_PATCH=1`; diff regenerated vs post-MCP PSM line numbers; local vendor apply proven) |
 | aethel-context search API (`searchContext` + demo) | Done (MCP host registration follow-up) |
 | Presenter package API accepts optional store | Done |
 | EffectWorker + ProviderSessionManager patches | Done |

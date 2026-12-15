@@ -1,12 +1,14 @@
 --- a/apps/server/src/orchestration-v2/ProviderSessionManager.ts
 +++ b/apps/server/src/orchestration-v2/ProviderSessionManager.ts
-@@ -93,6 +93,7 @@
- import * as ProviderAdapterRegistry from "./ProviderAdapterRegistry.ts";
+@@ -94,6 +94,7 @@ import {
+ } from "@t3tools/provider-core/server/subagentProjection";
+ import * as AethelMcpPolicy from "../aethel/McpPolicy.ts";
+ import * as AethelToolResultPresenter from "../aethel/ToolResultPresenter.ts";
 +import * as EvalFence from "../aethel/EvalFence.ts";
+ import * as ProviderAdapterRegistry from "./ProviderAdapterRegistry.ts";
  import * as ProjectionStore from "./ProjectionStore.ts";
  import * as ThreadCommandExecutor from "./ThreadCommandExecutor.ts";
- import * as ThreadViewers from "./ThreadViewers.ts";
-@@ -3621,6 +3622,18 @@
+@@ -3633,6 +3634,18 @@ export const layerWithOptions = (
              Effect.gen(function* () {
                const cwd = input.runtimePolicy.cwd;
                if (cwd !== null) {

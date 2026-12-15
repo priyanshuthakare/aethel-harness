@@ -1,8 +1,9 @@
 # Approach B′ product scorecard — overnight finish (2026-12-15)
 
 **Scorer:** overnight worker (model-free only)  
-**Base tip scored:** `cursor/aethel-on-t3-plan-a8a1` @ `fbf8519`  
+**Base tip scored:** `cursor/aethel-on-t3-plan-a8a1` @ `9731d54` (+ overnight EvalFence patch regen)  
 **Smoke evidence:** `bash scripts/smoke_harness_preview.sh` → **fail=0** (Python 179 tests + TS harness + all demos + patch artifacts)  
+**Local vendor proof:** EffectWorker + PSM MCP/presenter regions present; EvalFence region applied via regenerated `eval-fence-provider-session.diff`  
 **Not scored:** live model turns, live T3 desktop, clean full `vp check`
 
 This is a **product** score, not a plan-quality score. Do not confuse with [2026-12-15-plan-score.md](2026-12-15-plan-score.md) (~95% planning completeness).
@@ -21,7 +22,7 @@ bash scripts/smoke_harness_preview.sh
 | **Providers module** — `T3_BUILT_IN_DRIVERS` / `T3_RUNTIME_MODES` | `providers.ts` + unit tests | Allowlist is complete for T3 built-ins listed in B′ design |
 | **Admission singleton** — process-scoped daily ledger when `AETHEL_ADMISSION_DB` unset; DB path when set | `createAdmissionFromEnv` + gate tests | Spans turns in-process; not a durable multi-process ledger unless DB set |
 | **Digests** — `approvalDigest` / `assertApplyAllowed` + T3 `DigestApproval` adapter + demo | package + `DigestApproval.ts` + `demo_digest_apply.mjs` | Adapter + refuse/allow demo ship; **full RuntimeRequest / apply UI patch still open** |
-| **PreToolGate** — `decidePreTool` + adapter + demo | `PreToolGate.ts` / `DecidePreTool.ts` + `demo_pretool_gate.mjs` | Model-free deny path proven; **live ProviderSessionManager tool-dispatch wire still open** |
+| **PreToolGate** — `decidePreTool` + adapter + demo | `PreToolGate.ts` + `demo_pretool_gate.mjs` (`DecidePreTool.ts` consolidated away) | Model-free deny path proven; **live ProviderSessionManager tool-dispatch wire still open** |
 | **EvalFence** — cwd fence + ProviderSessionManager.open call-site diff | `eval-fence-provider-session.diff` + setup flag | Diff/adapters ship; applied only when `AETHEL_APPLY_EVAL_FENCE_PATCH=1` on a local vendor checkout |
 | **MCP policy + tool-result presenter** | `McpPolicy.ts` / `ToolResultPresenter.ts` + PSM patch | Package + adapters + optional apply flags; live host behavior depends on vendor apply |
 | **Context FTS / search** — store, presenter optional store, `searchContext`, CLI, demo | `aethelContextSearch.ts` + `demo_aethel_context_search.mjs` + Python `context search` | Package/CLI/demo ship; **MCP host `tools/list`+`tools/call` registration still open** |
@@ -38,7 +39,7 @@ bash scripts/smoke_harness_preview.sh
 | **Clean `vp check`** | Full T3 `vp` typecheck/check still open; upstream noise may remain even after harness patches |
 | **MCP host registration for `aethel-context`** | Adapter + allowlist exist; T3 MCP host does not yet register server name `aethel-context` for `tools/list` / `tools/call` |
 | **PreToolGate live PSM wire** | Still open — decide path is demo-proven, not hooked into ProviderSessionManager tool dispatch |
-| **Digest apply UI / RuntimeRequest seam** | Adapter + model-free demo done; full T3 approval UI patch pending |
+| **Digest apply UI / RuntimeRequest seam** | Adapter + model-free demo done; **no safe RuntimeRequest call-site** (respond has decision/feedback only). `AETHEL_APPLY_DIGEST_PATCH=1` fails closed intentionally |
 | **EvalFence / presenter / MCP filter live behavior** | Patches exist and apply locally with flags; not proven in a live T3 process beyond model-free artifacts |
 
 No live models in this pass. Do not treat adapters-on-disk as live T3 product wiring.
