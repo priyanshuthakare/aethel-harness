@@ -41,6 +41,6 @@ The patched case is wrapped in `// #region aethel-harness` … `// #endregion ae
 - [ ] `aethelHarness.enabled` server setting registered (env `AETHEL_HARNESS=1/true/yes` for now)
 - [ ] Focused `vp test run` green (requires full T3 Node 26 toolchain)
 - [x] Shared admission ledger via `AdmissionService.openDaily(path)` / `AETHEL_ADMISSION_DB` (SQLite)
-- [ ] Wire EffectWorker to `createAdmissionFromEnv()` instead of bare `daily()` in production installs
+- [x] Wire EffectWorker to `createAdmissionFromEnv()` (uses `AETHEL_ADMISSION_DB` when set)
 
 Until a full T3 server is running with the patch, Aethel Python preview + `@aethel/harness` package tests remain the primary ready surface.

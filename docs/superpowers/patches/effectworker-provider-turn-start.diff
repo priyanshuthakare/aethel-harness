@@ -5,7 +5,6 @@
  import * as ServerSettings from "../serverSettings.ts";
  import { continueRestartedRun } from "./RestartContinuation.ts";
 +import * as HarnessGate from "../aethel/HarnessGate.ts";
-+import { AdmissionService } from "@aethel/harness";
  
  const isProviderTurnControlError = Schema.is(ProviderTurnControlService.ProviderTurnControlError);
  
@@ -21,9 +20,9 @@
 +            // #region aethel-harness
 +            // Opt-in via AETHEL_HARNESS=1. assertCanStartTurn no-ops when disabled.
 +            // Lease finish runs after startRun settles (success → completed, failure → failed).
-+            // Process-local AdmissionService.daily() — not yet shared across T3 workers.
++            // Admission: createAdmissionFromEnv() uses AETHEL_ADMISSION_DB when set.
 +            return Effect.gen(function* () {
-+              const admission = AdmissionService.daily();
++              const admission = HarnessGate.createAdmissionFromEnv();
 +              const isolation = HarnessGate.createCliIsolationPort({
 +                command: "python3",
 +                argsPrefix: ["-m", "aethel"],
