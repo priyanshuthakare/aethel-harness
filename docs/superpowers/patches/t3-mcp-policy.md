@@ -33,9 +33,23 @@ Adapter: [t3-apps-server-aethel/McpPolicy.ts](./t3-apps-server-aethel/McpPolicy.
 AETHEL_APPLY_PROVIDER_SESSION_PATCH=1 bash scripts/setup_t3_harness.sh
 ```
 
+## aethel-context search (model-free)
+
+McpPolicy allowlists `aethel-context` when harness is on. Search over indexed tool
+bodies is implemented in `@aethel/harness`:
+
+- Package: `searchContext` / `handleAethelContextToolCall` (`aethelContextSearch.ts`)
+- Demo CLI: `node --experimental-strip-types --experimental-sqlite scripts/demo_aethel_context_search.mjs`
+- T3 adapter stub: [t3-apps-server-aethel/AethelContextMcp.ts](./t3-apps-server-aethel/AethelContextMcp.ts)
+
+**Follow-up:** wire that adapter into T3's MCP host `tools/list` + `tools/call` for
+server name `aethel-context` (same `AETHEL_CONTEXT_DB` store as the presenter).
+Registration is not required for model-free package/CLI search.
+
 ## Apply status
 
 - [x] `selectMcpServers` + unit tests in `@aethel/harness`
 - [x] Python Codex lockdown regression (`tests/test_codex_lockdown_flags.py` or equivalent)
 - [x] ProviderSessionManager MCP filter patch + `McpPolicy.filterProjectMcpServers` adapter
+- [x] Package/CLI aethel-context search API (`searchContext`) — MCP host registration follow-up
 - [ ] Full T3 `vp` typecheck / focused server test (Node 26)

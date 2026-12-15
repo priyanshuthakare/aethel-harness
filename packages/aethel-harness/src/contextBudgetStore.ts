@@ -20,7 +20,9 @@ export class ContextBudgetStore {
 
   constructor(dbPath: string) {
     this.dbPath = dbPath
-    mkdirSync(dirname(dbPath), { recursive: true })
+    if (dbPath !== ":memory:") {
+      mkdirSync(dirname(dbPath), { recursive: true })
+    }
     this.db = new DatabaseSync(dbPath)
     this.db.exec(`
       CREATE TABLE IF NOT EXISTS tool_results (
@@ -85,16 +87,20 @@ export class ContextBudgetStore {
       return []
     }
     if (this.fts) {
-      const rows = this.db
-        .prepare(
-          `SELECT call_id AS callId,
-                  snippet(tool_results_fts, 1, '', '', '…', 24) AS snippet
-           FROM tool_results_fts
-           WHERE tool_results_fts MATCH ?
-           LIMIT ?`,
-        )
-        .all(q, limit) as Array<{ callId: string; snippet: string }>
-      return rows.map((r) => ({ callId: r.callId, snippet: r.snippet }))
+      try {
+        const rows = this.db
+          .prepare(
+            `SELECT call_id AS callId,
+                    snippet(tool_results_fts, 1, '', '', '…', 24) AS snippet
+             FROM tool_results_fts
+             WHERE tool_results_fts MATCH ?
+             LIMIT ?`,
+          )
+          .all(q, limit) as Array<{ callId: string; snippet: string }>
+        return rows.map((r) => ({ callId: r.callId, snippet: r.snippet }))
+      } catch {
+        // FTS5 rejects some punctuation (e.g. hyphens); fall through to LIKE.
+      }
     }
     const rows = this.db
       .prepare(

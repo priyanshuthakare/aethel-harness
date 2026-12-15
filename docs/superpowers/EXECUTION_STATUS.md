@@ -12,16 +12,22 @@
 | All T3 built-in providers on harness path | Done |
 | RuntimeMode user-owned (no harness cap) | Done |
 | Admission / digests / MCP / context FTS | Done |
+| Process-scoped admission singleton (no DB) | Done |
+| EvalFence ProviderSessionManager call-site patch | Done (apply via `AETHEL_APPLY_EVAL_FENCE_PATCH=1`) |
+| aethel-context search API (`searchContext` + demo) | Done (MCP host registration follow-up) |
+| Presenter package API accepts optional store | Done |
 | EffectWorker + ProviderSessionManager patches | Done |
 | PreToolGate adapter + model-free demo | Done (live PSM wire still open) |
 | DigestApproval T3 adapter + model-free demo | Done (RuntimeRequest apply seam note; full T3 UI patch pending) |
 | Parity checklist | **10/10** for listed model-free items |
 
-## Open model-free / patch follow-ups
+## Open (model-free product wiring)
 
-- Live wire `PreToolGate` / `EvalFence` / digest apply into ProviderSessionManager / apply UI
-- Process-scoped admission singleton when `AETHEL_ADMISSION_DB` unset
-- `aethel-context` MCP registration (search API/demo may land separately)
+1. **Live wire** `PreToolGate` / `DecidePreTool` / `EvalFence` / digest apply into
+   ProviderSessionManager / apply UI (adapters + demos ready).
+2. **aethel-context MCP host registration** — Search works via package/CLI;
+   wire `AethelContextMcp.ts` into T3 MCP `tools/list` + `tools/call` for server
+   name `aethel-context` (same `AETHEL_CONTEXT_DB` as presenter).
 
 ## Hard blocks (env / desktop)
 
@@ -35,3 +41,4 @@
 - `scripts/demo_context_store.mjs`
 - `scripts/demo_pretool_gate.mjs`
 - `scripts/demo_digest_apply.mjs` (wrong digest refused / match allowed)
+- `scripts/demo_aethel_context_search.mjs` (AETHEL_CONTEXT_DB / package search)

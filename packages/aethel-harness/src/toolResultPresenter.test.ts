@@ -56,6 +56,31 @@ test("maybePresentTurnItemUpdated ignores non-command items", () => {
   assert.equal(maybePresentTurnItemUpdated(event, true), event)
 })
 
+test("maybePresentTurnItemUpdated options.store indexes for search", () => {
+  const dir = mkdtempSync(join(tmpdir(), "aethel-pres-opts-"))
+  const store = new ContextBudgetStore(join(dir, "c.db"))
+  try {
+    const text = "error: boom\n".repeat(4000)
+    const event = {
+      type: "turn_item.updated" as const,
+      turnItem: {
+        id: "item-store",
+        type: "command_execution",
+        output: text,
+      },
+    }
+    const on = maybePresentTurnItemUpdated(event, {
+      aethelHarnessEnabled: true,
+      store,
+    })
+    assert.match(String(on.turnItem.output), /\[aethel-context\] call_id=item-store/)
+    assert.ok(store.search("boom").some((h) => h.callId === "item-store"))
+  } finally {
+    store.close()
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
 test("present with ContextBudgetStore indexes for search", () => {
   const dir = mkdtempSync(join(tmpdir(), "aethel-pres-"))
   const store = new ContextBudgetStore(join(dir, "c.db"))
