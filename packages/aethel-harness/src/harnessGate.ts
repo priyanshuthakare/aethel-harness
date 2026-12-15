@@ -55,13 +55,32 @@ export type AssertCanStartTurnInput = {
 }
 
 /**
- * Prefer durable SQLite ledger when `AETHEL_ADMISSION_DB` is set; else in-memory daily().
+ * Process-scoped in-memory daily admission when `AETHEL_ADMISSION_DB` is unset.
+ * Without this memoization, each EffectWorker turn would get a fresh MemoryStore and
+ * acting:1 would never span turns.
+ */
+let processScopedDailyAdmission: AdmissionService | null = null
+
+/**
+ * Prefer durable SQLite ledger when `AETHEL_ADMISSION_DB` is set; else one
+ * process-scoped in-memory `AdmissionService.daily()` singleton.
  */
 export function createAdmissionFromEnv(
   env: NodeJS.ProcessEnv = process.env,
 ): AdmissionService {
   const path = (env.AETHEL_ADMISSION_DB ?? "").trim()
-  return path ? AdmissionService.openDaily(path) : AdmissionService.daily()
+  if (path) {
+    return AdmissionService.openDaily(path)
+  }
+  if (processScopedDailyAdmission == null) {
+    processScopedDailyAdmission = AdmissionService.daily()
+  }
+  return processScopedDailyAdmission
+}
+
+/** Test-only: drop the process-scoped in-memory admission singleton. */
+export function resetProcessScopedAdmissionForTests(): void {
+  processScopedDailyAdmission = null
 }
 
 const FINISH_OUTCOMES = new Set([

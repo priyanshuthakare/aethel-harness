@@ -1,0 +1,27 @@
+--- a/apps/server/src/orchestration-v2/ProviderSessionManager.ts
++++ b/apps/server/src/orchestration-v2/ProviderSessionManager.ts
+@@ -93,6 +93,7 @@
+ import * as ProviderAdapterRegistry from "./ProviderAdapterRegistry.ts";
++import * as EvalFence from "../aethel/EvalFence.ts";
+ import * as ProjectionStore from "./ProjectionStore.ts";
+ import * as ThreadCommandExecutor from "./ThreadCommandExecutor.ts";
+ import * as ThreadViewers from "./ThreadViewers.ts";
+@@ -3621,6 +3622,18 @@
+             Effect.gen(function* () {
+               const cwd = input.runtimePolicy.cwd;
+               if (cwd !== null) {
++                // #region aethel-harness-eval-fence
++                // Fail closed on forbidden mount/cwd paths when harness is enabled.
++                yield* Effect.try({
++                  try: () => EvalFence.assertMountPathsAllowedIfEnabled([cwd]),
++                  catch: (cause) =>
++                    new ProviderSessionOpenError({
++                      instanceId: input.modelSelection.instanceId,
++                      providerSessionId: input.providerSessionId,
++                      cause,
++                    }),
++                });
++                // #endregion aethel-harness-eval-fence
+                 const workspaceIsDirectory = yield* fileSystem.stat(cwd).pipe(
+                   Effect.map((stat) => stat.type === "Directory"),
+                   Effect.catch((error) => Effect.succeed(error.reason._tag !== "NotFound")),

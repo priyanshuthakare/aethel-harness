@@ -12,6 +12,7 @@ AETHEL_SRC_DIR="$ROOT/docs/superpowers/patches/t3-apps-server-aethel"
 GATE_SRC="$AETHEL_SRC_DIR/HarnessGate.ts"
 EFFECT_PATCH="$ROOT/docs/superpowers/patches/effectworker-provider-turn-start.diff"
 PSM_PATCH="$ROOT/docs/superpowers/patches/provider-session-manager-aethel.diff"
+EVAL_FENCE_PATCH="$ROOT/docs/superpowers/patches/eval-fence-provider-session.diff"
 
 echo "Aethel root: $ROOT"
 echo "T3 target:  $T3_DIR (ref $T3_REF)"
@@ -142,6 +143,13 @@ apply_marked_patch \
   "$T3_DIR/apps/server/src/orchestration-v2/ProviderSessionManager.ts" \
   "$PSM_PATCH" \
   AETHEL_APPLY_PROVIDER_SESSION_PATCH
+
+apply_marked_patch \
+  "EvalFence" \
+  '#region aethel-harness-eval-fence' \
+  "$T3_DIR/apps/server/src/orchestration-v2/ProviderSessionManager.ts" \
+  "$EVAL_FENCE_PATCH" \
+  AETHEL_APPLY_EVAL_FENCE_PATCH
 
 PATCH_DIR="$ROOT/docs/superpowers/patches"
 mkdir -p "$PATCH_DIR"

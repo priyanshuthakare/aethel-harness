@@ -23,7 +23,7 @@ npm test
 | `present` (`toolResultPresenter`) | Flag-aware wrapper (raw when harness off) |
 | `selectMcpServers` | Fail-closed MCP allowlist when harness is enabled |
 | `assertMountPathsAllowed` / `FORBIDDEN_SUBSTRINGS` | Eval fence for worker mounts |
-| `assertCanStartTurn` / `createAdmissionFromEnv` / `finishTurnLease` | Effect-free T3 turn gate (all built-ins; no WSL) + ledger |
+| `assertCanStartTurn` / `createAdmissionFromEnv` / `finishTurnLease` | Effect-free T3 turn gate (all built-ins; no WSL); process-scoped daily ledger when no DB |
 | `T3_BUILT_IN_DRIVERS` / `T3_RUNTIME_MODES` | Allowlist + user-owned RuntimeMode validation |
 | `resolveAethelHarnessEnabled` / `AETHEL_HARNESS_SETTING_KEY` | `aethelHarness.enabled` resolution (env + setting) |
 | `CONTEXT_BUDGET` / `ADMISSION_LIMITS` | Hardcoded fixture mirrors |

@@ -10,6 +10,7 @@ import {
   finishTurnLease,
   HarnessBlocked,
   isAethelHarnessEnabled,
+  resetProcessScopedAdmissionForTests,
   type IsolationStatusPort,
 } from "./harnessGate.ts"
 
@@ -137,11 +138,46 @@ test("isAethelHarnessEnabled accepts 1/true/yes", () => {
   assert.equal(isAethelHarnessEnabled({ AETHEL_HARNESS: "YES" }), true)
 })
 
-test("createAdmissionFromEnv uses daily() without AETHEL_ADMISSION_DB", () => {
-  const a = createAdmissionFromEnv({})
-  const b = createAdmissionFromEnv({ AETHEL_ADMISSION_DB: "  " })
-  a.reserve("acting")
-  assert.doesNotThrow(() => b.reserve("acting"))
+test("createAdmissionFromEnv memoizes process-scoped daily() without DB", () => {
+  resetProcessScopedAdmissionForTests()
+  try {
+    const a = createAdmissionFromEnv({})
+    const b = createAdmissionFromEnv({ AETHEL_ADMISSION_DB: "  " })
+    assert.equal(a, b)
+    a.reserve("acting")
+    // Second call must share the same acting:1 budget (sequential span across turns).
+    assert.throws(() => b.reserve("acting"), /exhausted|budget|slot|active/i)
+  } finally {
+    resetProcessScopedAdmissionForTests()
+  }
+})
+
+test("createAdmissionFromEnv process singleton blocks second assertCanStartTurn", async () => {
+  resetProcessScopedAdmissionForTests()
+  try {
+    const admission = createAdmissionFromEnv({})
+    const first = await assertCanStartTurn({
+      aethelHarnessEnabled: true,
+      providerDriver: "codex",
+      threadId: "t1",
+      runId: "r1",
+      admission,
+    })
+    assert.ok(first)
+    await assert.rejects(
+      () =>
+        assertCanStartTurn({
+          aethelHarnessEnabled: true,
+          providerDriver: "codex",
+          threadId: "t2",
+          runId: "r2",
+          admission: createAdmissionFromEnv({}),
+        }),
+      HarnessBlocked,
+    )
+  } finally {
+    resetProcessScopedAdmissionForTests()
+  }
 })
 
 test("createAdmissionFromEnv shares SQLite ledger via AETHEL_ADMISSION_DB", () => {
