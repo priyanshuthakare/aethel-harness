@@ -78,6 +78,7 @@ test -L vendor/t3code/packages/aethel-harness && echo "harness package linked"
 | `AETHEL_APPLY_EFFECTWORKER_PATCH=1` | Attempt to apply `docs/superpowers/patches/effectworker-provider-turn-start.diff` |
 | `AETHEL_APPLY_PROVIDER_SESSION_PATCH=1` | Apply MCP filter + tool-result presenter into ProviderSessionManager |
 | `AETHEL_ADMISSION_DB` | Path to shared SQLite admissions ledger (`AdmissionService.openDaily`) |
+| `AETHEL_CONTEXT_DB` | Path to tool-output context SQLite (file or directory) for FTS indexing |
 
 ## Architecture reminder
 

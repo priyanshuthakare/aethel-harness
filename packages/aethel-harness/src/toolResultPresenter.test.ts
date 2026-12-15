@@ -1,6 +1,10 @@
 import assert from "node:assert/strict"
+import { mkdtempSync, rmSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
 import { test } from "node:test"
 import { CONTEXT_BUDGET } from "./constants.ts"
+import { ContextBudgetStore } from "./contextBudgetStore.ts"
 import { maybePresentTurnItemUpdated, present } from "./toolResultPresenter.ts"
 
 test("present returns raw when harness disabled", () => {
@@ -50,4 +54,23 @@ test("maybePresentTurnItemUpdated ignores non-command items", () => {
     turnItem: { id: "x", type: "file_change", output: "x".repeat(20_000) },
   }
   assert.equal(maybePresentTurnItemUpdated(event, true), event)
+})
+
+test("present with ContextBudgetStore indexes for search", () => {
+  const dir = mkdtempSync(join(tmpdir(), "aethel-pres-"))
+  const store = new ContextBudgetStore(join(dir, "c.db"))
+  try {
+    const text = "error: boom\n".repeat(4000)
+    const presented = present({
+      aethelHarnessEnabled: true,
+      callId: "s1",
+      text,
+      store,
+    })
+    assert.match(presented, /\[aethel-context\]/)
+    assert.ok(store.search("boom").some((h) => h.callId === "s1"))
+  } finally {
+    store.close()
+    rmSync(dir, { recursive: true, force: true })
+  }
 })

@@ -1,22 +1,29 @@
 /**
  * Flag-aware presenter for T3 ProviderSessionManager tool-result seams.
  * When harness is off, returns raw text unchanged (Task 8 contract).
+ * When a ContextBudgetStore is supplied, large bodies are indexed for search.
  */
 import { presentToolResult } from "./contextBudget.ts"
+import type { ContextBudgetStore } from "./contextBudgetStore.ts"
 
 export type PresentToolResultInput = {
   aethelHarnessEnabled: boolean
   callId: string
   text: string
+  store?: ContextBudgetStore | null
 }
 
 export function present({
   aethelHarnessEnabled,
   callId,
   text,
+  store,
 }: PresentToolResultInput): string {
   if (!aethelHarnessEnabled) {
     return text
+  }
+  if (store) {
+    return store.presentToolResult(callId, text)
   }
   return presentToolResult(callId, text)
 }
