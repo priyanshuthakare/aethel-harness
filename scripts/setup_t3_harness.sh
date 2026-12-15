@@ -93,7 +93,7 @@ fi
 
 # Install Effect-free Aethel adapters into T3 server tree
 mkdir -p "$T3_DIR/apps/server/src/aethel"
-for adapter in HarnessGate.ts AethelHarnessSettings.ts McpPolicy.ts ToolResultPresenter.ts; do
+for adapter in HarnessGate.ts AethelHarnessSettings.ts McpPolicy.ts ToolResultPresenter.ts EvalFence.ts; do
   if [[ -f "$AETHEL_SRC_DIR/$adapter" ]]; then
     cp "$AETHEL_SRC_DIR/$adapter" "$T3_DIR/apps/server/src/aethel/$adapter"
     echo "installed apps/server/src/aethel/$adapter"

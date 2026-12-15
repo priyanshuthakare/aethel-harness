@@ -45,6 +45,14 @@ else
   bad "demo_harness_gate_block (see /tmp/aethel-gate-block.log)"
 fi
 
+# 4b) ContextBudgetStore FTS demo (~20KB → stub + search)
+if node --experimental-strip-types --experimental-sqlite \
+  scripts/demo_context_store.mjs >/tmp/aethel-context-store.log 2>&1; then
+  pass "demo_context_store (FTS)"
+else
+  bad "demo_context_store (see /tmp/aethel-context-store.log)"
+fi
+
 # 5) Settings key resolution (env + overlay)
 tmpdir="$(mktemp -d)"
 overlay="$tmpdir/t3-harness-settings.json"
@@ -69,7 +77,8 @@ for f in \
   docs/superpowers/patches/t3-apps-server-aethel/HarnessGate.ts \
   docs/superpowers/patches/t3-apps-server-aethel/AethelHarnessSettings.ts \
   docs/superpowers/patches/t3-apps-server-aethel/McpPolicy.ts \
-  docs/superpowers/patches/t3-apps-server-aethel/ToolResultPresenter.ts
+  docs/superpowers/patches/t3-apps-server-aethel/ToolResultPresenter.ts \
+  docs/superpowers/patches/t3-apps-server-aethel/EvalFence.ts
 do
   if [[ -f "$f" ]]; then
     pass "artifact $f"

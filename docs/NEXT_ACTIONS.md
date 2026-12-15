@@ -9,7 +9,7 @@ Overnight planning chose **Approach B**: keep T3 as the control plane; add an Ae
 - Plan score: [superpowers/scorecards/2026-12-15-plan-score.md](superpowers/scorecards/2026-12-15-plan-score.md) (**95.48% plan quality**; product build ~50–60% of Approach B model-free slice)
 - Parity checklist: [superpowers/checklists/t3-parity.md](superpowers/checklists/t3-parity.md) (**8/10**; open: isolate-status ok after providers check; T3 turn block with missing proof)
 
-Overnight preview ready: see [OVERNIGHT_PREVIEW.md](superpowers/OVERNIGHT_PREVIEW.md) and `bash scripts/smoke_harness_preview.sh`. Shipped: harness package, EffectWorker + ProviderSessionManager patches, `aethelHarness.enabled` overlay, Node 26 adapter import + aethel-region tsc fixes ([t3-node26-verify](superpowers/scorecards/t3-node26-verify.md)). Next: full `vp check` / desktop proof; refresh WSL isolate-status for checklist #1. No live model turns without a fresh exact-plan digest.
+**Wake-ready preview:** [OVERNIGHT_PREVIEW.md](superpowers/OVERNIGHT_PREVIEW.md) + `bash scripts/smoke_harness_preview.sh`. Execution map: [EXECUTION_STATUS.md](superpowers/EXECUTION_STATUS.md). Hard blocks for 10/10 parity: WSL isolate-status ok; full T3 desktop harness turn; clean `vp check`. No live model turns without a fresh exact-plan digest.
 
 ## Windows beta
 

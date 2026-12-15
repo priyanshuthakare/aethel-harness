@@ -31,8 +31,9 @@ cd packages/aethel-harness && npm test && cd ../..
 
 # 5) Model-free smoke (Python + TS + missing-proof gate block + patch artifacts)
 bash scripts/smoke_harness_preview.sh
-# Optional focused gate demo:
+# Optional focused demos:
 # node --experimental-strip-types --experimental-sqlite scripts/demo_harness_gate_block.mjs
+# node --experimental-strip-types --experimental-sqlite scripts/demo_context_store.mjs
 
 # 6) Wire local T3 checkout (reuses /tmp/research/t3code or /tmp/t3code when present)
 bash scripts/setup_t3_harness.sh
