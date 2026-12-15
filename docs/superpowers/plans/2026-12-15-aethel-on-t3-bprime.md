@@ -18,19 +18,19 @@
 
 ### Task 1: providers module + gate API
 
-- [ ] Add `T3_BUILT_IN_DRIVERS`, `T3_RUNTIME_MODES`, helpers
-- [ ] Change `AssertCanStartTurnInput`: `providerDriver`, optional `runtimeMode`, optional `isolation` (ignored if absent)
-- [ ] Remove Codex-only and required isolation checks
-- [ ] Tests green
+- [x] Add `T3_BUILT_IN_DRIVERS`, `T3_RUNTIME_MODES`, helpers
+- [x] Change `AssertCanStartTurnInput`: `providerDriver`, optional `runtimeMode`, optional `isolation` (ignored if absent)
+- [x] Remove Codex-only and required isolation checks
+- [x] Tests green
 
 ### Task 2: EffectWorker patch
 
-- [ ] Regenerate diff without CLI isolation
-- [ ] Pass resolved or empty providerDriver
-- [ ] Update patch notes
+- [x] Regenerate diff without CLI isolation
+- [x] Pass resolved or empty providerDriver
+- [x] Update patch notes
 
 ### Task 3: Demos / smoke / docs
 
-- [ ] Replace missing-proof demo with provider allowlist demo
-- [ ] Update parity checklist items 1–2, 7
-- [ ] Update EXECUTION_STATUS / OVERNIGHT_PREVIEW
+- [x] Replace missing-proof demo with provider allowlist demo
+- [x] Update parity checklist items 1–2, 7
+- [x] Update EXECUTION_STATUS / OVERNIGHT_PREVIEW

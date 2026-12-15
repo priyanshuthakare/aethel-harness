@@ -50,10 +50,13 @@ export {
 export {
   assertCanStartTurn,
   createAdmissionFromEnv,
+  /** @deprecated Approach B′ — WSL CLI helper; not on T3 adapter surface. */
   createCliIsolationPort,
   finishTurnLease,
   HarnessBlocked,
   type AssertCanStartTurnInput,
+  /** @deprecated Approach B′ — kept for tests / migration. */
   type IsolationStatus,
+  /** @deprecated Approach B′ — kept for tests / migration. */
   type IsolationStatusPort,
 } from "./harnessGate.ts"

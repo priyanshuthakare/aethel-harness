@@ -20,6 +20,10 @@ export class HarnessBlocked extends Error {
   }
 }
 
+/**
+ * @deprecated Approach B′ — WSL isolation is not part of the T3 turn gate.
+ * Kept for package tests and call-site migration only.
+ */
 export type IsolationStatus = {
   ok: boolean
   backend: string
@@ -27,6 +31,10 @@ export type IsolationStatus = {
   reason: string
 }
 
+/**
+ * @deprecated Approach B′ — not used by EffectWorker; prefer omitting `isolation`.
+ * Kept for package tests and call-site migration only.
+ */
 export type IsolationStatusPort = {
   status: (backend: string) => Promise<IsolationStatus>
 }
@@ -92,7 +100,10 @@ export function finishTurnLease(
 
 /**
  * Shell out to `aethel --json isolate-status --backend <backend>`.
- * Optional Aethel CLI helper only — not used by the T3 turn gate (Approach B′).
+ *
+ * @deprecated Approach B′ — optional Aethel CLI helper only; not used by the T3
+ * turn gate or the T3 `HarnessGate.ts` adapter re-exports. Kept for package
+ * tests and migration call sites.
  */
 export function createCliIsolationPort(options?: {
   command?: string

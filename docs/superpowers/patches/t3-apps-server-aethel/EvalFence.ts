@@ -1,5 +1,5 @@
 /**
- * T3-side eval fence wrapper (Approach B).
+ * T3-side eval fence wrapper (Approach B′).
  * Installed into `apps/server/src/aethel/EvalFence.ts` via setup_t3_harness.sh.
  *
  * Call before staging acting sandbox mounts when harness is enabled.
