@@ -13,7 +13,14 @@
 | RuntimeMode user-owned (no harness cap) | Done |
 | Admission / digests / MCP / context FTS | Done |
 | EffectWorker + ProviderSessionManager patches | Done |
+| PreToolGate adapter + model-free demo | Done (live PSM wire still open) |
 | Parity checklist | **10/10** for listed model-free items |
+
+## Open model-free / patch follow-ups
+
+- Live wire `PreToolGate` / `EvalFence` / digest apply into ProviderSessionManager / apply UI
+- Process-scoped admission singleton when `AETHEL_ADMISSION_DB` unset
+- `aethel-context` MCP registration (search API/demo may land separately)
 
 ## Hard blocks (env / desktop)
 
@@ -25,3 +32,4 @@
 - `scripts/smoke_harness_preview.sh`
 - `scripts/demo_harness_gate_block.mjs` (multi-provider + full-access)
 - `scripts/demo_context_store.mjs`
+- `scripts/demo_pretool_gate.mjs`

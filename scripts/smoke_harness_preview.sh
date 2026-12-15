@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Model-free wake-up smoke for Aethel-on-T3 Approach B preview.
+# Model-free wake-up smoke for Aethel-on-T3 Approach B′ preview.
 # No live model sessions. Exit nonzero on any failed check.
 set -euo pipefail
 
@@ -37,7 +37,7 @@ else
   bad "packages/aethel-harness npm test (see /tmp/aethel-harness-npm-test.log)"
 fi
 
-# 4) Missing-proof gate block (real isolate-status CLI → HarnessBlocked)
+# 4) Multi-provider + RuntimeMode gate demo (Approach B′)
 if node --experimental-strip-types --experimental-sqlite \
   scripts/demo_harness_gate_block.mjs >/tmp/aethel-gate-block.log 2>&1; then
   pass "demo_harness_gate_block (B-prime providers)"
@@ -51,6 +51,14 @@ if node --experimental-strip-types --experimental-sqlite \
   pass "demo_context_store (FTS)"
 else
   bad "demo_context_store (see /tmp/aethel-context-store.log)"
+fi
+
+# 4c) Pre-tool gate: unranged Read over OUTPUT_CAP
+if node --experimental-strip-types --experimental-sqlite \
+  scripts/demo_pretool_gate.mjs >/tmp/aethel-pretool.log 2>&1; then
+  pass "demo_pretool_gate"
+else
+  bad "demo_pretool_gate (see /tmp/aethel-pretool.log)"
 fi
 
 # 5) Settings key resolution (env + overlay)
@@ -78,7 +86,9 @@ for f in \
   docs/superpowers/patches/t3-apps-server-aethel/AethelHarnessSettings.ts \
   docs/superpowers/patches/t3-apps-server-aethel/McpPolicy.ts \
   docs/superpowers/patches/t3-apps-server-aethel/ToolResultPresenter.ts \
-  docs/superpowers/patches/t3-apps-server-aethel/EvalFence.ts
+  docs/superpowers/patches/t3-apps-server-aethel/EvalFence.ts \
+  docs/superpowers/patches/t3-apps-server-aethel/PreToolGate.ts \
+  docs/superpowers/patches/t3-pretool-gate.md
 do
   if [[ -f "$f" ]]; then
     pass "artifact $f"
