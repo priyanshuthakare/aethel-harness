@@ -25,7 +25,7 @@ bash scripts/smoke_harness_preview.sh
 | **PreToolGate** — `decidePreTool` + adapter + demo | `PreToolGate.ts` + `demo_pretool_gate.mjs` (`DecidePreTool.ts` consolidated away) | Model-free deny path proven; **live ProviderSessionManager tool-dispatch wire still open** |
 | **EvalFence** — cwd fence + ProviderSessionManager.open call-site diff | `eval-fence-provider-session.diff` + setup flag | Diff/adapters ship; applied only when `AETHEL_APPLY_EVAL_FENCE_PATCH=1` on a local vendor checkout |
 | **MCP policy + tool-result presenter** | `McpPolicy.ts` / `ToolResultPresenter.ts` + PSM patch | Package + adapters + optional apply flags; live host behavior depends on vendor apply |
-| **Context FTS / search** — store, presenter optional store, `searchContext`, CLI, demo | `aethelContextSearch.ts` + `demo_aethel_context_search.mjs` + Python `context search` | Package/CLI/demo ship; **MCP host `tools/list`+`tools/call` registration still open** |
+| **Context FTS / search** — store, presenter optional store, `searchContext`, CLI, demo, **stdio MCP server** | `aethelContextSearch.ts` + `aethel_context_mcp_server.mjs` + demos | Package/CLI/stdio MCP ship; **live T3 Settings registration** still owner/desktop |
 | **EffectWorker turn-start patch** — assert + finish lease; no isolate-status | `effectworker-provider-turn-start.diff` | Local apply via setup flag; not upstreamed into T3 |
 | **Adapters under** `docs/superpowers/patches/t3-apps-server-aethel/` | Copied by `setup_t3_harness.sh` | Vendor tree is gitignored; local-only |
 | **Demos + smoke** | gate, context store, pretool, digest apply, context search | All green in wake smoke |
@@ -37,7 +37,7 @@ bash scripts/smoke_harness_preview.sh
 |---|---|
 | **Live T3 desktop multi-provider exercise** | No verified harness-on turn across built-in providers in a real T3 desktop/server session |
 | **Clean `vp check`** | Full T3 `vp` typecheck/check still open; upstream noise may remain even after harness patches |
-| **MCP host registration for `aethel-context`** | Adapter + allowlist exist; T3 MCP host does not yet register server name `aethel-context` for `tools/list` / `tools/call` |
+| **Live T3 Settings registration for `aethel-context`** | Stdio MCP server + model-free demo ship; not yet proven registered in a live T3 desktop session |
 | **PreToolGate live PSM wire** | Still open — decide path is demo-proven, not hooked into ProviderSessionManager tool dispatch |
 | **Digest apply UI / RuntimeRequest seam** | Adapter + model-free demo done; **no safe RuntimeRequest call-site** (respond has decision/feedback only). `AETHEL_APPLY_DIGEST_PATCH=1` fails closed intentionally |
 | **EvalFence / presenter / MCP filter live behavior** | Patches exist and apply locally with flags; not proven in a live T3 process beyond model-free artifacts |

@@ -77,6 +77,14 @@ else
   bad "demo_aethel_context_search (see /tmp/aethel-context-search.log)"
 fi
 
+# 4f) aethel-context stdio MCP server (tools/list + tools/call)
+if node --experimental-strip-types --experimental-sqlite \
+  scripts/demo_aethel_context_mcp.mjs >/tmp/aethel-context-mcp.log 2>&1; then
+  pass "demo_aethel_context_mcp"
+else
+  bad "demo_aethel_context_mcp (see /tmp/aethel-context-mcp.log)"
+fi
+
 # 5) Settings key resolution (env + overlay)
 tmpdir="$(mktemp -d)"
 overlay="$tmpdir/t3-harness-settings.json"
@@ -110,7 +118,9 @@ for f in \
   docs/superpowers/patches/t3-apps-server-aethel/DigestApproval.ts \
   docs/superpowers/patches/t3-digest-apply.md \
   docs/superpowers/patches/digest-approval-runtime-request.diff \
-  docs/superpowers/patches/t3-apps-server-aethel/AethelContextMcp.ts
+  docs/superpowers/patches/t3-apps-server-aethel/AethelContextMcp.ts \
+  docs/superpowers/patches/t3-aethel-context-mcp.md \
+  scripts/aethel_context_mcp_server.mjs
 do
   if [[ -f "$f" ]]; then
     pass "artifact $f"
