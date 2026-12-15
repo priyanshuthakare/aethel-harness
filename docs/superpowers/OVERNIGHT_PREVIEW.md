@@ -38,7 +38,7 @@ bash scripts/smoke_harness_preview.sh
 # 6) Wire local T3 checkout (reuses /tmp/research/t3code or /tmp/t3code when present)
 bash scripts/setup_t3_harness.sh
 # Optional: apply EffectWorker + ProviderSessionManager patches
-AETHEL_APPLY_EFFECTWORKER_PATCH=1 AETHEL_APPLY_PROVIDER_SESSION_PATCH=1 bash scripts/setup_t3_harness.sh
+AETHEL_APPLY_EFFECTWORKER_PATCH=1 AETHEL_APPLY_PROVIDER_SESSION_PATCH=1 AETHEL_APPLY_EVAL_FENCE_PATCH=1 bash scripts/setup_t3_harness.sh
 
 # Confirm gate file landed (vendor/ is gitignored — local only)
 test -f vendor/t3code/apps/server/src/aethel/HarnessGate.ts && echo "HarnessGate present"
@@ -78,7 +78,8 @@ test -L vendor/t3code/packages/aethel-harness && echo "harness package linked"
 | `AETHEL_T3_REF` | Pin ref (default `c6ee9f783c3f941352473934e1237afbe90b15f9`) |
 | `AETHEL_APPLY_EFFECTWORKER_PATCH=1` | Attempt to apply `docs/superpowers/patches/effectworker-provider-turn-start.diff` |
 | `AETHEL_APPLY_PROVIDER_SESSION_PATCH=1` | Apply MCP filter + tool-result presenter into ProviderSessionManager |
-| `AETHEL_ADMISSION_DB` | Path to shared SQLite admissions ledger (`AdmissionService.openDaily`) |
+| `AETHEL_APPLY_EVAL_FENCE_PATCH=1` | Apply EvalFence cwd check into ProviderSessionManager.open |
+| `AETHEL_ADMISSION_DB` | Path to shared SQLite admissions ledger (`AdmissionService.openDaily`); unset → process-scoped in-memory daily singleton |
 | `AETHEL_CONTEXT_DB` | Path to tool-output context SQLite (file or directory) for FTS indexing |
 
 ## Architecture reminder

@@ -15,6 +15,7 @@ When `AethelHarnessSettings.isEnabled()`:
 3. Call `assertCanStartTurn` — **no WSL / isolate-status**.
 4. Allow all T3 built-in drivers; block unknown drivers.
 5. Finish lease after `startRun` settles.
+6. `createAdmissionFromEnv()` uses a **process-scoped** in-memory daily singleton when `AETHEL_ADMISSION_DB` is unset (so acting:1 spans turns). Set `AETHEL_ADMISSION_DB` for a durable SQLite ledger across processes.
 
 ## Apply
 
@@ -28,3 +29,4 @@ AETHEL_APPLY_EFFECTWORKER_PATCH=1 bash scripts/setup_t3_harness.sh
 - [x] Multi-provider built-in allowlist
 - [x] RuntimeMode user-owned
 - [x] Admission + finishTurnLease
+- [x] Process-scoped createAdmissionFromEnv singleton (no-DB path)

@@ -74,6 +74,8 @@ rm -rf "$tmpdir"
 for f in \
   docs/superpowers/patches/effectworker-provider-turn-start.diff \
   docs/superpowers/patches/provider-session-manager-aethel.diff \
+  docs/superpowers/patches/eval-fence-provider-session.diff \
+  docs/superpowers/patches/t3-eval-fence.md \
   docs/superpowers/patches/t3-apps-server-aethel/HarnessGate.ts \
   docs/superpowers/patches/t3-apps-server-aethel/AethelHarnessSettings.ts \
   docs/superpowers/patches/t3-apps-server-aethel/McpPolicy.ts \
@@ -86,6 +88,16 @@ do
     bad "missing $f"
   fi
 done
+
+# 6b) EvalFence call-site patch must invoke assertMountPathsAllowedIfEnabled
+if grep -q 'assertMountPathsAllowedIfEnabled' \
+  docs/superpowers/patches/eval-fence-provider-session.diff \
+  && grep -q 'aethel-harness-eval-fence' \
+  docs/superpowers/patches/eval-fence-provider-session.diff; then
+  pass "eval-fence patch call-site content"
+else
+  bad "eval-fence patch missing assertMountPathsAllowedIfEnabled / region marker"
+fi
 
 # 7) Optional: vendor markers when T3 is linked/patched
 T3_DIR="${AETHEL_T3_DIR:-$ROOT/vendor/t3code}"
@@ -101,6 +113,11 @@ if [[ -e "$T3_DIR/apps/server/src/orchestration-v2/ProviderSessionManager.ts" ]]
     pass "vendor ProviderSessionManager harness region"
   else
     echo "INFO  vendor ProviderSessionManager present but unpatched (ok; apply with AETHEL_APPLY_PROVIDER_SESSION_PATCH=1)"
+  fi
+  if grep -q '#region aethel-harness-eval-fence' "$T3_DIR/apps/server/src/orchestration-v2/ProviderSessionManager.ts"; then
+    pass "vendor ProviderSessionManager eval-fence region"
+  else
+    echo "INFO  vendor ProviderSessionManager eval-fence unpatched (ok; apply with AETHEL_APPLY_EVAL_FENCE_PATCH=1)"
   fi
 fi
 
