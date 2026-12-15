@@ -53,6 +53,7 @@ export {
   createCliIsolationPort,
   finishTurnLease,
   HarnessBlocked,
+  resetProcessScopedAdmissionForTests,
   type AssertCanStartTurnInput,
   type IsolationStatus,
   type IsolationStatusPort,
