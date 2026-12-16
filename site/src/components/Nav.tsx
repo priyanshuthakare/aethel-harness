@@ -45,6 +45,9 @@ export function Nav({ repo }: { repo: string }) {
       <nav className="nav__links" aria-label="Main">
         {/* Same origin, so no target/rel: the docs are part of this site now,
             not somewhere else the reader is being sent. */}
+        <a className="nav__link" href="/#showcase">
+          How it works
+        </a>
         <a className="nav__link" href="/docs">
           Docs
         </a>
