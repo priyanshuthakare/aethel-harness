@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Build an unsigned Windows desktop installer from pinned T3 Code.
+# Build an unsigned Aethel Windows desktop installer.
 # Modes:
-#   linux-cli  self-contained Linux CLI archive used as the Windows WSL runtime
+#   linux-cli  self-contained Linux CLI archive used as the managed WSL runtime
 #   desktop    Windows x64 NSIS installer, copied into the Aethel dist folder
-# Does not start model sessions. Does not rebrand T3 product names.
+# Does not start model sessions.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -42,13 +42,93 @@ if [[ -z "$OUT" ]]; then
   usage
 fi
 
-export PATH="${HOME}/.vite-plus/bin:${HOME}/.cargo/bin:${PATH}"
-
 need() {
   if ! command -v "$1" >/dev/null 2>&1; then
     echo "error: missing command: $1" >&2
     exit 1
   fi
+}
+
+activate_vite_plus() {
+  if [[ -f "${HOME}/.config/vite-plus/env" ]]; then
+    # shellcheck disable=SC1091
+    . "${HOME}/.config/vite-plus/env"
+  fi
+  export PATH="${HOME}/.local/share/vite-plus/bin:${HOME}/.local/share/vite-plus/fallback-bin:${HOME}/.vite-plus/bin:${HOME}/.cargo/bin:${PATH}"
+  if ! command -v vp >/dev/null 2>&1; then
+    need curl
+    curl -fsSL https://vite.plus | bash
+    # shellcheck disable=SC1091
+    . "${HOME}/.config/vite-plus/env"
+    export PATH="${HOME}/.local/share/vite-plus/bin:${HOME}/.local/share/vite-plus/fallback-bin:${PATH}"
+  fi
+  need vp
+  hash -r 2>/dev/null || true
+}
+
+pin_t3_toolchain() {
+  local node_version pnpm_version
+  node_version="$(node -p "JSON.parse(require('fs').readFileSync(process.argv[1], 'utf8')).engines.node" "$T3_DIR/package.json")"
+  pnpm_version="$(node -p "JSON.parse(require('fs').readFileSync(process.argv[1], 'utf8')).packageManager.replace(/^pnpm@/, '')" "$T3_DIR/package.json")"
+  vp env use "$node_version"
+  vp env use "pnpm@${pnpm_version}"
+  hash -r 2>/dev/null || true
+  need node
+  echo "node $(node -v) pnpm $(pnpm -v)"
+}
+
+apply_aethel_desktop_brand() {
+  python3 - "$T3_DIR" <<'PY'
+from pathlib import Path
+import sys
+
+root = Path(sys.argv[1])
+replacements = (
+    ("T3 Code (Nightly)", "Aethel"),
+    ("T3 Code (Beta)", "Aethel"),
+    ("T3 Code (Alpha)", "Aethel"),
+    ("T3 Code (Dev)", "Aethel"),
+    ("T3 Code", "Aethel"),
+    ("T3-Code-", "Aethel-"),
+    ("com.t3tools.t3code", "com.aethel.harness"),
+)
+roots = [
+    root / "apps" / "desktop",
+    root / "apps" / "web",
+    root / "scripts" / "build-desktop-artifact.ts",
+]
+suffixes = {".ts", ".tsx", ".js", ".mjs", ".cjs", ".json", ".html", ".nsh", ".css", ".svg", ".xml", ".webmanifest"}
+
+def brand(path: Path) -> None:
+    if path.is_dir():
+        for child in path.rglob("*"):
+            if child.is_file() and "node_modules" not in child.parts and child.suffix in suffixes:
+                brand(child)
+        return
+    if not path.is_file():
+        return
+    text = path.read_text(encoding="utf-8")
+    updated = text
+    for old, new in replacements:
+        updated = updated.replace(old, new)
+    if updated != text:
+        path.write_text(updated, encoding="utf-8")
+        print(f"branded {path.relative_to(root)}")
+
+for item in roots:
+    brand(item)
+
+desktop_pkg = root / "apps" / "desktop" / "package.json"
+data = desktop_pkg.read_text(encoding="utf-8")
+if '"productName": "Aethel"' not in data:
+    raise SystemExit("desktop productName was not branded as Aethel")
+artifact = (root / "scripts" / "build-desktop-artifact.ts").read_text(encoding="utf-8")
+if 'artifactName: "Aethel-${version}-${arch}.${ext}"' not in artifact:
+    raise SystemExit("desktop artifactName was not branded as Aethel")
+if 'const DESKTOP_APP_ID = "com.aethel.harness"' not in artifact:
+    raise SystemExit("desktop app id was not branded as Aethel")
+print("Aethel desktop brand applied")
+PY
 }
 
 desktop_version() {
@@ -63,9 +143,10 @@ setup_pinned_t3() {
   AETHEL_T3_DIR="$T3_DIR" \
     bash "$ROOT/scripts/setup_t3_harness.sh"
   if [[ ! -d "$T3_DIR" ]]; then
-    echo "error: T3 checkout missing at $T3_DIR" >&2
+    echo "error: desktop source checkout missing at $T3_DIR" >&2
     exit 1
   fi
+  apply_aethel_desktop_brand
 }
 
 install_t3() {
@@ -153,7 +234,7 @@ build_desktop() {
   )
   mkdir -p "$OUT"
   local exe
-  exe="$(find "$T3_DIR/release" -maxdepth 1 -type f -name 'T3-Code-*-x64.exe' | head -n 1)"
+  exe="$(find "$T3_DIR/release" -maxdepth 1 -type f -name 'Aethel-*-x64.exe' | head -n 1)"
   if [[ -z "$exe" ]]; then
     echo "error: Windows NSIS installer was not produced under $T3_DIR/release" >&2
     ls -la "$T3_DIR/release" >&2 || true
@@ -176,7 +257,9 @@ build_desktop() {
   echo "windows desktop installer: $OUT/$base"
 }
 
+activate_vite_plus
 setup_pinned_t3
+pin_t3_toolchain
 install_t3
 
 case "$MODE" in

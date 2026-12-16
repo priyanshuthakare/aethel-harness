@@ -23,7 +23,7 @@ Replace `Ubuntu-24.04` with your distribution name. Append `--user alice` to the
 
 GitHub Actions builds a Windows zip on the `Windows packaged launcher` workflow. Download the `aethel-windows-launcher` artifact, extract it, then run `powershell -ExecutionPolicy Bypass -File .\install.ps1` from the extracted folder. That install writes the managed launcher and does not modify PATH. Daily Codex setup still uses `python setup_beta.py install`.
 
-For a Windows desktop window similar to T3 Code, download the `aethel-windows-desktop` artifact from the `Windows desktop app` workflow and run the `T3-Code-*-x64.exe` installer. The installed app is titled **T3 Code (Beta)**. It is an unsigned build of pinned T3 Code with the Aethel harness patches. SmartScreen may ask for More info, then Run anyway. Provider logins stay with the coding agents you already use. No model session starts from the installer.
+For the Aethel Windows desktop app, download the `aethel-windows-desktop` artifact from the `Windows desktop app` workflow and run the `Aethel-*-x64.exe` installer. The installed app is titled **Aethel**. It is an unsigned build with the Aethel harness patches. SmartScreen may ask for More info, then Run anyway. Provider logins stay with the coding agents you already use. No model session starts from the installer.
 
 The PATH line lasts for this shell. Add `%LOCALAPPDATA%\Aethel\bin` to your Windows user PATH for future windows. Keep the checkout in place. In a separate project directory, start with one command.
 

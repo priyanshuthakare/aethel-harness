@@ -14,7 +14,7 @@ GitHub Actions workflow `.github/workflows/windows-launcher.yml` builds `aethel-
 
 ## Windows desktop app, December 16, 2026
 
-GitHub Actions workflow `.github/workflows/windows-desktop.yml` clones pinned T3 Code, applies the Aethel harness patches, and packages an unsigned Windows x64 NSIS installer. The installed window is T3 Code (Beta). The build embeds the Linux CLI archive as the managed WSL runtime. Live provider turns still need a fresh exact-plan digest.
+GitHub Actions workflow `.github/workflows/windows-desktop.yml` applies the Aethel harness patches and packages an unsigned Windows x64 NSIS installer. The installed window is **Aethel**. The build embeds the Linux CLI archive as the managed WSL runtime. Live provider turns still need a fresh exact-plan digest.
 
 ## Windows beta, December 15, 2026
 

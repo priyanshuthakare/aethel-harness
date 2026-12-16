@@ -36,7 +36,9 @@ jobs:
       - name: Install Vite+
         run: |
           curl -fsSL https://vite.plus | bash
-          echo "$HOME/.vite-plus/bin" >> "$GITHUB_PATH"
+          . "$HOME/.config/vite-plus/env"
+          echo "$HOME/.local/share/vite-plus/bin" >> "$GITHUB_PATH"
+          echo "$HOME/.local/share/vite-plus/fallback-bin" >> "$GITHUB_PATH"
 
       - name: Install native build tools
         run: |
@@ -48,11 +50,8 @@ jobs:
           AETHEL_T3_DIR: ${{ github.workspace }}/vendor/t3code
         run: |
           set -euo pipefail
-          export PATH="$HOME/.vite-plus/bin:$HOME/.cargo/bin:$PATH"
-          mkdir -p vendor
-          bash scripts/setup_t3_harness.sh
-          node_version="$(jq -r '.engines.node' vendor/t3code/package.json)"
-          vp env use "$node_version"
+          . "$HOME/.config/vite-plus/env"
+          export PATH="$HOME/.local/share/vite-plus/bin:$HOME/.local/share/vite-plus/fallback-bin:$HOME/.cargo/bin:$PATH"
           bash scripts/package_windows_desktop.sh linux-cli --out "$GITHUB_WORKSPACE/release-cli"
 
       - name: Upload Linux CLI archive
@@ -83,7 +82,9 @@ jobs:
       - name: Install Vite+
         run: |
           curl -fsSL https://vite.plus | bash
-          echo "$HOME/.vite-plus/bin" >> "$GITHUB_PATH"
+          . "$HOME/.config/vite-plus/env"
+          echo "$HOME/.local/share/vite-plus/bin" >> "$GITHUB_PATH"
+          echo "$HOME/.local/share/vite-plus/fallback-bin" >> "$GITHUB_PATH"
 
       - name: Install Windows cross-build tools
         run: |
@@ -101,11 +102,8 @@ jobs:
           AETHEL_T3_DIR: ${{ github.workspace }}/vendor/t3code
         run: |
           set -euo pipefail
-          export PATH="$HOME/.vite-plus/bin:$HOME/.cargo/bin:$PATH"
-          mkdir -p vendor
-          bash scripts/setup_t3_harness.sh
-          node_version="$(jq -r '.engines.node' vendor/t3code/package.json)"
-          vp env use "$node_version"
+          . "$HOME/.config/vite-plus/env"
+          export PATH="$HOME/.local/share/vite-plus/bin:$HOME/.local/share/vite-plus/fallback-bin:$HOME/.cargo/bin:$PATH"
           archive="$(find "$GITHUB_WORKSPACE/wsl-runtime" -maxdepth 1 -type f -name 't3-*-linux-x64.tar.gz' | head -n 1)"
           if [[ -z "$archive" ]]; then
             echo "WSL runtime archive was not downloaded." >&2
@@ -137,16 +135,16 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $installer = Get-ChildItem desktop\T3-Code-*-x64.exe | Select-Object -First 1
+          $installer = Get-ChildItem desktop\Aethel-*-x64.exe | Select-Object -First 1
           if (-not $installer) { throw 'Windows desktop installer was not produced.' }
           $header = [System.IO.File]::ReadAllBytes($installer.FullName)[0..1]
           if ($header[0] -ne 0x4D -or $header[1] -ne 0x5A) { throw 'Installer is not a Windows PE file.' }
-          $installDir = Join-Path $env:RUNNER_TEMP 'T3CodeDesktop'
+          $installDir = Join-Path $env:RUNNER_TEMP 'AethelDesktop'
           if (Test-Path $installDir) { Remove-Item -Recurse -Force $installDir }
           $proc = Start-Process -FilePath $installer.FullName -ArgumentList @('/S', "/D=$installDir") -Wait -PassThru
           if ($proc.ExitCode -ne 0) { throw "Installer exited $($proc.ExitCode)" }
-          $exe = Get-ChildItem $installDir -Recurse -Filter '*.exe' | Where-Object { $_.Name -match 'T3 Code' } | Select-Object -First 1
-          if (-not $exe) { throw "Installed T3 Code executable was not found under $installDir" }
+          $exe = Get-ChildItem $installDir -Recurse -Filter '*.exe' | Where-Object { $_.Name -match 'Aethel' } | Select-Object -First 1
+          if (-not $exe) { throw "Installed Aethel executable was not found under $installDir" }
           $exeHeader = [System.IO.File]::ReadAllBytes($exe.FullName)[0..1]
           if ($exeHeader[0] -ne 0x4D -or $exeHeader[1] -ne 0x5A) { throw 'Installed app is not a Windows PE file.' }
           Write-Host "Installed $($exe.FullName)"

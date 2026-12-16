@@ -18,7 +18,7 @@ Download the `aethel-windows-launcher` artifact from the GitHub Actions `Windows
 
 ## Windows desktop app
 
-Download the `aethel-windows-desktop` artifact from the GitHub Actions `Windows desktop app` run. Run `T3-Code-*-x64.exe`. If SmartScreen blocks the unsigned installer, choose More info, then Run anyway. Open **T3 Code (Beta)**. Set `AETHEL_HARNESS=1` only when the harness should run. Live model turns still need a fresh exact-plan digest.
+Download the `aethel-windows-desktop` artifact from the GitHub Actions `Windows desktop app` run. Run `Aethel-*-x64.exe`. If SmartScreen blocks the unsigned installer, choose More info, then Run anyway. Open **Aethel**. Set `AETHEL_HARNESS=1` only when the harness should run. Live model turns still need a fresh exact-plan digest.
 
 ## Windows beta
 
