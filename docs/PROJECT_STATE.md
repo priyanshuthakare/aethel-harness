@@ -1,5 +1,9 @@
 # Project state
 
+## Harness validator and lesson loop, December 16, 2026
+
+The owner approved the turn lifecycle: retrieve verified lessons, validate the finished turn, and keep a lesson only after a validator pass and an owner success mark. The desktop app is the primary surface. The written spec is waiting for review before implementation. See [the design](superpowers/specs/2026-12-16-harness-validator-loop-design.md). No live model session was started for this decision.
+
 ## Aethel-on-T3 planning, December 15, 2026
 
 Approach **B′** (owner-approved): T3 Code as control plane; Aethel harness for admission, digests, MCP/context; **T3 provider-native RuntimeMode** (user switches modes — not harness-capped); **no WSL turn-start gate**; **all T3 built-in providers**. Context-mode algorithms stay harness-owned (not the ELv2 npm plugin).

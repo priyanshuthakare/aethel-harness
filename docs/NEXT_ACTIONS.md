@@ -1,5 +1,9 @@
 # Next actions
 
+## Harness validator and lesson loop
+
+Owner-approved direction: harness on retrieves verified lessons, validates the finished turn, and keeps a lesson only after a pass and an owner success mark. The desktop is the primary surface. Spec: [superpowers/specs/2026-12-16-harness-validator-loop-design.md](superpowers/specs/2026-12-16-harness-validator-loop-design.md). Implementation waits for spec review. The first slice is model-free. No live model turn without a fresh exact-plan digest.
+
 ## Aethel-on-T3 (Approach B′ default)
 
 **B′ (owner-approved):** T3 control plane + Aethel harness; **no WSL turn gate**; **all T3 built-in providers**; **RuntimeMode user-owned** (switchable in T3). Context-mode algorithms stay harness-owned (no ELv2 npm plugin in Codex).
