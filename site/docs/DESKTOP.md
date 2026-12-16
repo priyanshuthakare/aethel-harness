@@ -6,6 +6,8 @@ type: guide
 
 # Windows desktop
 
+![Aethel Windows desktop app on a new thread](/desktop.png)
+
 The Windows desktop app is titled **Aethel**. Download the `aethel-windows-desktop` artifact from the GitHub Actions `Windows desktop app` run, then run `Aethel-*-x64.exe`. If SmartScreen appears, choose More info, then Run anyway. Open **Aethel** from the Start menu.
 
 ## Separate install

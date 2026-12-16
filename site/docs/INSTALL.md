@@ -6,7 +6,7 @@ type: guide
 
 # Install and start
 
-![Aethel Harness terminal](/main.png)
+![Aethel Windows desktop app](/desktop.png)
 
 The Windows desktop installer is documented in [Windows desktop](/docs/DESKTOP). The terminal still runs from a local source checkout. You need Python 3.12 or newer with SQLite FTS5. The quickstart below uses the official Codex CLI and the OS account that owns your Codex login. See [What is Aethel?](/docs/OVERVIEW) for other provider paths and their current status. For the interactive interface, install the project dependencies in a virtual environment; otherwise Aethel falls back to a plain REPL.
 

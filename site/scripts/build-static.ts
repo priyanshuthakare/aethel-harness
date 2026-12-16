@@ -60,7 +60,7 @@ if (configuredHost) {
   const origin = new URL(configuredHost.includes("://") ? configuredHost : `https://${configuredHost}`).origin;
   const indexPath = resolve(DIST, "index.html");
   const html = readFileSync(indexPath, "utf8");
-  writeFileSync(indexPath, html.replaceAll('content="/linkPreview.png"', `content="${origin}/linkPreview.png"`));
+  writeFileSync(indexPath, html.replaceAll('content="/desktop.png"', `content="${origin}/desktop.png"`));
 }
 
 

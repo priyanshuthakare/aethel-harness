@@ -4,10 +4,10 @@ export function Scene() {
       <div className="scene__body" style={{ width: "min(640px, 92%)" }}>
         <figure className="demo" data-reveal>
           <img
-            src="/terminal.png"
-            width={1316}
-            height={716}
-            alt="Aethel Harness terminal interface"
+            src="/desktop.png"
+            width={1372}
+            height={971}
+            alt="Aethel Windows desktop app on a new thread"
           />
         </figure>
       </div>
