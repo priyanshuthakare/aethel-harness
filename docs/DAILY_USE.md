@@ -1,6 +1,6 @@
 # Daily use
 
-Start with the [PowerShell quick start](../README.md#quick-start). Review [privacy](PRIVACY.md) before opening a workspace.
+Start with the [PowerShell quick start](../README.md#quick-start). Review [privacy](PRIVACY.md) before opening a workspace. A GitHub Actions zip can also install the launcher: extract `aethel-windows-launcher`, run `install.ps1`, and keep that folder in place.
 
 ## Sessions
 

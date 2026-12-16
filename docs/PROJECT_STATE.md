@@ -8,6 +8,10 @@ Approach **B′** (owner-approved): T3 Code as control plane; Aethel harness for
 
 **Preview:** `bash scripts/smoke_harness_preview.sh`. Scorecard: [2026-12-15-bprime-product.md](superpowers/scorecards/2026-12-15-bprime-product.md) (~95% model-free / ~78% full). Local T3 `pnpm check` passed; headless `t3 serve` + project add worked. Open wires: PreToolGate live PSM dispatch; live provider `tools/list`; digest RuntimeRequest honestly blocked. Hard block: live T3 desktop multi-provider turns. No live model sessions in this pass.
 
+## Windows packaged launcher, December 16, 2026
+
+GitHub Actions workflow `.github/workflows/windows-launcher.yml` builds `aethel-windows-launcher-<version>.zip` on `windows-latest`. The zip is a relocatable checkout plus `install.ps1`. It does not bundle Python, WSL, Docker, Codex, or logins. Daily Codex isolation remains `setup_beta.py`.
+
 ## Windows beta, December 15, 2026
 
 Use the [quick start](../README.md#quick-start), [daily guide](DAILY_USE.md), [checklist](V1.md) and [decisions](DECISIONS.md). These supersede previous instructions below. Codex is the sole supported backend. The approved two-turn context and multi-file edit test passed before portability changes. Apply, isolated tests and rollback passed. A fresh clone and new ordinary WSL2 user passed setup and model-free isolation. No login was copied. Other providers are discovery-only.

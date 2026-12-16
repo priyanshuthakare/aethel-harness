@@ -7,5 +7,6 @@
 - Continue a Codex conversation, preview routing and review Python and JSON proposals. Apply and rollback each require the matching full digest. Run isolated Python tests with `/test`.
 - Bind the WSL isolation proof to the chosen installation and check the active identity. Rerun `aethel providers check codex` after updating covered code.
 - Limit daily execution to Codex. OpenCode and Antigravity remain discovery-only.
+- GitHub Actions packages a Windows launcher zip (`aethel-windows-launcher`) with a relocatable `aethel.cmd` and `install.ps1`.
 
 See [verification and limitations](docs/V1.md), [privacy](docs/PRIVACY.md) and [dependency notices](THIRD_PARTY.md). This version is a private candidate. No release has been published.

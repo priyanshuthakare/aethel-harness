@@ -1,5 +1,6 @@
 /.aethel/
 /.venv/
+/dist/
 /.worktrees/
 # Local T3 clones (scripts/setup_t3_harness.sh). Never commit the full tree.
 /vendor/

@@ -12,6 +12,10 @@
 
 **Wake:** `bash scripts/smoke_harness_preview.sh`. Model-free B′ preview is usable. Local T3 `pnpm check` passed after relinking the worktree harness package. Headless `t3 serve` + `t3 project add` worked with zero model sessions. **Owner hard block:** live T3 desktop multi-provider turns. Remaining wires: PreToolGate live PSM dispatch; live provider `tools/list`; digest RuntimeRequest fields. No live model turns without a fresh exact-plan digest.
 
+## Windows packaged launcher
+
+Download the `aethel-windows-launcher` artifact from the GitHub Actions `Windows packaged launcher` run. Extract, then `powershell -ExecutionPolicy Bypass -File .\install.ps1`. Keep the extracted folder in place. Daily Codex still needs the existing WSL setup.
+
 ## Windows beta
 
 The two-turn approval was consumed and both disposable changes were reversed. No plan or patch is awaiting approval. See [decisions](DECISIONS.md) for digests. Keep this repository private. Before external distribution, the owner must choose the project's license and review third-party notices. Have a new tester complete personal WSL login and check the opening on a physical terminal. Any new live acceptance run needs a new exact plan and approval.

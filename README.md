@@ -21,6 +21,8 @@ aethel doctor
 
 Replace `Ubuntu-24.04` with your distribution name. Append `--user alice` to the install command if you need to select a different ordinary Linux user. Complete sign-in through the native CLI. An existing working WSL file login can be reused. The installer downloads dependencies, verifies Codex hashes, prepares the Hermit runtime and runs a model-free isolation check. The first build may take several minutes.
 
+GitHub Actions builds a Windows zip on the `Windows packaged launcher` workflow. Download the `aethel-windows-launcher` artifact, extract it, then run `powershell -ExecutionPolicy Bypass -File .\install.ps1` from the extracted folder. That install writes the managed launcher and does not modify PATH. Daily Codex setup still uses `python setup_beta.py install`.
+
 The PATH line lasts for this shell. Add `%LOCALAPPDATA%\Aethel\bin` to your Windows user PATH for future windows. Keep the checkout in place. In a separate project directory, start with one command.
 
 ```powershell
