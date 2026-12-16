@@ -108,6 +108,7 @@ const server = Bun.serve({
     "/aethel-terminal.svg": () => asset("aethel-terminal.svg"),
     "/terminal.png": () => asset("terminal.png"),
     "/main.png": () => asset("main.png"),
+    "/desktop.png": () => asset("desktop.png"),
     "/terminal1.mp4": () => asset("terminal1.mp4"),
     "/demo-poster.jpg": () => asset("demo-poster.jpg"),
   },
