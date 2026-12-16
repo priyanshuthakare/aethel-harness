@@ -119,6 +119,62 @@ def drop_unused_wordmark_import(path: Path) -> None:
         path.write_text(text, encoding="utf-8")
 
 
+BOOT_PUBLIC_ICON_NAMES = (
+    "apple-touch-icon.png",
+    "favicon-16x16.png",
+    "favicon-32x32.png",
+    "icon-192x192.png",
+    "icon-512x512.png",
+)
+
+
+def apply_boot_and_favicon_branding(tree: Path, logo_png: Path, logo_ico: Path) -> None:
+    """Static boot splash and favicons load before React; replace T3 marks there."""
+    index = tree / "apps/web/index.html"
+    if index.is_file():
+        index_text = index.read_text(encoding="utf-8")
+        for old, new in (
+            (
+                '<img id="boot-shell-logo" src="/apple-touch-icon.png" alt="T3 Code" />',
+                '<img id="boot-shell-logo" src="/aethel-logo.png" alt="Aethel" />',
+            ),
+            (
+                '<img id="boot-shell-logo" src="/apple-touch-icon.png" alt="Aethel" />',
+                '<img id="boot-shell-logo" src="/aethel-logo.png" alt="Aethel" />',
+            ),
+        ):
+            if old in index_text:
+                index_text = index_text.replace(old, new, 1)
+                break
+        index_text = index_text.replace(
+            'aria-label="T3 Code splash screen"', 'aria-label="Aethel splash screen"'
+        )
+        index_text = index_text.replace(
+            "T3 Code opens when it's done.", "Aethel opens when it's done."
+        )
+        index_text = index_text.replace('href="/apple-touch-icon.png"', 'href="/aethel-logo.png"')
+        index_text = index_text.replace('src="/apple-touch-icon.png"', 'src="/aethel-logo.png"')
+        if 'id="boot-shell-logo" src="/aethel-logo.png"' not in index_text:
+            raise SystemExit(f"boot-shell logo was not pointed at aethel-logo.png in {index}")
+        if "T3 Code opens when it's done." in index_text:
+            raise SystemExit(f"boot migration hint still names T3 Code in {index}")
+        index.write_text(index_text, encoding="utf-8")
+
+    public = tree / "apps/web/public"
+    public.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(logo_png, public / "aethel-logo.png")
+    for name in BOOT_PUBLIC_ICON_NAMES:
+        shutil.copyfile(logo_png, public / name)
+    shutil.copyfile(logo_ico, public / "favicon.ico")
+
+    manifest = public / "manifest.webmanifest"
+    if manifest.is_file():
+        manifest_text = manifest.read_text(encoding="utf-8")
+        updated = manifest_text.replace('"src": "/apple-touch-icon.png"', '"src": "/aethel-logo.png"')
+        if updated != manifest_text:
+            manifest.write_text(updated, encoding="utf-8")
+
+
 def apply_identity(tree: Path, logo_png: Path, logo_ico: Path) -> None:
     user_data = tree / "apps/desktop/src/app/DesktopUserData.ts"
     replace_once(user_data, 'current: "t3code-dev"', 'current: "aethel-dev"')
@@ -298,9 +354,8 @@ def apply_identity(tree: Path, logo_png: Path, logo_ico: Path) -> None:
         raise SystemExit(f"standalone header logo block missing in {header}")
     drop_unused_wordmark_import(header)
 
-    public = tree / "apps/web/public"
-    public.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(logo_png, public / "aethel-logo.png")
+    apply_boot_and_favicon_branding(tree, logo_png, logo_ico)
+
     prod = tree / "assets/prod"
     prod.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(logo_ico, prod / "t3-black-windows.ico")
@@ -313,6 +368,10 @@ def apply_identity(tree: Path, logo_png: Path, logo_ico: Path) -> None:
         artifact: ('name: "aethel"', 'author: "T3 Tools"'),
         sidebar: ("aethel-logo.png", "T3Wordmark"),
         header: ('aria-label="Aethel"', "T3Wordmark"),
+        tree / "apps/web/index.html": (
+            'id="boot-shell-logo" src="/aethel-logo.png"',
+            "/apple-touch-icon.png",
+        ),
         tree / "apps/desktop/src/app/DesktopApp.ts": ("DEFAULT_DESKTOP_BACKEND_PORT = 4783", "3773"),
         desktop_config: ('trimmedString("AETHEL_HOME")', "T3CODE_HOME"),
         shim: ('"aethel.cmd"', '"t3.cmd"'),
@@ -330,6 +389,16 @@ def apply_identity(tree: Path, logo_png: Path, logo_ico: Path) -> None:
             raise SystemExit(f"{path} is missing {needed}")
         if forbidden and forbidden in text:
             raise SystemExit(f"{path} still contains {forbidden}")
+    index_html = tree / "apps/web/index.html"
+    if index_html.is_file():
+        index_text = index_html.read_text(encoding="utf-8")
+        if "Aethel opens when it's done." not in index_text:
+            raise SystemExit(f"{index_html} is missing Aethel boot migration hint")
+    favicon_ico = tree / "apps/web/public/favicon.ico"
+    if not favicon_ico.is_file():
+        raise SystemExit(f"missing branded favicon at {favicon_ico}")
+    if favicon_ico.read_bytes()[:4] != b"\x00\x00\x01\x00":
+        raise SystemExit(f"{favicon_ico} is not a Windows icon file")
     print("Aethel desktop identity applied")
 
 

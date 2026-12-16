@@ -143,6 +143,18 @@ class AethelDesktopIdentity(unittest.TestCase):
                 "}\n",
             )
             write(
+                tree / "apps/web/index.html",
+                '<link rel="apple-touch-icon" href="/apple-touch-icon.png" />\n'
+                '<div id="boot-shell-card" aria-label="T3 Code splash screen">\n'
+                '  <img id="boot-shell-logo" src="/apple-touch-icon.png" alt="T3 Code" />\n'
+                '  <p id="boot-shell-progress-hint">T3 Code opens when it\'s done.</p>\n'
+                "</div>\n",
+            )
+            write(
+                tree / "apps/web/public/manifest.webmanifest",
+                '{"icons":[{"src": "/apple-touch-icon.png", "sizes": "180x180"}]}\n',
+            )
+            write(
                 tree / "apps/web/src/components/ui/standalone-page.tsx",
                 'import { T3Wordmark } from "../T3Wordmark";\n'
                 '        <span className="flex items-baseline gap-1.5" role="img" aria-label="T3 Code">\n'
@@ -194,6 +206,14 @@ class AethelDesktopIdentity(unittest.TestCase):
             self.assertIn('aria-label="Aethel"', header)
             self.assertNotIn("T3 Code", header)
             self.assertTrue((tree / "apps/web/public/aethel-logo.png").is_file())
+            self.assertTrue((tree / "apps/web/public/apple-touch-icon.png").is_file())
+            boot_index = (tree / "apps/web/index.html").read_text(encoding="utf-8")
+            self.assertIn('src="/aethel-logo.png"', boot_index)
+            self.assertIn("Aethel opens when it's done.", boot_index)
+            self.assertNotIn("T3 Code opens", boot_index)
+            self.assertTrue((tree / "apps/web/public/favicon.ico").is_file())
+            manifest = (tree / "apps/web/public/manifest.webmanifest").read_text(encoding="utf-8")
+            self.assertIn("/aethel-logo.png", manifest)
             self.assertTrue((tree / "assets/prod/t3-black-windows.ico").is_file())
             ico = (tree / "assets/prod/t3-black-windows.ico").read_bytes()
             self.assertGreater(len(ico), 1000)
