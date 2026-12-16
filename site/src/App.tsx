@@ -2,6 +2,7 @@ import { Backdrop } from "./components/Backdrop";
 import { Band } from "./components/Band";
 import { InstallRow } from "./components/CopyCommand";
 import { Nav } from "./components/Nav";
+import { AethelShowcaseSection } from "./components/AethelShowcaseSection";
 import { Scene } from "./components/Scene";
 
 const VERSION = "0.1.0";
@@ -79,9 +80,25 @@ export function App() {
           </div>
         </section>
 
+        <section
+          id="showcase"
+          className="showcase-section"
+          aria-labelledby="showcase-title"
+          data-reveal
+        >
+          <div className="section-heading">
+            <span className="eyebrow">INTERACTIVE</span>
+            <h2 id="showcase-title">What happens around a turn.</h2>
+            <p>
+              Step through context folding, verified memory and lessons, and harness guardrails—the same lifecycle on the desktop app and the terminal, shown here with sample data.
+            </p>
+          </div>
+          <AethelShowcaseSection />
+        </section>
+
         <section className="workflow" aria-labelledby="workflow-title" data-reveal>
           <div className="workflow__intro">
-            <span className="eyebrow">HOW IT WORKS</span>
+            <span className="eyebrow">GET STARTED</span>
             <h2 id="workflow-title">Your terminal. A clearer way to work.</h2>
             <p>Start in your project, bring the right context, and inspect the result before deciding what comes next.</p>
             <a className="workflow__link" href="/docs/INSTALL">Get started <span aria-hidden="true">&rarr;</span></a>

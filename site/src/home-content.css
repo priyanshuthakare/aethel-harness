@@ -1,5 +1,7 @@
 ﻿.home-content{width:var(--frame);margin:0 auto;padding:0 12px 64px;color:#17151f}
-.intro-section,.workflow,.foundation{border:1px solid var(--rule);border-radius:16px;background:rgba(255,255,255,.78)}
+.intro-section,.showcase-section,.workflow,.foundation{border:1px solid var(--rule);border-radius:16px;background:rgba(255,255,255,.78)}
+.showcase-section{margin-top:16px;padding:clamp(28px,5vw,56px) clamp(20px,4vw,44px)}
+.showcase-section aethel-showcase{display:block;--sans:var(--sans)}
 .intro-section{padding:clamp(32px,6vw,80px)}
 .section-heading{max-width:660px}
 .eyebrow,.feature__number{color:#7462bf;font-family:var(--mono);font-size:11px;font-weight:600;letter-spacing:.09em}
