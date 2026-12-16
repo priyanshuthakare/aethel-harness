@@ -2,7 +2,7 @@
 
 ## Harness validator and lesson loop
 
-Owner-approved direction: harness on retrieves verified lessons, validates the finished turn, and keeps a lesson only after a pass and an owner success mark. The desktop is the primary surface. Spec: [superpowers/specs/2026-12-16-harness-validator-loop-design.md](superpowers/specs/2026-12-16-harness-validator-loop-design.md). Implementation waits for spec review. The first slice is model-free. No live model turn without a fresh exact-plan digest.
+Owner-approved direction: harness on retrieves verified lessons, validates the finished turn, and keeps a lesson only after a pass and an owner success mark. Spec: [superpowers/specs/2026-12-16-harness-validator-loop-design.md](superpowers/specs/2026-12-16-harness-validator-loop-design.md). **Done:** model-free slice 1 (`npm test` in `packages/aethel-harness`, `demo_harness_validator_loop.mjs`). **Next:** wire desktop turn end (validator UI + owner mark) and run the real project check helper; terminal parity after desktop. No live model turn without a fresh exact-plan digest.
 
 ## Aethel-on-T3 (Approach B′ default)
 

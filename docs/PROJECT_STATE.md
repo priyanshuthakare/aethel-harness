@@ -2,7 +2,7 @@
 
 ## Harness validator and lesson loop, December 16, 2026
 
-The owner approved the turn lifecycle: retrieve verified lessons, validate the finished turn, and keep a lesson only after a validator pass and an owner success mark. The desktop app is the primary surface. The written spec is waiting for review before implementation. See [the design](superpowers/specs/2026-12-16-harness-validator-loop-design.md). No live model session was started for this decision.
+The owner approved the turn lifecycle: retrieve verified lessons, validate the finished turn, and keep a lesson only after a validator pass and an owner success mark. The desktop app is the primary surface. **Slice 1 (model-free)** lives in `packages/aethel-harness` (`turnValidator`, `harnessLesson`, `harnessTurnLifecycle`) with `scripts/demo_harness_validator_loop.mjs`. Desktop post-turn UI and live project-check execution are not wired yet. See [the design](superpowers/specs/2026-12-16-harness-validator-loop-design.md). No live model session was started for this work.
 
 ## Aethel-on-T3 planning, December 15, 2026
 

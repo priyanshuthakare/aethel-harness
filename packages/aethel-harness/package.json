@@ -17,7 +17,11 @@
     "./harnessGate": "./src/harnessGate.ts",
     "./aethelHarnessSettings": "./src/aethelHarnessSettings.ts",
     "./providers": "./src/providers.ts",
-    "./constants": "./src/constants.ts"
+    "./constants": "./src/constants.ts",
+    "./conversationalTask": "./src/conversationalTask.ts",
+    "./turnValidator": "./src/turnValidator.ts",
+    "./harnessLesson": "./src/harnessLesson.ts",
+    "./harnessTurnLifecycle": "./src/harnessTurnLifecycle.ts"
   },
   "scripts": {
     "test": "node --experimental-strip-types --experimental-sqlite --test src/*.test.ts"

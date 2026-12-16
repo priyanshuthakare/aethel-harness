@@ -1,7 +1,7 @@
 # Harness validator and lesson loop
 
 **Date:** 2026-12-16  
-**Status:** Awaiting owner review. Implementation starts only after this spec is approved.
+**Status:** Approved (owner, 2026-12-16). Slice 1 (model-free validator + lesson keep/retrieve) is in `packages/aethel-harness`.
 
 ## Decision
 

@@ -62,6 +62,39 @@ export {
   type PresentToolResultInput,
 } from "./toolResultPresenter.ts"
 export {
+  contentTokens,
+  isConversationalTask,
+} from "./conversationalTask.ts"
+export {
+  DEFAULT_PROJECT_CHECK,
+  lessonEligible,
+  validateTurn,
+  type ProjectCheckResult,
+  type ValidateTurnInput,
+  type ValidatorOutcome,
+  type ValidatorRecord,
+} from "./turnValidator.ts"
+export {
+  buildLessonDraft,
+  createEvidenceRecord,
+  filterRetrievedLessons,
+  InMemoryLessonStore,
+  shouldStoreLesson,
+  type HarnessLesson,
+  type LessonEvidence,
+  type OwnerMark,
+} from "./harnessLesson.ts"
+export {
+  completeKeepStep,
+  harnessTurnSnapshot,
+  harnessTurnSnapshotWhenEnabled,
+  retrieveLessonReferences,
+  runPostTurnValidation,
+  type HarnessOffTurnSnapshot,
+  type HarnessTurnSnapshot,
+  type LessonReferenceLine,
+} from "./harnessTurnLifecycle.ts"
+export {
   assertCanStartTurn,
   createAdmissionFromEnv,
   /** @deprecated Approach B′ — WSL CLI helper; not on T3 adapter surface. */

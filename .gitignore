@@ -25,3 +25,4 @@ credentials.json
 .gstack/
 .gstack/
 .gstack/
+node_modules/

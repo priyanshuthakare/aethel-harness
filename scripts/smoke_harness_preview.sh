@@ -53,6 +53,14 @@ else
   bad "demo_context_store (see /tmp/aethel-context-store.log)"
 fi
 
+# 4c) Harness validator + lesson loop (model-free slice 1)
+if node --experimental-strip-types --experimental-sqlite \
+  scripts/demo_harness_validator_loop.mjs >/tmp/aethel-validator-loop.log 2>&1; then
+  pass "demo_harness_validator_loop"
+else
+  bad "demo_harness_validator_loop (see /tmp/aethel-validator-loop.log)"
+fi
+
 # 4c) Pre-tool gate: unranged Read over OUTPUT_CAP
 if node --experimental-strip-types --experimental-sqlite \
   scripts/demo_pretool_gate.mjs >/tmp/aethel-pretool.log 2>&1; then

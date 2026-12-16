@@ -1,0 +1,10 @@
+{
+  "project_check_command": ["python3", "-B", "-m", "unittest", "discover", "-s", "tests"],
+  "check_timeout_seconds": 30,
+  "validator_outcomes": ["pass", "fail", "unmeasured"],
+  "lesson_kind": "procedural",
+  "lesson_status": "verified",
+  "lesson_sensitivity": "private",
+  "lesson_source": "lesson",
+  "retrieval_limit": 5
+}

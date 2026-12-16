@@ -36,6 +36,16 @@ class ContractFixtures(unittest.TestCase):
         self.assertIn("admissions.sqlite", forbidden)
         self.assertIn("benchmarks/personal/private", forbidden)
 
+    def test_harness_validator_fixture(self):
+        data = json.loads((FIX / "harness_validator.json").read_text(encoding="utf-8"))
+        self.assertEqual(
+            data["project_check_command"],
+            ["python3", "-B", "-m", "unittest", "discover", "-s", "tests"],
+        )
+        self.assertEqual(data["retrieval_limit"], 5)
+        self.assertEqual(data["lesson_kind"], "procedural")
+        self.assertEqual(set(data["validator_outcomes"]), {"pass", "fail", "unmeasured"})
+
 
 if __name__ == "__main__":
     unittest.main()
