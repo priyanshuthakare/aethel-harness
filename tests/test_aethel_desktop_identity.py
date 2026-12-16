@@ -144,6 +144,7 @@ class AethelDesktopIdentity(unittest.TestCase):
             )
             write(
                 tree / "apps/web/index.html",
+                '<link rel="apple-touch-icon" href="/apple-touch-icon.png" />\n'
                 '<div id="boot-shell-card" aria-label="T3 Code splash screen">\n'
                 '  <img id="boot-shell-logo" src="/apple-touch-icon.png" alt="T3 Code" />\n'
                 '  <p id="boot-shell-progress-hint">T3 Code opens when it\'s done.</p>\n'
