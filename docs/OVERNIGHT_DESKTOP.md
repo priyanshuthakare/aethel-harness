@@ -10,7 +10,7 @@ Owner asleep — autonomous polish on Aethel Windows desktop.
 
 ## Your morning download
 
-1. **Windows desktop app** on `main` — latest run after #25: [Actions run 56](https://github.com/priyanshuthakare/aethel-harness/actions/runs/49896159098) (~12m build). Workflow: [windows-desktop.yml](https://github.com/priyanshuthakare/aethel-harness/actions/workflows/windows-desktop.yml)
+1. **Windows desktop app** on `main` — green artifact after #25: [Actions run 57](https://github.com/priyanshuthakare/aethel-harness/actions/runs/49897135535) (`9e6c656`, docs-only; same desktop bits as merge run [56](https://github.com/priyanshuthakare/aethel-harness/actions/runs/49896159098) on `36d53eb`). Workflow: [windows-desktop.yml](https://github.com/priyanshuthakare/aethel-harness/actions/workflows/windows-desktop.yml)
 2. Artifact **`aethel-windows-desktop`** → install `Aethel-*-x64.exe`
 3. Optional: **Aethel desktop release** workflow for GitHub Release + in-app `latest.yml`
 
