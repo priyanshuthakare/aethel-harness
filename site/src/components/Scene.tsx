@@ -5,9 +5,9 @@ export function Scene() {
         <figure className="demo" data-reveal>
           <img
             src="/desktop.png"
-            width={1372}
-            height={971}
-            alt="Aethel Windows desktop app on a new thread"
+            width={1221}
+            height={870}
+            alt="Aethel desktop app with thread sidebar and a new conversation"
           />
         </figure>
       </div>
