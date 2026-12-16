@@ -18,6 +18,29 @@ export {
   type ResolveAethelHarnessEnabledInput,
 } from "./aethelHarnessSettings.ts"
 export {
+  HARNESS_ASPECT_KEYS,
+  DEFAULT_HARNESS_ASPECTS,
+  resolveHarnessAspects,
+  aspectEnabled,
+  type HarnessAspectKey,
+  type HarnessAspects,
+} from "./harnessAspects.ts"
+export {
+  HARNESS_ACTIVITY_PHASES,
+  harnessActivityChipLabel,
+  harnessActivityTooltipLines,
+  initialHarnessActivity,
+  type HarnessActivityPhase,
+  type HarnessThreadActivity,
+} from "./harnessActivity.ts"
+export {
+  parseHarnessSettingsOverlay,
+  resolveHarnessSettings,
+  effectiveHarnessActive,
+  type HarnessSettingsOverlay,
+  type ResolvedHarnessSettings,
+} from "./harnessSettingsOverlay.ts"
+export {
   AdmissionDenied,
   AdmissionService,
   type Lease,

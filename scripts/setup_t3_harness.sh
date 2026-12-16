@@ -168,6 +168,35 @@ for adapter in "${OPTIONAL_ADAPTERS[@]}"; do
     echo "installed apps/server/src/aethel/$adapter"
   fi
 done
+DESKTOP_UI_ADAPTERS=(HarnessThreadState.ts HarnessTurnHooks.ts HarnessHttp.ts)
+for adapter in "${DESKTOP_UI_ADAPTERS[@]}"; do
+  if [[ -f "$AETHEL_SRC_DIR/$adapter" ]]; then
+    cp "$AETHEL_SRC_DIR/$adapter" "$T3_DIR/apps/server/src/aethel/$adapter"
+    echo "installed apps/server/src/aethel/$adapter"
+  fi
+done
+WEB_AETHEL_SRC="$ROOT/docs/superpowers/patches/t3-apps-web-aethel"
+if [[ -d "$WEB_AETHEL_SRC" ]]; then
+  mkdir -p "$T3_DIR/apps/web/src/components/aethel"
+  cp -a "$WEB_AETHEL_SRC/"*.ts "$WEB_AETHEL_SRC/"*.tsx "$T3_DIR/apps/web/src/components/aethel/" 2>/dev/null || true
+  echo "installed apps/web/src/components/aethel/* (desktop harness UI modules)"
+fi
+WEB_PKG="$T3_DIR/apps/web/package.json"
+if [[ -f "$WEB_PKG" ]] && command -v python3 >/dev/null 2>&1; then
+  python3 - "$WEB_PKG" <<'PY'
+import json, sys
+from pathlib import Path
+p = Path(sys.argv[1])
+data = json.loads(p.read_text())
+deps = data.setdefault("dependencies", {})
+if deps.get("@aethel/harness") != "workspace:*":
+    deps["@aethel/harness"] = "workspace:*"
+    p.write_text(json.dumps(data, indent=2) + "\n")
+    print("added apps/web dependency @aethel/harness workspace:*")
+else:
+    print("apps/web already depends on @aethel/harness")
+PY
+fi
 # Fail closed if EvalFence (or any required adapter) did not land
 for adapter in "${REQUIRED_ADAPTERS[@]}"; do
   if [[ ! -f "$T3_DIR/apps/server/src/aethel/$adapter" ]]; then
@@ -237,6 +266,14 @@ apply_marked_patch \
   "$T3_DIR/apps/server/src/orchestration-v2/ProviderSessionManager.ts" \
   "$EVAL_FENCE_PATCH" \
   AETHEL_APPLY_EVAL_FENCE_PATCH
+
+HARNESS_HTTP_PATCH="$ROOT/docs/superpowers/patches/server-aethel-harness-http.diff"
+apply_marked_patch \
+  "AethelHarnessHttp" \
+  'AethelHarnessHttp' \
+  "$T3_DIR/apps/server/src/server.ts" \
+  "$HARNESS_HTTP_PATCH" \
+  AETHEL_APPLY_HARNESS_HTTP_PATCH
 
 PATCH_DIR="$ROOT/docs/superpowers/patches"
 mkdir -p "$PATCH_DIR"

@@ -1,0 +1,64 @@
+--- a/apps/web/src/components/chat/ComposerControlsBar.tsx
++++ b/apps/web/src/components/chat/ComposerControlsBar.tsx
+@@ -31,6 +31,7 @@ import {
+ } from "./ComposerModelEffort";
+ import type { useComposerProviderModel } from "./useComposerProviderModel";
+ import { resolveComposerControlsOwnership } from "./composerControlsOwnership";
++import { AethelHarnessComposerControl } from "../aethel/AethelHarnessComposerControl";
+ 
+ /**
+  * The composer footer controls: the model picker (which also holds effort, speed and
+@@ -40,6 +41,13 @@ export function ComposerControlsBar(props: {
+   environmentId: EnvironmentId;
+   workspaceCwd: string | null;
+   routeKind: ChatComposerProps["routeKind"];
++  aethelHarness?: {
++    resolved: import("@aethel/harness").ResolvedHarnessSettings;
++    aspects: import("@aethel/harness").HarnessAspects;
++    activity: import("@aethel/harness").HarnessThreadActivity;
++    onSave: (next: { enabled: boolean; aspects: import("@aethel/harness").HarnessAspects }) => void;
++  };
+   routeThreadRef: ChatComposerProps["routeThreadRef"];
+   draftId: ChatComposerProps["draftId"];
+   selectedProvider: ProviderDriverKind;
+@@ -168,6 +176,18 @@ export function ComposerControlsBar(props: {
+   const effort = describeComposerEffort(traitsInput, props.effortDisplay, controlSize, m);
+   const restingBlockDefs = showModeBlock
+     ? [
++        ...(props.aethelHarness
++          ? [
++              {
++                id: "aethel-harness",
++                content: (
++                  <AethelHarnessComposerControl
++                    size={controlSize}
++                    {...props.aethelHarness}
++                  />
++                ),
++              },
++            ]
++          : []),
+         {
+           id: "mode",
+           content: (
+--- a/apps/web/src/components/settings/ToolsSettingsPanel.tsx
++++ b/apps/web/src/components/settings/ToolsSettingsPanel.tsx
+@@ -56,6 +56,7 @@ import { useMcpServerDialog } from "./McpServerDialog";
+ import { SettingsPageContainer, SettingsRow, SettingsSection } from "./settingsLayout";
+ import { useSettingsScope } from "./SettingsScopeContext";
++import { AethelHarnessSettingsSection } from "../aethel/AethelHarnessSettingsSection";
+ import {
+   classifyMcpServerGroup,
+   configOf,
+@@ -402,6 +403,11 @@ function ToolsSections({ environmentId }: { readonly environmentId: EnvironmentI
+   const projectId = activeProjectId;
+   return (
+     <ToolsSettingsPanelContent environmentId={environmentId} projectId={projectId} />
++    <>
++      <AethelHarnessSettingsSection
++        environmentId={environmentId}
++        projectRoot={environment.projects.find((p) => p.id === projectId)?.cwd ?? null}
++      />
++    </>
+   );
+ }
