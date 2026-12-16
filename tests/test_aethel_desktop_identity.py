@@ -194,6 +194,7 @@ class AethelDesktopIdentity(unittest.TestCase):
             self.assertIn('aria-label="Aethel"', header)
             self.assertNotIn("T3 Code", header)
             self.assertTrue((tree / "apps/web/public/aethel-logo.png").is_file())
+            self.assertTrue((tree / "apps/web/public/apple-touch-icon.png").is_file())
             self.assertTrue((tree / "assets/prod/t3-black-windows.ico").is_file())
             ico = (tree / "assets/prod/t3-black-windows.ico").read_bytes()
             self.assertGreater(len(ico), 1000)

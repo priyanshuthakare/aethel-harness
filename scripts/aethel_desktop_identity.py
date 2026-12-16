@@ -301,6 +301,8 @@ def apply_identity(tree: Path, logo_png: Path, logo_ico: Path) -> None:
     public = tree / "apps/web/public"
     public.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(logo_png, public / "aethel-logo.png")
+    # Boot shell in index.html shows /apple-touch-icon.png before React hydrates.
+    shutil.copyfile(logo_png, public / "apple-touch-icon.png")
     prod = tree / "assets/prod"
     prod.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(logo_ico, prod / "t3-black-windows.ico")
