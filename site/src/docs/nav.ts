@@ -40,6 +40,7 @@ export const NAV: NavSection[] = [
   { title: "Getting started", entries: [
     { slug: "OVERVIEW", title: "What is Aethel?" },
     { slug: "INSTALL", title: "Install and start" },
+    { slug: "DESKTOP", title: "Windows desktop" },
     { slug: "DAILY_USE", title: "Daily use" },
   ] },
   { title: "Project", entries: [

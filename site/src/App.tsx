@@ -31,7 +31,7 @@ export function App() {
                 data-reveal
                 style={{ "--reveal-delay": "70ms" } as React.CSSProperties}
               >
-                Bring providers, project memory, and Smart Mode routing together in one terminal. Aethel gives agent work a bounded, inspectable foundation.
+                Use the Windows desktop app, or the terminal, for provider work with project memory and a bounded, inspectable foundation.
               </p>
 
               <InstallRow />
@@ -41,7 +41,7 @@ export function App() {
                 data-reveal
                 style={{ "--reveal-delay": "180ms" } as React.CSSProperties}
               >
-                From your checkout &middot; Python 3.12+ &middot; Provider availability varies.
+                Windows desktop installer &middot; Terminal from a checkout &middot; Provider availability varies.
               </p>
             </div>
           </section>
@@ -82,12 +82,12 @@ export function App() {
         <section className="workflow" aria-labelledby="workflow-title" data-reveal>
           <div className="workflow__intro">
             <span className="eyebrow">HOW IT WORKS</span>
-            <h2 id="workflow-title">Your terminal. A clearer way to work.</h2>
-            <p>Start in your project, bring the right context, and inspect the result before deciding what comes next.</p>
+            <h2 id="workflow-title">A desktop or a terminal. A clearer way to work.</h2>
+            <p>Open the Windows app or the terminal, bring the right context, and inspect the result before deciding what comes next.</p>
             <a className="workflow__link" href="/docs/INSTALL">Get started <span aria-hidden="true">&rarr;</span></a>
           </div>
           <ol className="workflow__steps">
-            <li><span>01</span><div><h3>Set up your workspace</h3><p>Run Aethel from your checkout and verify your provider's isolation boundary.</p></div></li>
+            <li><span>01</span><div><h3>Set up your workspace</h3><p>Install the Windows desktop app, or run Aethel from your checkout, and verify your provider.</p></div></li>
             <li><span>02</span><div><h3>Choose how to route</h3><p>Select a provider manually or use Smart Mode for an eligible route.</p></div></li>
             <li><span>03</span><div><h3>Continue with context</h3><p>Review the output, keep useful project memory, and pick up the next task.</p></div></li>
           </ol>
