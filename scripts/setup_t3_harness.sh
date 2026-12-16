@@ -168,7 +168,15 @@ for adapter in "${OPTIONAL_ADAPTERS[@]}"; do
     echo "installed apps/server/src/aethel/$adapter"
   fi
 done
-DESKTOP_UI_ADAPTERS=(HarnessThreadState.ts HarnessTurnHooks.ts HarnessHttp.ts)
+DESKTOP_UI_ADAPTERS=(
+  HarnessThreadState.ts
+  HarnessTurnHooks.ts
+  HarnessHttp.ts
+  HarnessWorkspace.ts
+  HarnessProjectCheck.ts
+  HarnessLessonPersistence.ts
+  HarnessEffectWorkerBridge.ts
+)
 for adapter in "${DESKTOP_UI_ADAPTERS[@]}"; do
   if [[ -f "$AETHEL_SRC_DIR/$adapter" ]]; then
     cp "$AETHEL_SRC_DIR/$adapter" "$T3_DIR/apps/server/src/aethel/$adapter"

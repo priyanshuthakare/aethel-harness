@@ -7,6 +7,7 @@ import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 import {
   AETHEL_HARNESS_SETTING_KEY,
+  aspectEnabled,
   parseHarnessSettingsOverlay,
   resolveHarnessSettings,
   type HarnessSettingsOverlay,
@@ -70,4 +71,10 @@ export function resolveForProject(projectRoot?: string): ResolvedHarnessSettings
     settingEnabled: overlay.enabled,
     aspects: overlay.aspects,
   });
+}
+
+/** Admission / MCP protect floor runs only when master and Protect aspect are on. */
+export function isProtectAdmissionEnabled(projectRoot?: string): boolean {
+  const resolved = resolveForProject(projectRoot);
+  return resolved.masterEnabled && aspectEnabled(resolved.aspects, "protect");
 }

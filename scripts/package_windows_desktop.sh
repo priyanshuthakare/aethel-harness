@@ -8,6 +8,10 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 T3_DIR="${AETHEL_T3_DIR:-$ROOT/vendor/t3code}"
+DESKTOP_VERSION_FILE="${AETHEL_DESKTOP_VERSION_FILE:-$ROOT/assets/aethel-desktop-version.json}"
+DESKTOP_UPDATE_REPOSITORY="${AETHEL_DESKTOP_UPDATE_REPOSITORY:-priyanshuthakare/aethel-harness}"
+export T3CODE_DESKTOP_UPDATE_REPOSITORY="${T3CODE_DESKTOP_UPDATE_REPOSITORY:-$DESKTOP_UPDATE_REPOSITORY}"
+export GITHUB_REPOSITORY="${GITHUB_REPOSITORY:-$DESKTOP_UPDATE_REPOSITORY}"
 MODE="${1:-}"
 shift || true
 
@@ -91,6 +95,7 @@ replacements = (
     ("T3 Code", "Aethel"),
     ("T3-Code-", "Aethel-"),
     ("com.t3tools.t3code", "com.aethel.harness"),
+    ("pingdotgg/t3code", "priyanshuthakare/aethel-harness"),
 )
 roots = [
     root / "apps" / "desktop",
@@ -140,6 +145,9 @@ setup_pinned_t3() {
   AETHEL_APPLY_EFFECTWORKER_PATCH=1 \
   AETHEL_APPLY_PROVIDER_SESSION_PATCH=1 \
   AETHEL_APPLY_EVAL_FENCE_PATCH=1 \
+  AETHEL_APPLY_HARNESS_HTTP_PATCH=1 \
+  AETHEL_APPLY_HARNESS_TURN_HOOKS_PATCH=1 \
+  AETHEL_APPLY_WEB_HARNESS_UI=1 \
   AETHEL_T3_DIR="$T3_DIR" \
     bash "$ROOT/scripts/setup_t3_harness.sh"
   if [[ ! -d "$T3_DIR" ]]; then
@@ -147,6 +155,9 @@ setup_pinned_t3() {
     exit 1
   fi
   apply_aethel_desktop_brand
+  if [[ -f "$DESKTOP_VERSION_FILE" ]]; then
+    python3 "$ROOT/scripts/apply_aethel_desktop_version.py" "$T3_DIR" "$DESKTOP_VERSION_FILE"
+  fi
   python3 "$ROOT/scripts/aethel_desktop_identity.py" "$T3_DIR" "$ROOT/assets/aethel-logo.png"
 }
 
@@ -249,6 +260,8 @@ build_desktop() {
   fi
   if [[ -f "$T3_DIR/release/latest.yml" ]]; then
     cp "$T3_DIR/release/latest.yml" "$OUT/"
+  else
+    echo "warning: latest.yml not produced; in-app updates need T3CODE_DESKTOP_UPDATE_REPOSITORY or GITHUB_REPOSITORY set during build" >&2
   fi
   cp "$ROOT/scripts/windows_desktop_readme.txt" "$OUT/README-WINDOWS-DESKTOP.txt"
   (

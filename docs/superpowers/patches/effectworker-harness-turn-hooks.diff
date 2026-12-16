@@ -1,66 +1,107 @@
---- a/apps/server/src/orchestration-v2/EffectWorker.ts	2026-12-16 18:17:22.920588837 +0000
-b/apps/server/src/orchestration-v2/EffectWorker.ts	2026-12-16 18:17:27.764565661 +0000
+--- a/apps/server/src/orchestration-v2/EffectWorker.ts
++++ b/apps/server/src/orchestration-v2/EffectWorker.ts
 @@ -36,6 +36,7 @@
- import { continueRestartedRun } from "./RestartContinuation.ts";
  import * as HarnessGate from "../aethel/HarnessGate.ts";
  import * as AethelHarnessSettings from "../aethel/AethelHarnessSettings.ts";
-+import * as HarnessTurnHooks from "../aethel/HarnessTurnHooks.ts";
+ import * as HarnessTurnHooks from "../aethel/HarnessTurnHooks.ts";
++import * as HarnessEffectWorkerBridge from "../aethel/HarnessEffectWorkerBridge.ts";
  
  const isProviderTurnControlError = Schema.is(ProviderTurnControlService.ProviderTurnControlError);
  
-@@ -300,10 +301,19 @@
+@@ -300,10 +301,21 @@
                    }
                  }
                }
-+              const projectRoot = process.cwd();
+-              const projectRoot = process.cwd();
+-              yield* Effect.sync(() =>
+-                HarnessTurnHooks.onTurnGateStart({
+-                  projectRoot,
++              const harnessTurnContext = yield* HarnessEffectWorkerBridge.resolveTurnContext({
++                threads,
++                projectionStore,
++                threadId: effect.threadId,
++                runId,
++              });
++              const { projectRoot } = harnessTurnContext;
 +              yield* Effect.sync(() =>
 +                HarnessTurnHooks.onTurnGateStart({
 +                  projectRoot,
-+                  threadId: effect.threadId,
-+                  runId,
-+                  taskText: "",
-+                }),
-+              );
+                   threadId: effect.threadId,
+                   runId,
+-                  taskText: "",
++                  taskText: harnessTurnContext.taskText,
+                 }),
+               );
                const lease = yield* Effect.tryPromise({
                  try: () =>
                    HarnessGate.assertCanStartTurn({
--                    aethelHarnessEnabled: AethelHarnessSettings.isEnabled(),
-+                    aethelHarnessEnabled: AethelHarnessSettings.isEnabled({ projectRoot }),
+-                    aethelHarnessEnabled: AethelHarnessSettings.isEnabled({ projectRoot }),
++                    aethelHarnessEnabled:
++                      AethelHarnessSettings.isProtectAdmissionEnabled(projectRoot),
                      providerDriver,
                      ...(runtimeMode === undefined ? {} : { runtimeMode }),
                      threadId: effect.threadId,
-@@ -317,9 +327,33 @@
+@@ -317,38 +329,35 @@
                      cause,
                    }),
                });
-+              yield* Effect.sync(() => {
-+                HarnessTurnHooks.onTurnGatePassed({
-+                  projectRoot,
-+                  threadId: effect.threadId,
-+                  runId,
-+                  taskText: "",
-+                });
-+                HarnessTurnHooks.onTurnWorkStarted({
-+                  projectRoot,
-+                  threadId: effect.threadId,
-+                  runId,
-+                });
-+              });
+               yield* Effect.sync(() => {
+                 HarnessTurnHooks.onTurnGatePassed({
+                   projectRoot,
+                   threadId: effect.threadId,
+                   runId,
+-                  taskText: "",
++                  taskText: harnessTurnContext.taskText,
+                 });
+                 HarnessTurnHooks.onTurnWorkStarted({
+                   projectRoot,
+                   threadId: effect.threadId,
+                   runId,
+                 });
+               });
                return yield* startRun(effect, runId, willRetry).pipe(
                  Effect.tap(() =>
--                  Effect.sync(() => HarnessGate.finishTurnLease(admission, lease, "completed")),
-+                  Effect.sync(() => {
-+                    HarnessGate.finishTurnLease(admission, lease, "completed");
-+                    HarnessTurnHooks.onTurnCompleted({
-+                      projectRoot,
-+                      threadId: effect.threadId,
-+                      runId,
-+                      taskText: "",
-+                      workspaceRoot: projectRoot,
-+                      changedPaths: [],
-+                      check: null,
-+                    });
-+                  }),
+-                  Effect.sync(() => {
++                  HarnessEffectWorkerBridge.finishTurnWithHarnessValidation({
++                    threadId: effect.threadId,
++                    runId,
++                    context: harnessTurnContext,
++                  }).pipe(
++                    Effect.andThen(
++                      Effect.sync(() => {
+                     HarnessGate.finishTurnLease(admission, lease, "completed");
+-                    HarnessTurnHooks.onTurnCompleted({
+-                      projectRoot,
+-                      threadId: effect.threadId,
+-                      runId,
+-                      taskText: "",
+-                      workspaceRoot: projectRoot,
+-                      changedPaths: [],
+-                      check: null,
+-                    });
+-                  }),
++                      }),
++                    ),
++                  ),
                  ),
                  Effect.tapError(() =>
                    Effect.sync(() => {
+                     try {
+                       HarnessGate.finishTurnLease(admission, lease, "failed");
+                     } catch {
+                       // Lease may already be closed.
+                     }
+                   }),
+                 ),
+               );
+             }).pipe(
+               Effect.mapError((cause) =>
+                 isOrchestrationEffectExecutionError(cause)
+                   ? cause
+                   : new OrchestrationEffectExecutionError({
+                       effectId: effect.id,
+                       effectType: effect.request.type,
+                       cause,
+                     }),
+               ),
+             );

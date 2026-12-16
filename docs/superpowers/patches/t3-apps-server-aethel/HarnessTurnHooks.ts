@@ -4,7 +4,6 @@
 import * as AethelHarnessSettings from "./AethelHarnessSettings.ts"
 import * as HarnessThreadState from "./HarnessThreadState.ts"
 import {
-  InMemoryLessonStore,
   aspectEnabled,
   retrieveLessonReferences,
   runPostTurnValidation,
@@ -13,7 +12,9 @@ import {
   type ProjectCheckResult,
 } from "@aethel/harness"
 
-const lessonStore = new InMemoryLessonStore()
+import { FileLessonStore } from "./HarnessLessonPersistence.ts"
+
+const lessonStore = new FileLessonStore()
 
 function nowActivity(
   partial: Omit<HarnessThreadActivity, "updatedAt">,
@@ -78,7 +79,7 @@ export function onTurnWorkStarted(args: {
   )
 }
 
-export function onTurnCompleted(args: {
+function applyTurnCompleted(args: {
   projectRoot: string
   threadId: string
   runId: string
@@ -125,6 +126,30 @@ export function onTurnCompleted(args: {
       ],
     }),
   )
+}
+
+export function onTurnCompleted(args: {
+  projectRoot: string
+  threadId: string
+  runId: string
+  taskText: string
+  workspaceRoot: string
+  changedPaths: ReadonlyArray<string>
+  check?: ProjectCheckResult | null
+}): void {
+  applyTurnCompleted(args)
+}
+
+export async function onTurnCompletedAsync(args: {
+  projectRoot: string
+  threadId: string
+  runId: string
+  taskText: string
+  workspaceRoot: string
+  changedPaths: ReadonlyArray<string>
+  check?: ProjectCheckResult | null
+}): Promise<void> {
+  applyTurnCompleted(args)
 }
 
 export function submitOwnerMark(args: {

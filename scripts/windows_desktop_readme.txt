@@ -4,7 +4,7 @@ This installer is an unsigned local build of the Aethel desktop.
 The window title is Aethel. It is not code-signed.
 
 Install
-1. Download the aethel-windows-desktop artifact.
+1. Download a GitHub Release build (recommended) or the aethel-windows-desktop CI artifact.
 2. Run the Aethel-*-x64.exe installer.
 3. If Windows SmartScreen appears, choose More info, then Run anyway.
 4. Open Aethel from the Start menu.
@@ -29,3 +29,7 @@ AETHEL_HARNESS=1 is set in the environment that launches the app, or the
 overlay file .aethel/t3-harness-settings.json has "enabled": true.
 
 No model session starts from this installer.
+
+In-app updates
+Release builds publish latest.yml on GitHub Releases. An installed copy checks for a newer
+version and can download and restart to update from the sidebar pill. See docs/DESKTOP_UPDATES.md.
