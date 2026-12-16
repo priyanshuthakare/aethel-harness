@@ -53,6 +53,7 @@ class WindowsDesktop(unittest.TestCase):
         self.assertIn("ubuntu-latest", text)
         self.assertIn("windows-latest", text)
         self.assertIn("cargo-xwin", text)
+        self.assertIn("libsecret-1-dev", text)
         self.assertIn("x86_64-pc-windows-msvc", text)
         self.assertIn("scripts/package_windows_desktop.sh", text)
         self.assertIn(".config/vite-plus/env", text)
