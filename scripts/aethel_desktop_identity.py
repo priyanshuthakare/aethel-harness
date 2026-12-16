@@ -152,6 +152,8 @@ def apply_boot_and_favicon_branding(tree: Path, logo_png: Path, logo_ico: Path) 
         index_text = index_text.replace(
             "T3 Code opens when it's done.", "Aethel opens when it's done."
         )
+        index_text = index_text.replace('href="/apple-touch-icon.png"', 'href="/aethel-logo.png"')
+        index_text = index_text.replace('src="/apple-touch-icon.png"', 'src="/aethel-logo.png"')
         if 'id="boot-shell-logo" src="/aethel-logo.png"' not in index_text:
             raise SystemExit(f"boot-shell logo was not pointed at aethel-logo.png in {index}")
         if "T3 Code opens when it's done." in index_text:
