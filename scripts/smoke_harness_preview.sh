@@ -85,6 +85,14 @@ else
   bad "demo_aethel_context_mcp (see /tmp/aethel-context-mcp.log)"
 fi
 
+# 4g) MCP launch policy: filter tools.servers + inject aethel-context
+if node --experimental-strip-types --experimental-sqlite \
+  scripts/demo_mcp_launch_policy.mjs >/tmp/aethel-mcp-launch.log 2>&1; then
+  pass "demo_mcp_launch_policy"
+else
+  bad "demo_mcp_launch_policy (see /tmp/aethel-mcp-launch.log)"
+fi
+
 # 5) Settings key resolution (env + overlay)
 tmpdir="$(mktemp -d)"
 overlay="$tmpdir/t3-harness-settings.json"
@@ -120,7 +128,8 @@ for f in \
   docs/superpowers/patches/digest-approval-runtime-request.diff \
   docs/superpowers/patches/t3-apps-server-aethel/AethelContextMcp.ts \
   docs/superpowers/patches/t3-aethel-context-mcp.md \
-  scripts/aethel_context_mcp_server.mjs
+  scripts/aethel_context_mcp_server.mjs \
+  scripts/demo_mcp_launch_policy.mjs
 do
   if [[ -f "$f" ]]; then
     pass "artifact $f"
@@ -204,6 +213,17 @@ elif [[ "${AETHEL_APPLY_EFFECTWORKER_PATCH:-0}" == "1" ]]; then
   bad "AETHEL_APPLY_EFFECTWORKER_PATCH=1 but EffectWorker.ts not found under $T3_DIR"
 fi
 
+if grep -q 'applyHarnessMcpPolicy' \
+  docs/superpowers/patches/t3-apps-server-aethel/McpPolicy.ts \
+  && grep -q 'aethel-harness-mcp-launch' \
+  docs/superpowers/patches/provider-session-manager-aethel.diff \
+  && grep -q 'applyHarnessMcpPolicy' \
+  docs/superpowers/patches/provider-session-manager-aethel.diff; then
+  pass "mcp launch policy patch + adapter content"
+else
+  bad "mcp launch policy missing applyHarnessMcpPolicy / aethel-harness-mcp-launch"
+fi
+
 if [[ -e "$T3_DIR/apps/server/src/orchestration-v2/ProviderSessionManager.ts" ]]; then
   if grep -q '#region aethel-harness-mcp' "$T3_DIR/apps/server/src/orchestration-v2/ProviderSessionManager.ts"; then
     pass "vendor ProviderSessionManager harness region"
@@ -211,6 +231,11 @@ if [[ -e "$T3_DIR/apps/server/src/orchestration-v2/ProviderSessionManager.ts" ]]
     bad "AETHEL_APPLY_PROVIDER_SESSION_PATCH=1 but ProviderSessionManager harness region missing after apply"
   else
     echo "INFO  vendor ProviderSessionManager present but unpatched (ok; apply with AETHEL_APPLY_PROVIDER_SESSION_PATCH=1)"
+  fi
+  if grep -q '#region aethel-harness-mcp-launch' "$T3_DIR/apps/server/src/orchestration-v2/ProviderSessionManager.ts"; then
+    pass "vendor ProviderSessionManager MCP launch filter"
+  elif grep -q '#region aethel-harness-mcp' "$T3_DIR/apps/server/src/orchestration-v2/ProviderSessionManager.ts"; then
+    echo "INFO  vendor PSM MCP names filtered but launch list unpatched (re-apply AETHEL_APPLY_PROVIDER_SESSION_PATCH=1)"
   fi
   if grep -q '#region aethel-harness-eval-fence' "$T3_DIR/apps/server/src/orchestration-v2/ProviderSessionManager.ts"; then
     pass "vendor ProviderSessionManager eval-fence region"

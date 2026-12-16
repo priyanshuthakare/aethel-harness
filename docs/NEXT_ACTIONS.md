@@ -8,9 +8,9 @@
 - Plan: [superpowers/plans/2026-12-15-aethel-on-t3-bprime.md](superpowers/plans/2026-12-15-aethel-on-t3-bprime.md)
 - Parity: [superpowers/checklists/t3-parity.md](superpowers/checklists/t3-parity.md)
 - Status: [superpowers/EXECUTION_STATUS.md](superpowers/EXECUTION_STATUS.md)
-- Scorecard: [superpowers/scorecards/2026-12-15-bprime-product.md](superpowers/scorecards/2026-12-15-bprime-product.md) (~92% model-free / ~68% full)
+- Scorecard: [superpowers/scorecards/2026-12-15-bprime-product.md](superpowers/scorecards/2026-12-15-bprime-product.md) (~95% model-free / ~78% full)
 
-**Wake:** `bash scripts/smoke_harness_preview.sh`. Model-free B′ preview is usable (gate, demos, stdio MCP, vendor patches). **Owner hard blocks:** live T3 desktop multi-provider; clean `vp check`. Remaining wires: PreToolGate live PSM dispatch; T3 Settings MCP registration; digest RuntimeRequest fields (blocked until T3 exposes them). No live model turns without a fresh exact-plan digest.
+**Wake:** `bash scripts/smoke_harness_preview.sh`. Model-free B′ preview is usable. Local T3 `pnpm check` passed after relinking the worktree harness package. Headless `t3 serve` + `t3 project add` worked with zero model sessions. **Owner hard block:** live T3 desktop multi-provider turns. Remaining wires: PreToolGate live PSM dispatch; live provider `tools/list`; digest RuntimeRequest fields. No live model turns without a fresh exact-plan digest.
 
 ## Windows beta
 

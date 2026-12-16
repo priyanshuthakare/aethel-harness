@@ -10,7 +10,9 @@ When `AETHEL_HARNESS=1` / `aethelHarness.enabled`:
 
 1. Call `selectMcpServers({ aethelHarnessEnabled, configuredServerNames, harnessServerNames })`.
 2. Keep only harness-owned server names (e.g. `aethel-context`); fail closed to `[]` if none overlap.
-3. Do not inject unmanaged hooks/MCP that Aethel’s Codex CLI already locks down via `-c` flags.
+3. Apply that allowlist to **`mcpSession.tools.servers`**, which is the list Codex/Claude/ACP actually start. Filtering only `mcpProject.servers` is attribution and does not change launch.
+4. If `aethel-context` is missing and `scripts/aethel_context_mcp_server.mjs` resolves (`AETHEL_ROOT`, cwd walk, or the T3 `packages/aethel-harness` link), inject that stdio server.
+5. Do not inject unmanaged hooks/MCP that Aethel’s Codex CLI already locks down via `-c` flags.
 
 When the harness flag is off, return configured servers unchanged (identity).
 
@@ -26,8 +28,8 @@ When the harness flag is off, return configured servers unchanged (identity).
 
 ## Diff
 
-[provider-session-manager-aethel.diff](./provider-session-manager-aethel.diff) (`#region aethel-harness-mcp`)  
-Adapter: [t3-apps-server-aethel/McpPolicy.ts](./t3-apps-server-aethel/McpPolicy.ts)
+[provider-session-manager-aethel.diff](./provider-session-manager-aethel.diff) (`#region aethel-harness-mcp`, `#region aethel-harness-mcp-launch`)  
+Adapter: [t3-apps-server-aethel/McpPolicy.ts](./t3-apps-server-aethel/McpPolicy.ts) (`applyHarnessMcpPolicy`)
 
 ```bash
 AETHEL_APPLY_PROVIDER_SESSION_PATCH=1 bash scripts/setup_t3_harness.sh
@@ -42,14 +44,17 @@ bodies is implemented in `@aethel/harness`:
 - Demo CLI: `node --experimental-strip-types --experimental-sqlite scripts/demo_aethel_context_search.mjs`
 - T3 adapter stub: [t3-apps-server-aethel/AethelContextMcp.ts](./t3-apps-server-aethel/AethelContextMcp.ts)
 
-**Follow-up:** wire that adapter into T3's MCP host `tools/list` + `tools/call` for
-server name `aethel-context` (same `AETHEL_CONTEXT_DB` store as the presenter).
-Registration is not required for model-free package/CLI search.
+Host launch: when harness is on, PSM injects `aethel-context` into `tools.servers`
+so providers start `scripts/aethel_context_mcp_server.mjs` without a Settings click.
+Set `AETHEL_ROOT` to the Aethel checkout if T3's cwd/link cannot see that script.
+Model-free proof: `node --experimental-strip-types --experimental-sqlite scripts/demo_mcp_launch_policy.mjs`.
+Live provider `tools/list` in a desktop session is still unproven.
 
 ## Apply status
 
 - [x] `selectMcpServers` + unit tests in `@aethel/harness`
 - [x] Python Codex lockdown regression (`tests/test_codex_lockdown_flags.py` or equivalent)
 - [x] ProviderSessionManager MCP filter patch + `McpPolicy.filterProjectMcpServers` adapter
-- [x] Package/CLI aethel-context search API (`searchContext`) — MCP host registration follow-up
-- [ ] Full T3 `vp` typecheck / focused server test (Node 26)
+- [x] Launch-path filter + `aethel-context` inject (`applyHarnessMcpPolicy` on `tools.servers`)
+- [x] Package/CLI aethel-context search API (`searchContext`) + stdio MCP process
+- [x] Full T3 `pnpm check` on the patched vendor tree (exit 0)

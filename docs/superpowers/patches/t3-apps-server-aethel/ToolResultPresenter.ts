@@ -1,42 +1,35 @@
 /**
- * T3-side tool-result presenter (Approach B′).
- * Installed into `apps/server/src/aethel/ToolResultPresenter.ts` via setup_t3_harness.sh.
- *
- * Thin adapter: package `maybePresentTurnItemUpdated` accepts optional store.
- * Optional AETHEL_CONTEXT_DB enables SQLite FTS indexing via ContextBudgetStore.
+ * T3 tool-result presenter (Approach B′).
+ * Stubs large command_execution outputs before model-visible ingest.
+ * Optional AETHEL_CONTEXT_DB indexes full bodies for aethel-context search.
  */
 import {
   maybePresentTurnItemUpdated as packageMaybePresent,
   openContextBudgetStore,
   presentFlaggedToolResult,
   type ContextBudgetStore,
-} from "@aethel/harness"
-import * as AethelHarnessSettings from "./AethelHarnessSettings.ts"
+} from "@aethel/harness";
+import * as AethelHarnessSettings from "./AethelHarnessSettings.ts";
 
-export { presentFlaggedToolResult as present }
+export { presentFlaggedToolResult as present };
 
-let store: ContextBudgetStore | null | undefined
+let store: ContextBudgetStore | null | undefined;
 
 function getStore(): ContextBudgetStore | null {
   if (store !== undefined) {
-    return store
+    return store;
   }
-  store = openContextBudgetStore()
-  return store
+  store = openContextBudgetStore();
+  return store ?? null;
 }
 
-/**
- * Env + overlay aware wrapper: stubs large command_execution outputs before
- * ProviderSessionManager ingests turn_item.updated into model-visible projection.
- * When AETHEL_CONTEXT_DB is set, indexes full bodies for later search.
- */
+/** Env + overlay aware wrapper used by ProviderSessionManager ingest. */
 export function maybePresentTurnItemUpdated<E extends { readonly type: string }>(
   event: E,
   options?: { aethelHarnessEnabled?: boolean },
 ): E {
   return packageMaybePresent(event, {
-    aethelHarnessEnabled:
-      options?.aethelHarnessEnabled ?? AethelHarnessSettings.isEnabled(),
+    aethelHarnessEnabled: options?.aethelHarnessEnabled ?? AethelHarnessSettings.isEnabled(),
     store: getStore(),
-  })
+  });
 }

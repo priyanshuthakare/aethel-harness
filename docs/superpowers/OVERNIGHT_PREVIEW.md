@@ -2,7 +2,7 @@
 
 Usable **model-free** Approach **B′** preview: T3-native RuntimeMode (user-owned), all built-in providers, no WSL turn gate.
 
-**Status:** model-free parity **10/10** (see [t3-parity.md](checklists/t3-parity.md), [EXECUTION_STATUS.md](EXECUTION_STATUS.md), and [scorecards/2026-12-15-bprime-product.md](scorecards/2026-12-15-bprime-product.md)). Remaining for full product: live T3 desktop multi-provider exercise; clean `vp check`; MCP host registration; PreTool/digest live PSM/UI wires.
+**Status:** model-free parity **10/10** (see [t3-parity.md](checklists/t3-parity.md), [EXECUTION_STATUS.md](EXECUTION_STATUS.md), and [scorecards/2026-12-15-bprime-product.md](scorecards/2026-12-15-bprime-product.md)). Local T3 `pnpm check` passed. Remaining for full product: live T3 desktop multi-provider exercise; live provider `tools/list`; PreTool/digest live PSM/UI wires.
 
 ## Wake-up commands (exact)
 
@@ -62,11 +62,13 @@ test -L vendor/t3code/packages/aethel-harness && echo "harness package linked"
 | EffectWorker `provider-turn.start` gate | B′ patch: assert (no WSL) + **finishTurnLease** + `createAdmissionFromEnv`; apply with `AETHEL_APPLY_EFFECTWORKER_PATCH=1` |
 | `finishTurnLease` / `AETHEL_HARNESS` / `AETHEL_ADMISSION_DB` | Package API + tests |
 | Parity checklist | **10/10** model-free items |
-| Full T3 `vp` install / live desktop | **Open** — live multi-provider exercise + clean `vp check` |
+| Local T3 `pnpm check` | **Passed** on the patched vendor tree |
+| Headless T3 serve | Listening; `t3 project add` worked; HTTP `/` 503 without web static dir |
+| Live desktop multi-provider turns | **Open** |
 
 ## Daily product boundary
 
-- **Default UI remains** `aethel` / Textual until live T3 desktop verification and a clean `vp check` land.
+- **Default UI remains** `aethel` / Textual until live T3 desktop verification lands.
 - **T3 harness path** allows **all T3 built-in providers**; RuntimeMode stays user-owned (not harness-capped).
 - **No live model turns** without a fresh exact-plan digest approval.
 - **Do not** `npm i context-mode` into Codex under Aethel (context-mode algorithms stay harness-owned).
@@ -82,7 +84,8 @@ test -L vendor/t3code/packages/aethel-harness && echo "harness package linked"
 | `AETHEL_T3_SOURCE` | Prefer this existing checkout for symlink/reuse |
 | `AETHEL_T3_REF` | Pin ref (default `c6ee9f783c3f941352473934e1237afbe90b15f9`) |
 | `AETHEL_APPLY_EFFECTWORKER_PATCH=1` | Apply `effectworker-provider-turn-start.diff` (fails if patch missing or does not land) |
-| `AETHEL_APPLY_PROVIDER_SESSION_PATCH=1` | Apply MCP filter + tool-result presenter into ProviderSessionManager (fails if missing / does not land) |
+| `AETHEL_APPLY_PROVIDER_SESSION_PATCH=1` | Apply MCP name filter, `tools.servers` launch filter/inject, and tool-result presenter into ProviderSessionManager (fails if missing / does not land) |
+| `AETHEL_ROOT` | Aethel checkout used to resolve `scripts/aethel_context_mcp_server.mjs` when injecting `aethel-context` |
 | `AETHEL_APPLY_EVAL_FENCE_PATCH=1` | Apply EvalFence cwd check into ProviderSessionManager.open (fails if missing / does not land) |
 | `AETHEL_APPLY_DIGEST_PATCH=1` | **Fail-closed** until RuntimeRequest `respond` has `userProvidedDigest`/`expected` (see `t3-digest-apply.md`) |
 | `AETHEL_ADMISSION_DB` | Path to shared SQLite admissions ledger (`AdmissionService.openDaily`); unset → process-scoped in-memory daily singleton |

@@ -1,7 +1,8 @@
 /**
  * Model-free aethel-context search surface over ContextBudgetStore.
  * MCP allowlist already names `aethel-context`; this module is the search API
- * presenter stubs promise. Full T3 MCP process registration remains a follow-up.
+ * presenter stubs promise. T3 launch inject starts the stdio MCP process when
+ * harness is on; live provider `tools/list` still needs a desktop session.
  */
 import { join } from "node:path"
 import { CONTEXT_BUDGET } from "./constants.ts"

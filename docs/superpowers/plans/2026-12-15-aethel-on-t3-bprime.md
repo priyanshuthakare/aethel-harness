@@ -52,6 +52,6 @@
 - [x] Product scorecard `docs/superpowers/scorecards/2026-12-15-bprime-product.md`
 - [ ] Live wire PreToolGate into ProviderSessionManager tool dispatch
 - [ ] Live wire DigestApproval into RuntimeRequest / apply UI
-- [ ] Register `aethel-context` on T3 MCP host (`tools/list` + `tools/call`)
+- [x] Register `aethel-context` on T3 MCP host launch path (`tools.servers` inject; live desktop `tools/list` still open)
 - [ ] Live T3 desktop multi-provider exercise
-- [ ] Clean full `vp check`
+- [x] Clean full `vp check` (local `pnpm check` exit 0 on patched vendor tree)

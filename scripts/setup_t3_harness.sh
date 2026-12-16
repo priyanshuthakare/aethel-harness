@@ -77,10 +77,21 @@ if git -C "$T3_DIR" rev-parse --git-dir >/dev/null 2>&1; then
   fi
 fi
 
-# Link harness package into T3 packages/ (pnpm-workspace packages/* picks it up)
+# Link harness package into T3 packages/ (pnpm-workspace packages/* picks it up).
+# Replace a stale symlink so T3 typechecks the checkout that ran setup.
 mkdir -p "$T3_DIR/packages"
-if [[ ! -e "$T3_DIR/packages/aethel-harness" ]]; then
-  ln -s "$HARNESS_PKG" "$T3_DIR/packages/aethel-harness"
+HARNESS_LINK="$T3_DIR/packages/aethel-harness"
+if [[ -L "$HARNESS_LINK" ]]; then
+  current="$(readlink -f "$HARNESS_LINK" 2>/dev/null || true)"
+  want="$(readlink -f "$HARNESS_PKG")"
+  if [[ "$current" != "$want" ]]; then
+    ln -sfn "$HARNESS_PKG" "$HARNESS_LINK"
+    echo "relinked packages/aethel-harness -> $HARNESS_PKG (was $current)"
+  else
+    echo "packages/aethel-harness already linked to $HARNESS_PKG"
+  fi
+elif [[ ! -e "$HARNESS_LINK" ]]; then
+  ln -s "$HARNESS_PKG" "$HARNESS_LINK"
   echo "linked packages/aethel-harness -> $HARNESS_PKG"
 else
   echo "packages/aethel-harness already present"
@@ -101,6 +112,41 @@ if deps.get("@aethel/harness") != "workspace:*":
     print("added apps/server dependency @aethel/harness workspace:*")
 else:
     print("apps/server already depends on @aethel/harness")
+PY
+fi
+
+# Keep the Effect-free Aethel package out of T3 fmt/lint (node:test, no Effect).
+VITE_CFG="$T3_DIR/vite.config.ts"
+if [[ -f "$VITE_CFG" ]] && command -v python3 >/dev/null 2>&1; then
+  python3 - "$VITE_CFG" <<'PY'
+from pathlib import Path
+import sys
+p = Path(sys.argv[1])
+text = p.read_text()
+needle = '"packages/aethel-harness/**"'
+if needle in text:
+    print("vite.config.ts already ignores packages/aethel-harness")
+else:
+    old = '''    ignorePatterns: [
+      ".repos/**",'''
+    new = '''    ignorePatterns: [
+      "packages/aethel-harness",
+      "packages/aethel-harness/**",
+      ".repos/**",'''
+    if old not in text:
+        raise SystemExit("vite.config.ts fmt ignorePatterns block not found")
+    text = text.replace(old, new, 1)
+    old = '''    ignorePatterns: [
+      ".repos",'''
+    new = '''    ignorePatterns: [
+      "packages/aethel-harness",
+      "packages/aethel-harness/**",
+      ".repos",'''
+    if old not in text:
+        raise SystemExit("vite.config.ts lint ignorePatterns block not found")
+    text = text.replace(old, new, 1)
+    p.write_text(text)
+    print("vite.config.ts ignores packages/aethel-harness for fmt/lint")
 PY
 fi
 

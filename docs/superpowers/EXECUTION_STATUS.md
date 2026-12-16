@@ -1,9 +1,9 @@
 # Aethel-on-T3 execution status (Approach B′)
 
-**Updated:** 2026-12-15  
+**Updated:** 2026-12-16  
 **Wake command:** `bash scripts/smoke_harness_preview.sh`  
 **Spec:** [specs/2026-12-15-aethel-on-t3-bprime-design.md](specs/2026-12-15-aethel-on-t3-bprime-design.md)  
-**Product scorecard:** [scorecards/2026-12-15-bprime-product.md](scorecards/2026-12-15-bprime-product.md) (~92% model-free / ~68% full product)
+**Product scorecard:** [scorecards/2026-12-15-bprime-product.md](scorecards/2026-12-15-bprime-product.md) (~95% model-free / ~78% full product)
 
 ## Done
 
@@ -16,24 +16,25 @@
 | Process-scoped admission singleton (no DB) | Done |
 | EvalFence ProviderSessionManager call-site patch | Done (apply via `AETHEL_APPLY_EVAL_FENCE_PATCH=1`; diff regenerated vs post-MCP PSM line numbers; local vendor apply proven) |
 | aethel-context search API (`searchContext` + demo) | Done |
-| aethel-context stdio MCP server | Done (model-free); live T3 Settings registration still owner/desktop |
+| aethel-context stdio MCP server | Done (model-free) |
+| MCP launch path (`tools.servers` filter + `aethel-context` inject) | Done (`applyHarnessMcpPolicy` + PSM `#region aethel-harness-mcp-launch`; `demo_mcp_launch_policy.mjs`) |
 | Presenter package API accepts optional store | Done |
 | EffectWorker + ProviderSessionManager patches | Done |
 | PreToolGate adapter + model-free demo | Done; **DecidePreTool.ts removed** (duplicate of PreToolGate); live pre-dispatch wire still open |
 | DigestApproval T3 adapter + model-free demo | Done; RuntimeRequest call-site **honestly blocked** (no `userProvidedDigest`/`expected` on `respond`); `AETHEL_APPLY_DIGEST_PATCH=1` fail-closed |
 | Parity checklist | **10/10** for listed model-free items |
+| Local T3 `pnpm check` | Passed (exit 0) after worktree package relink + adapter lint |
+| Headless T3 serve + project add | Passed; zero model sessions |
 
 ## Open (model-free product wiring)
 
 1. **Live wire** `PreToolGate` / `EvalFence` into a real pre-dispatch / already-patched seams as documented; digest apply waits on T3 digest pair fields.
-2. **aethel-context live T3 registration** — Stdio MCP server + demo ship
-   (`scripts/aethel_context_mcp_server.mjs`); add server in T3 Settings → Tools
-   (see `t3-aethel-context-mcp.md`). Not proven in a live desktop session.
+2. **Live provider `tools/list`** — launch inject ships; a live desktop session
+   proving the provider actually starts `aethel-context` is still owner/desktop.
 
 ## Hard blocks (env / desktop)
 
 1. Live T3 desktop turn exercise across providers
-2. Full `vp check` clean (upstream noise may remain)
 
 ## Preview surfaces
 
@@ -44,4 +45,5 @@
 - `scripts/demo_digest_apply.mjs` (wrong digest refused / match allowed)
 - `scripts/demo_aethel_context_search.mjs` (AETHEL_CONTEXT_DB / package search)
 - `scripts/demo_aethel_context_mcp.mjs` (stdio MCP list + call)
-- `scripts/aethel_context_mcp_server.mjs` (register in T3 as `aethel-context`)
+- `scripts/demo_mcp_launch_policy.mjs` (tools.servers filter + inject)
+- `scripts/aethel_context_mcp_server.mjs` (injected when harness is on)
