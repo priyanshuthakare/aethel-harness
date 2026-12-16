@@ -1,5 +1,16 @@
 # Next actions
 
+## Aethel-on-T3 (Approach B′ default)
+
+**B′ (owner-approved):** T3 control plane + Aethel harness; **no WSL turn gate**; **all T3 built-in providers**; **RuntimeMode user-owned** (switchable in T3). Context-mode algorithms stay harness-owned (no ELv2 npm plugin in Codex).
+
+- Spec: [superpowers/specs/2026-12-15-aethel-on-t3-bprime-design.md](superpowers/specs/2026-12-15-aethel-on-t3-bprime-design.md)
+- Plan: [superpowers/plans/2026-12-15-aethel-on-t3-bprime.md](superpowers/plans/2026-12-15-aethel-on-t3-bprime.md)
+- Parity: [superpowers/checklists/t3-parity.md](superpowers/checklists/t3-parity.md)
+- Status: [superpowers/EXECUTION_STATUS.md](superpowers/EXECUTION_STATUS.md)
+
+**Wake:** `bash scripts/smoke_harness_preview.sh`. Remaining: live T3 desktop multi-provider exercise; clean `vp check`. No live model turns without a fresh exact-plan digest.
+
 ## Windows beta
 
 The two-turn approval was consumed and both disposable changes were reversed. No plan or patch is awaiting approval. See [decisions](DECISIONS.md) for digests. Keep this repository private. Before external distribution, the owner must choose the project's license and review third-party notices. Have a new tester complete personal WSL login and check the opening on a physical terminal. Any new live acceptance run needs a new exact plan and approval.

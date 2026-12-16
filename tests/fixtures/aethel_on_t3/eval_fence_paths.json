@@ -1,0 +1,9 @@
+{
+  "forbidden_substrings": [
+    "benchmarks/personal/private",
+    "admissions.sqlite",
+    ".aethel/security",
+    "host-auth"
+  ],
+  "notes": "Mirrors SECURITY.md / runner_common probe_absent intent; expand with exact WSL paths per deploy."
+}

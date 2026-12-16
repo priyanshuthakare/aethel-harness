@@ -1,5 +1,13 @@
 # Project state
 
+## Aethel-on-T3 planning, December 15, 2026
+
+Approach **B′** (owner-approved): T3 Code as control plane; Aethel harness for admission, digests, MCP/context; **T3 provider-native RuntimeMode** (user switches modes — not harness-capped); **no WSL turn-start gate**; **all T3 built-in providers**. Context-mode algorithms stay harness-owned (not the ELv2 npm plugin).
+
+**T3 sandbox research** ([research note](superpowers/research/2026-12-15-t3-sandbox-and-providers.md)): T3 has no first-party OS sandbox. Isolation is provider-native via `RuntimeMode` → adapter `sandboxPolicy`. Built-ins: codex, claudeAgent, cursor, fx, opencode, antigravity, kiro, pi, muse, acpRegistry.
+
+**Preview:** `bash scripts/smoke_harness_preview.sh`. See [OVERNIGHT_PREVIEW.md](superpowers/OVERNIGHT_PREVIEW.md) and [EXECUTION_STATUS.md](superpowers/EXECUTION_STATUS.md). Remaining: live T3 desktop multi-provider exercise; clean `vp check`. No live model sessions in this pass.
+
 ## Windows beta, December 15, 2026
 
 Use the [quick start](../README.md#quick-start), [daily guide](DAILY_USE.md), [checklist](V1.md) and [decisions](DECISIONS.md). These supersede previous instructions below. Codex is the sole supported backend. The approved two-turn context and multi-file edit test passed before portability changes. Apply, isolated tests and rollback passed. A fresh clone and new ordinary WSL2 user passed setup and model-free isolation. No login was copied. Other providers are discovery-only.

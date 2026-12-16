@@ -1,0 +1,91 @@
+--- a/apps/server/src/orchestration-v2/EffectWorker.ts
++++ b/apps/server/src/orchestration-v2/EffectWorker.ts
+@@ -34,6 +34,8 @@
+ import * as ThreadManagementService from "./ThreadManagementService.ts";
+ import * as ServerSettings from "../serverSettings.ts";
+ import { continueRestartedRun } from "./RestartContinuation.ts";
++import * as HarnessGate from "../aethel/HarnessGate.ts";
++import * as AethelHarnessSettings from "../aethel/AethelHarnessSettings.ts";
+ 
+ const isProviderTurnControlError = Schema.is(ProviderTurnControlService.ProviderTurnControlError);
+ 
+@@ -274,17 +276,75 @@
+                     }),
+                 ),
+               );
+-          case "provider-turn.start":
+-            return startRun(effect, effect.request.runId, willRetry).pipe(
+-              Effect.mapError(
+-                (cause) =>
++          case "provider-turn.start": {
++            // #region aethel-harness
++            // Approach B′: no WSL proof. All T3 built-in providers. RuntimeMode stays user-owned.
++            // Opt-in via AETHEL_HARNESS=1 / aethelHarness.enabled. assertCanStartTurn no-ops when disabled.
++            // Capture runId outside Effect.gen so the tagged request stays narrowed.
++            const runId = effect.request.runId;
++            return Effect.gen(function* () {
++              const admission = HarnessGate.createAdmissionFromEnv();
++              // Best-effort driver/mode resolution; empty driver defers to admission-only.
++              let providerDriver = "";
++              let runtimeMode: string | undefined;
++              const run = yield* projectionStore.getRun(effect.threadId, runId).pipe(Effect.option);
++              const runValue = Option.isSome(run) ? run.value : undefined;
++              if (runValue?.providerInstanceId) {
++                const serverSettings = yield* settings.getSettings.pipe(Effect.option);
++                if (Option.isSome(serverSettings)) {
++                  const instance =
++                    serverSettings.value.providerInstances[runValue.providerInstanceId];
++                  if (instance?.driver) providerDriver = String(instance.driver);
++                  if (serverSettings.value.defaultRuntimeMode) {
++                    runtimeMode = String(serverSettings.value.defaultRuntimeMode);
++                  }
++                }
++              }
++              const lease = yield* Effect.tryPromise({
++                try: () =>
++                  HarnessGate.assertCanStartTurn({
++                    aethelHarnessEnabled: AethelHarnessSettings.isEnabled(),
++                    providerDriver,
++                    runtimeMode,
++                    threadId: effect.threadId,
++                    runId,
++                    admission,
++                  }),
++                catch: (cause) =>
+                   new OrchestrationEffectExecutionError({
+                     effectId: effect.id,
+                     effectType: effect.request.type,
+                     cause,
+                   }),
++              });
++              return yield* startRun(effect, runId, willRetry).pipe(
++                Effect.tap(() =>
++                  Effect.sync(() => HarnessGate.finishTurnLease(admission, lease, "completed")),
++                ),
++                Effect.tapError(() =>
++                  Effect.sync(() => {
++                    try {
++                      HarnessGate.finishTurnLease(admission, lease, "failed");
++                    } catch {
++                      // Lease may already be closed.
++                    }
++                  }),
++                ),
++              );
++            }).pipe(
++              Effect.mapError(
++                (cause) =>
++                  isOrchestrationEffectExecutionError(cause)
++                    ? cause
++                    : new OrchestrationEffectExecutionError({
++                        effectId: effect.id,
++                        effectType: effect.request.type,
++                        cause,
++                      }),
+               ),
+             );
++            // #endregion aethel-harness
++          }
+           case "provider-turn.interrupt": {
+             const request = effect.request;
+             return providerTurnControl

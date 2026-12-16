@@ -1,0 +1,30 @@
+# Patch note: `aethelHarness.enabled`
+
+**Logical key:** `aethelHarness.enabled`  
+**Package:** `packages/aethel-harness/src/aethelHarnessSettings.ts`  
+**T3 adapter:** [t3-apps-server-aethel/AethelHarnessSettings.ts](./t3-apps-server-aethel/AethelHarnessSettings.ts)
+
+## Intent
+
+Feature-flag all T3 harness I/O. Resolution order:
+
+1. `AETHEL_HARNESS=1|true|yes` → **on** (local force)
+2. Aethel overlay `{ "enabled": true }` → **on**
+3. Else → **off** (default)
+
+v1 stores the overlay at `.aethel/t3-harness-settings.json` (or `AETHEL_HARNESS_SETTINGS_PATH`) so we do **not** fork T3 `@t3tools/contracts` `ServerSettings` yet. A future contracts field can replace the overlay without changing the logical key.
+
+## Usage from EffectWorker / ProviderSessionManager
+
+```ts
+import * as AethelHarnessSettings from "../aethel/AethelHarnessSettings.ts";
+
+const on = AethelHarnessSettings.isEnabled();
+```
+
+## Apply status
+
+- [x] Setting key constant + `resolveAethelHarnessEnabled` + tests
+- [x] T3 adapter with overlay read/write
+- [ ] Optional: add `aethelHarness` to T3 contracts `ServerSettings` (Node 26 / `vp`)
+- [ ] UI project toggle (deferred until parity)

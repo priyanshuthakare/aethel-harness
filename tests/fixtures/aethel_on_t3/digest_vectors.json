@@ -1,0 +1,17 @@
+{
+  "batch": {
+    "session": "s1",
+    "action": "apply",
+    "changes": [
+      {
+        "project": "p",
+        "root": "/tmp/p",
+        "path": "a.py",
+        "base": "x\n",
+        "replacement": "y\n",
+        "source_run": "r1"
+      }
+    ]
+  },
+  "digest": "b46f115f35ddb05557a6b0b5c0276329e54bec3ae1975a92cfaee8a7125f37fa"
+}

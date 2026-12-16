@@ -1,0 +1,169 @@
+#!/usr/bin/env bash
+# Clone or reuse T3 Code (MIT) next to Aethel and wire the Aethel harness package.
+# Does not start model sessions. Does not rebrand T3 trademarks.
+# Does not commit vendor/t3code (see .gitignore /vendor/).
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+T3_DIR="${AETHEL_T3_DIR:-$ROOT/vendor/t3code}"
+T3_REF="${AETHEL_T3_REF:-c6ee9f783c3f941352473934e1237afbe90b15f9}"
+HARNESS_PKG="$ROOT/packages/aethel-harness"
+AETHEL_SRC_DIR="$ROOT/docs/superpowers/patches/t3-apps-server-aethel"
+GATE_SRC="$AETHEL_SRC_DIR/HarnessGate.ts"
+EFFECT_PATCH="$ROOT/docs/superpowers/patches/effectworker-provider-turn-start.diff"
+PSM_PATCH="$ROOT/docs/superpowers/patches/provider-session-manager-aethel.diff"
+
+echo "Aethel root: $ROOT"
+echo "T3 target:  $T3_DIR (ref $T3_REF)"
+
+if [[ ! -d "$HARNESS_PKG" ]]; then
+  echo "error: missing $HARNESS_PKG — build packages/aethel-harness first" >&2
+  exit 1
+fi
+
+mkdir -p "$(dirname "$T3_DIR")"
+
+resolve_existing_t3() {
+  local candidate
+  for candidate in "${AETHEL_T3_SOURCE:-}" /tmp/research/t3code /tmp/t3code; do
+    if [[ -n "${candidate}" && -d "${candidate}/.git" && -f "${candidate}/apps/server/src/orchestration-v2/EffectWorker.ts" ]]; then
+      printf '%s\n' "$(cd "$candidate" && pwd)"
+      return 0
+    fi
+  done
+  return 1
+}
+
+if [[ ! -e "$T3_DIR" ]]; then
+  if EXISTING="$(resolve_existing_t3)"; then
+    echo "reusing existing T3 checkout: $EXISTING (symlink -> $T3_DIR)"
+    ln -s "$EXISTING" "$T3_DIR"
+  else
+    echo "cloning T3 (blobless) into $T3_DIR"
+    git clone --filter=blob:none https://github.com/pingdotgg/t3code.git "$T3_DIR"
+  fi
+elif [[ -L "$T3_DIR" ]]; then
+  echo "T3 already linked: $T3_DIR -> $(readlink -f "$T3_DIR")"
+elif [[ -d "$T3_DIR/.git" ]]; then
+  echo "T3 checkout already present at $T3_DIR"
+else
+  echo "error: $T3_DIR exists but is not a git checkout or symlink" >&2
+  exit 1
+fi
+
+# Pin ref when the tree is a real checkout we can move (symlink targets included).
+if git -C "$T3_DIR" rev-parse --git-dir >/dev/null 2>&1; then
+  current="$(git -C "$T3_DIR" rev-parse HEAD 2>/dev/null || true)"
+  if [[ "$current" != "$T3_REF" ]]; then
+    git -C "$T3_DIR" fetch --depth 1 origin "$T3_REF" 2>/dev/null \
+      || git -C "$T3_DIR" fetch --depth 1 origin
+    git -C "$T3_DIR" checkout --detach "$T3_REF" 2>/dev/null \
+      || git -C "$T3_DIR" checkout --detach origin/main
+  else
+    echo "T3 already at $T3_REF"
+  fi
+fi
+
+# Link harness package into T3 packages/ (pnpm-workspace packages/* picks it up)
+mkdir -p "$T3_DIR/packages"
+if [[ ! -e "$T3_DIR/packages/aethel-harness" ]]; then
+  ln -s "$HARNESS_PKG" "$T3_DIR/packages/aethel-harness"
+  echo "linked packages/aethel-harness -> $HARNESS_PKG"
+else
+  echo "packages/aethel-harness already present"
+fi
+
+# Ensure apps/server depends on the workspace package (pnpm Node 26 installs)
+SERVER_PKG="$T3_DIR/apps/server/package.json"
+if [[ -f "$SERVER_PKG" ]] && command -v python3 >/dev/null 2>&1; then
+  python3 - "$SERVER_PKG" <<'PY'
+import json, sys
+from pathlib import Path
+p = Path(sys.argv[1])
+data = json.loads(p.read_text())
+deps = data.setdefault("dependencies", {})
+if deps.get("@aethel/harness") != "workspace:*":
+    deps["@aethel/harness"] = "workspace:*"
+    p.write_text(json.dumps(data, indent=2) + "\n")
+    print("added apps/server dependency @aethel/harness workspace:*")
+else:
+    print("apps/server already depends on @aethel/harness")
+PY
+fi
+
+# Install Effect-free Aethel adapters into T3 server tree
+mkdir -p "$T3_DIR/apps/server/src/aethel"
+for adapter in HarnessGate.ts AethelHarnessSettings.ts McpPolicy.ts ToolResultPresenter.ts EvalFence.ts; do
+  if [[ -f "$AETHEL_SRC_DIR/$adapter" ]]; then
+    cp "$AETHEL_SRC_DIR/$adapter" "$T3_DIR/apps/server/src/aethel/$adapter"
+    echo "installed apps/server/src/aethel/$adapter"
+  fi
+done
+
+apply_marked_patch() {
+  local label="$1"
+  local marker="$2"
+  local target="$3"
+  local patch_file="$4"
+  local env_flag="$5"
+  if [[ "${!env_flag:-0}" != "1" ]]; then
+    echo "$label patch not applied (set $env_flag=1 to try)"
+    echo "  patch file: $patch_file"
+    return 0
+  fi
+  if [[ ! -f "$patch_file" || ! -f "$target" ]]; then
+    echo "warning: missing $label patch or target; skip" >&2
+    return 0
+  fi
+  if grep -q "$marker" "$target"; then
+    echo "$label already contains $marker — skip patch"
+    return 0
+  fi
+  if ! command -v patch >/dev/null 2>&1; then
+    echo "warning: patch(1) not found; leave $label untouched" >&2
+    return 0
+  fi
+  (cd "$T3_DIR" && patch -p1 --forward < "$patch_file") || {
+    echo "warning: $label patch did not apply cleanly; see $patch_file" >&2
+  }
+}
+
+# Optional: apply EffectWorker + ProviderSessionManager patches (idempotent markers)
+apply_marked_patch \
+  "EffectWorker" \
+  '#region aethel-harness' \
+  "$T3_DIR/apps/server/src/orchestration-v2/EffectWorker.ts" \
+  "$EFFECT_PATCH" \
+  AETHEL_APPLY_EFFECTWORKER_PATCH
+
+apply_marked_patch \
+  "ProviderSessionManager" \
+  '#region aethel-harness-mcp' \
+  "$T3_DIR/apps/server/src/orchestration-v2/ProviderSessionManager.ts" \
+  "$PSM_PATCH" \
+  AETHEL_APPLY_PROVIDER_SESSION_PATCH
+
+PATCH_DIR="$ROOT/docs/superpowers/patches"
+mkdir -p "$PATCH_DIR"
+cat > "$PATCH_DIR/t3-local-link.md" <<EOF
+# Local T3 + Aethel harness link
+
+Generated by \`scripts/setup_t3_harness.sh\`.
+
+- T3 checkout: \`$T3_DIR\`
+- Ref requested: \`$T3_REF\`
+- Harness package linked at \`packages/aethel-harness\`
+- Adapters: \`apps/server/src/aethel/{HarnessGate,McpPolicy,ToolResultPresenter}.ts\`
+
+Next:
+1. Node 22 is enough for \`@aethel/harness\` tests; full T3 \`vp\` may want Node 26.
+2. \`cd packages/aethel-harness && npm test\` (from Aethel root or the linked path).
+3. Set \`AETHEL_HARNESS=1\` only after EffectWorker + ProviderSessionManager patches are applied.
+4. Apply patches:
+   \`AETHEL_APPLY_EFFECTWORKER_PATCH=1 AETHEL_APPLY_PROVIDER_SESSION_PATCH=1 bash scripts/setup_t3_harness.sh\`
+5. Keep Aethel Textual as default until \`docs/superpowers/checklists/t3-parity.md\` is complete.
+EOF
+
+echo "setup complete"
+echo "run harness package tests: (cd \"$HARNESS_PKG\" && npm test)"
+echo "T3 full install is optional and may require Node 26 + pnpm vp"

@@ -1,0 +1,26 @@
+{
+  "name": "@aethel/harness",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./admission": "./src/admission.ts",
+    "./digest": "./src/digest.ts",
+    "./contextBudget": "./src/contextBudget.ts",
+    "./contextBudgetStore": "./src/contextBudgetStore.ts",
+    "./spawnPolicy": "./src/spawnPolicy.ts",
+    "./evalFence": "./src/evalFence.ts",
+    "./toolResultPresenter": "./src/toolResultPresenter.ts",
+    "./harnessGate": "./src/harnessGate.ts",
+    "./aethelHarnessSettings": "./src/aethelHarnessSettings.ts",
+    "./providers": "./src/providers.ts",
+    "./constants": "./src/constants.ts"
+  },
+  "scripts": {
+    "test": "node --experimental-strip-types --experimental-sqlite --test src/*.test.ts"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

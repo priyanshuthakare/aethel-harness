@@ -14,4 +14,6 @@
 
 The checkout's ignored `.aethel` directory contains SQLite history, prompts and replies, paths, configuration, cached status, proof records and the full original and proposed text of reviewed edits. Treat this as sensitive plaintext. Redaction is best effort. WSL can also retain runtime caches and receipts under the user's home. Codex manages its own file login in that home. Do not copy authentication files, share state directories or include their contents in bug reports.
 
+Context-budget demos and the future T3 tool-result index store tool-output SQLite under `.aethel/context-index/` (also covered by the ignored `.aethel` tree). Those DBs can hold truncated previews and searchable snippets of command or tool output from the workspace. Keep that directory with the rest of private checkout state; do not publish or attach it to bug reports.
+
 `/compact` narrows future portable context. It leaves the stored history intact. Uninstall removes the managed launcher only. To retire a checkout, first review any pending changes and preserve records you need. Manage sign-out with the native account tools and remove private state separately under your own retention policy.

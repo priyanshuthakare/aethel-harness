@@ -134,10 +134,14 @@ class WslRunnerTests(unittest.TestCase):
         from src.aethel.context import ROOT
         from src.aethel.credential_check import NATIVE_RUNTIME
 
+        archive = ROOT / NATIVE_RUNTIME
+        if not archive.is_file():
+            self.skipTest(f"native hermit archive missing: {archive}")
+
         with tempfile.TemporaryDirectory() as temp:
             base = Path(temp)
-            rt1 = cached_runtime(ROOT / NATIVE_RUNTIME, base / "fb1")
-            rt2 = cached_runtime(ROOT / NATIVE_RUNTIME, base / "fb2")
+            rt1 = cached_runtime(archive, base / "fb1")
+            rt2 = cached_runtime(archive, base / "fb2")
             self.assertEqual(rt1, rt2)
             self.assertTrue((rt1[0]).is_dir())
 
@@ -145,7 +149,7 @@ class WslRunnerTests(unittest.TestCase):
             # re-reading every extracted Python file.
             with patch("runner_common._build_runtime_manifest",
                        side_effect=AssertionError("unexpected full runtime rehash")):
-                rt3 = cached_runtime(ROOT / NATIVE_RUNTIME, base / "fb3")
+                rt3 = cached_runtime(archive, base / "fb3")
             self.assertEqual(rt2, rt3)
 
             # OpenCode free tier needs zero credentials; non-free fails closed if world-readable or missing
@@ -176,6 +180,10 @@ class WslRunnerTests(unittest.TestCase):
         from runner_common import cached_runtime
         from src.aethel.context import ROOT
         from src.aethel.credential_check import NATIVE_RUNTIME
+
+        archive = ROOT / NATIVE_RUNTIME
+        if not archive.is_file():
+            self.skipTest(f"native hermit archive missing: {archive}")
 
         with tempfile.TemporaryDirectory() as temp:
             base = Path(temp)
@@ -211,18 +219,18 @@ class WslRunnerTests(unittest.TestCase):
 
             # 2. cached_runtime refuses symlinked archives and heals tampered cache files via manifest verification
             fake_arc = base / "rt-link.tar"
-            fake_arc.symlink_to(ROOT / NATIVE_RUNTIME)
+            fake_arc.symlink_to(archive)
             with self.assertRaises(ValueError):
                 cached_runtime(fake_arc, base / "fb-sym")
 
-            rt = cached_runtime(ROOT / NATIVE_RUNTIME, base / "fb-clean")
+            rt = cached_runtime(archive, base / "fb-clean")
             cache_root = rt[0].parent.parent
             probe_file = cache_root / "opt" / "hermit" / "hermit" / "__init__.py"
             orig_bytes = probe_file.read_bytes()
             orig_hash = hashlib.sha256(orig_bytes).hexdigest()
             probe_file.chmod(0o600)
             probe_file.write_bytes(orig_bytes + b"\n# tampered\n")
-            healed = cached_runtime(ROOT / NATIVE_RUNTIME, base / "fb-heal")
+            healed = cached_runtime(archive, base / "fb-heal")
             self.assertEqual(hashlib.sha256((healed[0] / "hermit" / "__init__.py").read_bytes()).hexdigest(), orig_hash)
 
             # 3. Same-UID bwrap boundary check (host secret dir is hidden even when dummy cli_home is isolated)
