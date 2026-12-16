@@ -96,16 +96,11 @@ const settingsPutRoute = HttpRouter.add("PUT", `${PREFIX}/settings`, () =>
   }),
 );
 
-const threadGetRoute = HttpRouter.add("GET", `${PREFIX}/threads/*`, () =>
+const threadGetRoute = HttpRouter.add("GET", `${PREFIX}/threads/:threadId`, () =>
   Effect.gen(function* () {
     yield* requireScope(AuthOrchestrationReadScope);
     const request = yield* HttpServerRequest.HttpServerRequest;
-    const url = requestUrl(request);
-    if (Option.isNone(url)) {
-      return HttpServerResponse.empty({ status: 400, headers: NO_STORE });
-    }
-    const segments = url.value.pathname.split("/").filter(Boolean);
-    const threadId = segments[segments.length - 1] ?? "";
+    const { threadId } = yield* HttpRouter.params;
     const projectRoot = projectRootFromRequest(request);
     const record = HarnessThreadState.getThreadRecord(projectRoot, threadId);
     const resolved = AethelHarnessSettings.resolveForProject(projectRoot);
@@ -113,16 +108,11 @@ const threadGetRoute = HttpRouter.add("GET", `${PREFIX}/threads/*`, () =>
   }),
 );
 
-const ownerMarkRoute = HttpRouter.add("POST", `${PREFIX}/threads/*/owner-mark`, () =>
+const ownerMarkRoute = HttpRouter.add("POST", `${PREFIX}/threads/:threadId/owner-mark`, () =>
   Effect.gen(function* () {
     yield* requireScope(AuthOrchestrationOperateScope);
     const request = yield* HttpServerRequest.HttpServerRequest;
-    const url = requestUrl(request);
-    if (Option.isNone(url)) {
-      return HttpServerResponse.empty({ status: 400, headers: NO_STORE });
-    }
-    const segments = url.value.pathname.split("/").filter(Boolean);
-    const threadId = segments[segments.length - 2] ?? "";
+    const { threadId } = yield* HttpRouter.params;
     const projectRoot = projectRootFromRequest(request);
     const body = yield* request.json.pipe(
       Effect.catchAll(() => Effect.succeed({ mark: "not_successful" } as Record<string, unknown>)),
