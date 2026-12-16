@@ -139,12 +139,16 @@ jobs:
           if (-not $installer) { throw 'Windows desktop installer was not produced.' }
           $header = [System.IO.File]::ReadAllBytes($installer.FullName)[0..1]
           if ($header[0] -ne 0x4D -or $header[1] -ne 0x5A) { throw 'Installer is not a Windows PE file.' }
-          $installDir = Join-Path $env:RUNNER_TEMP 'AethelDesktop'
-          if (Test-Path $installDir) { Remove-Item -Recurse -Force $installDir }
-          $proc = Start-Process -FilePath $installer.FullName -ArgumentList @('/S', "/D=$installDir") -Wait -PassThru
+          $existingDir = Join-Path $env:LOCALAPPDATA 'Programs\t3code'
+          New-Item -ItemType Directory -Force -Path $existingDir | Out-Null
+          $marker = Join-Path $existingDir 'aethel-collision-marker.txt'
+          Set-Content -Path $marker -Value 'keep' -Encoding ascii
+          $proc = Start-Process -FilePath $installer.FullName -ArgumentList @('/S') -Wait -PassThru
           if ($proc.ExitCode -ne 0) { throw "Installer exited $($proc.ExitCode)" }
-          $exe = Get-ChildItem $installDir -Recurse -Filter '*.exe' | Where-Object { $_.Name -match 'Aethel' } | Select-Object -First 1
-          if (-not $exe) { throw "Installed Aethel executable was not found under $installDir" }
-          $exeHeader = [System.IO.File]::ReadAllBytes($exe.FullName)[0..1]
+          if (-not (Test-Path $marker)) { throw 'Aethel installer changed the existing desktop install folder.' }
+          if (Test-Path (Join-Path $existingDir 'Aethel.exe')) { throw 'Aethel installed into Programs\t3code.' }
+          $exe = Join-Path $env:LOCALAPPDATA 'Programs\Aethel\Aethel.exe'
+          if (-not (Test-Path $exe)) { throw "Installed Aethel executable was not found at $exe" }
+          $exeHeader = [System.IO.File]::ReadAllBytes($exe)[0..1]
           if ($exeHeader[0] -ne 0x4D -or $exeHeader[1] -ne 0x5A) { throw 'Installed app is not a Windows PE file.' }
-          Write-Host "Installed $($exe.FullName)"
+          Write-Host "Installed $exe"

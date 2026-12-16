@@ -147,6 +147,7 @@ setup_pinned_t3() {
     exit 1
   fi
   apply_aethel_desktop_brand
+  python3 "$ROOT/scripts/aethel_desktop_identity.py" "$T3_DIR" "$ROOT/assets/aethel-logo.png"
 }
 
 install_t3() {

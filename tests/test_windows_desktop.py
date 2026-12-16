@@ -66,3 +66,15 @@ class WindowsDesktop(unittest.TestCase):
         self.assertNotIn("T3-Code-", text)
         self.assertNotIn("CSC_LINK", text)
         self.assertNotIn("--signed", text)
+        self.assertIn("Programs\\t3code", text)
+        self.assertIn("Programs\\Aethel", text)
+        self.assertNotIn("/D=$installDir", text)
+
+    def test_packaging_isolates_aethel_from_an_existing_desktop_install(self):
+        text = SCRIPT.read_text(encoding="utf-8")
+        self.assertIn("scripts/aethel_desktop_identity.py", text)
+        self.assertTrue((ROOT / "scripts" / "aethel_desktop_identity.py").is_file())
+        self.assertTrue((ROOT / "assets" / "aethel-logo.jpg").is_file())
+        readme = README.read_text(encoding="utf-8")
+        self.assertIn("%LOCALAPPDATA%\\Programs\\Aethel", readme)
+        self.assertIn("%LOCALAPPDATA%\\Programs\\t3code", readme)

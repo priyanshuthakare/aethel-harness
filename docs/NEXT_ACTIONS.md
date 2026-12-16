@@ -18,7 +18,7 @@ Download the `aethel-windows-launcher` artifact from the GitHub Actions `Windows
 
 ## Windows desktop app
 
-Download the `aethel-windows-desktop` artifact from the GitHub Actions `Windows desktop app` run. Run `Aethel-*-x64.exe`. If SmartScreen blocks the unsigned installer, choose More info, then Run anyway. Open **Aethel**. Set `AETHEL_HARNESS=1` only when the harness should run. Live model turns still need a fresh exact-plan digest.
+Download the `aethel-windows-desktop` artifact from the GitHub Actions `Windows desktop app` run. Run `Aethel-*-x64.exe`. The installer writes `%LOCALAPPDATA%\Programs\Aethel` and does not use `%LOCALAPPDATA%\Programs\t3code`. If SmartScreen blocks the unsigned installer, choose More info, then Run anyway. Open **Aethel**. Set `AETHEL_HARNESS=1` only when the harness should run. Live model turns still need a fresh exact-plan digest. If an earlier installer wrote `Aethel.exe` into `%LOCALAPPDATA%\Programs\t3code`, reinstall the desktop app that already used that folder and keep `%APPDATA%\t3code-v2` plus `%USERPROFILE%\.t3`.
 
 ## Windows beta
 
