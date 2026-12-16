@@ -45,6 +45,73 @@ class AethelDesktopIdentity(unittest.TestCase):
                 tree / "apps/desktop/src/compileCache.ts",
                 'const directory = NodePath.join(cacheRoot, "t3code", "compile-cache");\n',
             )
+            write(
+                tree / "apps/desktop/src/app/DesktopApp.ts",
+                "const DEFAULT_DESKTOP_BACKEND_PORT = 3773;\n",
+            )
+            write(
+                tree / "apps/desktop/src/app/DesktopConfig.ts",
+                't3Home: trimmedString("T3CODE_HOME"),\n'
+                'configuredBackendPort: Config.Port("T3CODE_PORT").pipe(Config.option),\n',
+            )
+            write(
+                tree / "apps/desktop/src/backend/DesktopBackendConfiguration.ts",
+                'const DESKTOP_BACKEND_ENV_NAMES = [\n  "T3CODE_PORT",\n  "T3CODE_MODE",\n] as const;\n',
+            )
+            write(
+                tree / "apps/desktop/src/app/DesktopCliShim.ts",
+                'environment.platform === "win32" ? "t3.cmd" : "t3",\n'
+                '`if not defined T3CODE_HOME set "T3CODE_HOME=${cmdText(input.t3Home)}"`,\n'
+                '\'export T3CODE_HOME="${T3CODE_HOME:-$home}"\',\n',
+            )
+            write(
+                tree / "apps/desktop/src/app/DesktopCliCommand.ts",
+                'const candidate = path.join(directory, "t3");\n'
+                'const link = path.join(directory, "t3");\n'
+                'for (const name of windows ? ["t3.cmd", "t3.exe"] : ["t3"]) {\n',
+            )
+            write(
+                tree / "apps/desktop/src/wsl/DesktopWslEnvironment.ts",
+                'runtime_parent="$HOME/.t3/wsl-runtime"\n'
+                'const T3_HOME_LINE = `printf \'t3Home:%s\\\\n\' "\\${T3CODE_HOME:-}"`;\n',
+            )
+            write(
+                tree / "apps/server/src/os-jank.ts",
+                'return join(yield* HostProcess.HomeDirectory, ".t3");\n',
+            )
+            write(
+                tree / "apps/server/src/config.ts",
+                "export const DEFAULT_PORT = 3773;\n",
+            )
+            write(
+                tree / "apps/server/src/cli/config.ts",
+                'port: Config.Port("T3CODE_PORT").pipe(Config.option, Config.map(Option.getOrUndefined)),\n'
+                't3Home: Config.String("T3CODE_HOME").pipe(Config.option, Config.map(Option.getOrUndefined)),\n'
+                "  const explicitBaseDir = resolveOptionPrecedence(\n"
+                "    normalizedFlags.baseDir,\n"
+                "    Option.fromUndefinedOr(env.t3Home),\n"
+                "  ).pipe(Option.filter((value) => value.trim().length > 0));\n"
+                "  const baseDir = yield* resolveBaseDir(\n"
+                "    Option.getOrUndefined(\n"
+                "      resolveOptionPrecedence(explicitBaseDir, Option.fromUndefinedOr(bootstrap?.t3Home)),\n"
+                "    ),\n"
+                "  );\n",
+            )
+            write(
+                tree / "apps/server/src/cli/browser.ts",
+                'return home ? path.join(home, ".t3") : yield* resolveBaseDir(undefined);\n',
+            )
+            write(
+                tree / "packages/ssh/src/tunnel.ts",
+                'T3_RUNTIME_DIR="$HOME/.t3/runtime/versions/$T3_ARCHIVE_VERSION"\n'
+                'DEFAULT_SERVER_HOME="$HOME/.t3"\n'
+                'mkdir -p "$(readlink .t3)"\n',
+            )
+            write(
+                tree / "packages/shared/src/desktopAppControl.ts",
+                "address: `\\\\.\\pipe\\t3code-app-${stateHash}`,\n"
+                "directory = input.joinPath(input.tempDir, `t3code-${userKey}`);\n",
+            )
             write(tree / "apps/desktop/resources/installer.nsh", "!macro customInstall\n!macroend\n")
             write(
                 tree / "scripts/build-desktop-artifact.ts",
@@ -131,3 +198,54 @@ class AethelDesktopIdentity(unittest.TestCase):
             ico = (tree / "assets/prod/t3-black-windows.ico").read_bytes()
             self.assertGreater(len(ico), 1000)
             self.assertEqual(ico[:4], b"\x00\x00\x01\x00")
+            port = (tree / "apps/desktop/src/app/DesktopApp.ts").read_text(encoding="utf-8")
+            self.assertIn("DEFAULT_DESKTOP_BACKEND_PORT = 4783", port)
+            self.assertNotIn("3773", port)
+            shim = (tree / "apps/desktop/src/app/DesktopCliShim.ts").read_text(encoding="utf-8")
+            self.assertIn('"aethel.cmd"', shim)
+            self.assertNotIn('"t3.cmd"', shim)
+            self.assertIn('set "AETHEL_HOME=', shim)
+            self.assertIn('export AETHEL_HOME="$home"', shim)
+            self.assertNotIn("T3CODE_HOME", shim)
+            desktop_config = (tree / "apps/desktop/src/app/DesktopConfig.ts").read_text(encoding="utf-8")
+            self.assertIn('trimmedString("AETHEL_HOME")', desktop_config)
+            self.assertIn('Config.Port("AETHEL_PORT")', desktop_config)
+            self.assertNotIn("T3CODE_HOME", desktop_config)
+            self.assertNotIn("T3CODE_PORT", desktop_config)
+            backend = (tree / "apps/desktop/src/backend/DesktopBackendConfiguration.ts").read_text(encoding="utf-8")
+            self.assertIn('"T3CODE_HOME"', backend)
+            cli = (tree / "apps/desktop/src/app/DesktopCliCommand.ts").read_text(encoding="utf-8")
+            self.assertIn('"aethel"', cli)
+            self.assertIn('"aethel.cmd"', cli)
+            self.assertNotIn('"t3.cmd"', cli)
+            wsl = (tree / "apps/desktop/src/wsl/DesktopWslEnvironment.ts").read_text(encoding="utf-8")
+            self.assertIn("$HOME/.aethel/wsl-runtime", wsl)
+            self.assertIn("$HOME/.aethel", wsl)
+            self.assertNotIn("$HOME/.t3", wsl)
+            self.assertNotIn("T3CODE_HOME:-", wsl)
+            server = (tree / "apps/server/src/os-jank.ts").read_text(encoding="utf-8")
+            self.assertIn('".aethel"', server)
+            self.assertNotIn('".t3"', server)
+            browser = (tree / "apps/server/src/cli/browser.ts").read_text(encoding="utf-8")
+            self.assertIn('".aethel"', browser)
+            server_config = (tree / "apps/server/src/config.ts").read_text(encoding="utf-8")
+            self.assertIn("DEFAULT_PORT = 4783", server_config)
+            self.assertNotIn("3773", server_config)
+            cli_config = (tree / "apps/server/src/cli/config.ts").read_text(encoding="utf-8")
+            self.assertIn('Config.Port("AETHEL_PORT")', cli_config)
+            self.assertIn('Config.String("AETHEL_HOME")', cli_config)
+            self.assertNotIn("T3CODE_HOME", cli_config)
+            self.assertNotIn("T3CODE_PORT", cli_config)
+            self.assertIn("bootstrap?.t3Home", cli_config)
+            bootstrap_at = cli_config.index("bootstrap?.t3Home")
+            env_at = cli_config.index("Option.fromUndefinedOr(env.t3Home)", bootstrap_at)
+            self.assertLess(bootstrap_at, env_at)
+            ssh = (tree / "packages/ssh/src/tunnel.ts").read_text(encoding="utf-8")
+            self.assertIn("$HOME/.aethel", ssh)
+            self.assertIn("readlink .aethel", ssh)
+            self.assertNotIn("$HOME/.t3", ssh)
+            self.assertNotIn("readlink .t3", ssh)
+            control = (tree / "packages/shared/src/desktopAppControl.ts").read_text(encoding="utf-8")
+            self.assertIn("aethel-app-", control)
+            self.assertIn("aethel-${userKey}", control)
+            self.assertNotIn("t3code-app-", control)

@@ -11,6 +11,8 @@ Install
 
 Aethel installs to %LOCALAPPDATA%\Programs\Aethel.
 It keeps its own profile in %APPDATA%\aethel and its own backend home in %USERPROFILE%\.aethel.
+WSL and SSH state stay under $HOME/.aethel. The desktop command is aethel, and the backend starts at port 4783.
+That install can stay beside the other desktop app.
 An earlier Aethel installer could write into %LOCALAPPDATA%\Programs\t3code.
 If that happened, reinstall the desktop app that already lived in that folder after removing Aethel.exe from it.
 Do not delete %APPDATA%\t3code-v2 or %USERPROFILE%\.t3 if that other app's history should stay.

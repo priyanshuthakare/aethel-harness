@@ -68,6 +68,9 @@ class WindowsDesktop(unittest.TestCase):
         self.assertNotIn("--signed", text)
         self.assertIn("Programs\\t3code", text)
         self.assertIn("Programs\\Aethel", text)
+        self.assertIn('current: "aethel"', text)
+        self.assertIn("$HOME/.aethel", text)
+        self.assertIn("aethel.cmd", text)
         self.assertNotIn("/D=$installDir", text)
 
     def test_packaging_isolates_aethel_from_an_existing_desktop_install(self):

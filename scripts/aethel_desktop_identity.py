@@ -85,6 +85,33 @@ def replace_once(path: Path, old: str, new: str) -> None:
     path.write_text(text.replace(old, new, 1), encoding="utf-8")
 
 
+def replace_all(path: Path, old: str, new: str) -> None:
+    text = path.read_text(encoding="utf-8")
+    if old not in text:
+        if new in text:
+            return
+        raise SystemExit(f"expected text missing in {path}: {old[:80]}")
+    path.write_text(text.replace(old, new), encoding="utf-8")
+
+
+def rewrite_server_env(tree: Path) -> None:
+    server_src = tree / "apps/server/src"
+    if not server_src.is_dir():
+        raise SystemExit(f"server source missing at {server_src}")
+    for path in server_src.rglob("*.ts"):
+        if path.name.endswith(".test.ts") or "testUtils" in path.parts:
+            continue
+        text = path.read_text(encoding="utf-8")
+        updated = (
+            text.replace('Config.String("T3CODE_HOME")', 'Config.String("AETHEL_HOME")')
+            .replace('Config.Port("T3CODE_PORT")', 'Config.Port("AETHEL_PORT")')
+            .replace("env.T3CODE_HOME", "env.AETHEL_HOME")
+            .replace("process.env.T3CODE_HOME", "process.env.AETHEL_HOME")
+        )
+        if updated != text:
+            path.write_text(updated, encoding="utf-8")
+
+
 def drop_unused_wordmark_import(path: Path) -> None:
     text = path.read_text(encoding="utf-8")
     if "T3Wordmark" not in text.replace('import { T3Wordmark } from "../T3Wordmark";', ""):
@@ -132,6 +159,109 @@ def apply_identity(tree: Path, logo_png: Path, logo_ico: Path) -> None:
         'NodePath.join(cacheRoot, "t3code", "compile-cache")',
         'NodePath.join(cacheRoot, "aethel", "compile-cache")',
     )
+    replace_once(
+        tree / "apps/desktop/src/app/DesktopApp.ts",
+        "const DEFAULT_DESKTOP_BACKEND_PORT = 3773;",
+        "const DEFAULT_DESKTOP_BACKEND_PORT = 4783;",
+    )
+    desktop_config = tree / "apps/desktop/src/app/DesktopConfig.ts"
+    replace_once(desktop_config, 'trimmedString("T3CODE_HOME")', 'trimmedString("AETHEL_HOME")')
+    replace_once(desktop_config, 'Config.Port("T3CODE_PORT")', 'Config.Port("AETHEL_PORT")')
+    backend = tree / "apps/desktop/src/backend/DesktopBackendConfiguration.ts"
+    backend_text = backend.read_text(encoding="utf-8")
+    if '"T3CODE_HOME"' not in backend_text:
+        replace_once(
+            backend,
+            'const DESKTOP_BACKEND_ENV_NAMES = [\n  "T3CODE_PORT",',
+            'const DESKTOP_BACKEND_ENV_NAMES = [\n  "T3CODE_HOME",\n  "T3CODE_PORT",',
+        )
+
+    shim = tree / "apps/desktop/src/app/DesktopCliShim.ts"
+    replace_once(
+        shim,
+        'environment.platform === "win32" ? "t3.cmd" : "t3"',
+        'environment.platform === "win32" ? "aethel.cmd" : "aethel"',
+    )
+    replace_once(
+        shim,
+        '`if not defined T3CODE_HOME set "T3CODE_HOME=${cmdText(input.t3Home)}"`',
+        '`set "AETHEL_HOME=${cmdText(input.t3Home)}"`',
+    )
+    replace_once(
+        shim,
+        '\'export T3CODE_HOME="${T3CODE_HOME:-$home}"\'',
+        '\'export AETHEL_HOME="$home"\'',
+    )
+
+    cli = tree / "apps/desktop/src/app/DesktopCliCommand.ts"
+    replace_all(cli, '"t3.cmd"', '"aethel.cmd"')
+    replace_all(cli, '"t3.exe"', '"aethel.exe"')
+    replace_all(cli, 'path.join(directory, "t3")', 'path.join(directory, "aethel")')
+
+    wsl = tree / "apps/desktop/src/wsl/DesktopWslEnvironment.ts"
+    replace_once(
+        wsl,
+        'runtime_parent="$HOME/.t3/wsl-runtime"',
+        'runtime_parent="$HOME/.aethel/wsl-runtime"',
+    )
+    replace_once(
+        wsl,
+        'const T3_HOME_LINE = `printf \'t3Home:%s\\\\n\' "\\${T3CODE_HOME:-}"`;',
+        'const T3_HOME_LINE = `printf \'t3Home:%s\\\\n\' "$HOME/.aethel"`;',
+    )
+
+    replace_once(
+        tree / "apps/server/src/os-jank.ts",
+        'join(yield* HostProcess.HomeDirectory, ".t3")',
+        'join(yield* HostProcess.HomeDirectory, ".aethel")',
+    )
+    replace_once(
+        tree / "apps/server/src/cli/browser.ts",
+        'path.join(home, ".t3")',
+        'path.join(home, ".aethel")',
+    )
+    replace_once(
+        tree / "apps/server/src/config.ts",
+        "export const DEFAULT_PORT = 3773;",
+        "export const DEFAULT_PORT = 4783;",
+    )
+    server_config = tree / "apps/server/src/cli/config.ts"
+    replace_once(
+        server_config,
+        """  const explicitBaseDir = resolveOptionPrecedence(
+    normalizedFlags.baseDir,
+    Option.fromUndefinedOr(env.t3Home),
+  ).pipe(Option.filter((value) => value.trim().length > 0));
+  const baseDir = yield* resolveBaseDir(
+    Option.getOrUndefined(
+      resolveOptionPrecedence(explicitBaseDir, Option.fromUndefinedOr(bootstrap?.t3Home)),
+    ),
+  );""",
+        """  const explicitBaseDir = resolveOptionPrecedence(
+    normalizedFlags.baseDir,
+    Option.fromUndefinedOr(env.t3Home),
+  ).pipe(Option.filter((value) => value.trim().length > 0));
+  const baseDir = yield* resolveBaseDir(
+    Option.getOrUndefined(
+      resolveOptionPrecedence(
+        normalizedFlags.baseDir,
+        Option.fromUndefinedOr(bootstrap?.t3Home),
+        Option.fromUndefinedOr(env.t3Home),
+      ),
+    ),
+  );""",
+    )
+    rewrite_server_env(tree)
+
+    ssh = tree / "packages/ssh/src/tunnel.ts"
+    replace_all(ssh, "$HOME/.t3", "$HOME/.aethel")
+    replace_all(ssh, "readlink .t3", "readlink .aethel")
+
+    control = tree / "packages/shared/src/desktopAppControl.ts"
+    replace_once(control, "t3code-app-", "aethel-app-")
+    replace_all(control, "`t3code-${userKey}`", "`aethel-${userKey}`")
+    server_config_text = server_config.read_text(encoding="utf-8")
+    server_config.write_text(server_config_text.replace("T3CODE_HOME", "AETHEL_HOME"), encoding="utf-8")
 
     installer = tree / "apps/desktop/resources/installer.nsh"
     installer_text = installer.read_text(encoding="utf-8")
@@ -183,6 +313,16 @@ def apply_identity(tree: Path, logo_png: Path, logo_ico: Path) -> None:
         artifact: ('name: "aethel"', 'author: "T3 Tools"'),
         sidebar: ("aethel-logo.png", "T3Wordmark"),
         header: ('aria-label="Aethel"', "T3Wordmark"),
+        tree / "apps/desktop/src/app/DesktopApp.ts": ("DEFAULT_DESKTOP_BACKEND_PORT = 4783", "3773"),
+        desktop_config: ('trimmedString("AETHEL_HOME")', "T3CODE_HOME"),
+        shim: ('"aethel.cmd"', '"t3.cmd"'),
+        cli: ('"aethel.cmd"', '"t3.cmd"'),
+        wsl: ("$HOME/.aethel", "$HOME/.t3"),
+        tree / "apps/server/src/os-jank.ts": ('".aethel"', '".t3"'),
+        tree / "apps/server/src/config.ts": ("DEFAULT_PORT = 4783", "3773"),
+        server_config: ('Config.String("AETHEL_HOME")', 'Config.String("T3CODE_HOME")'),
+        ssh: ("$HOME/.aethel", "$HOME/.t3"),
+        control: ("aethel-app-", "t3code-app-"),
     }
     for path, (needed, forbidden) in checks.items():
         text = path.read_text(encoding="utf-8")

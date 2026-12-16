@@ -151,4 +151,19 @@ jobs:
           if (-not (Test-Path $exe)) { throw "Installed Aethel executable was not found at $exe" }
           $exeHeader = [System.IO.File]::ReadAllBytes($exe)[0..1]
           if ($exeHeader[0] -ne 0x4D -or $exeHeader[1] -ne 0x5A) { throw 'Installed app is not a Windows PE file.' }
+          $resources = Join-Path (Split-Path $exe) 'resources'
+          $appAsar = Join-Path $resources 'app.asar'
+          $serverAsar = Join-Path $resources 'server.asar'
+          if (-not (Test-Path $appAsar)) { throw "Installed app archive was not found at $appAsar" }
+          if (-not (Test-Path $serverAsar)) { throw "Installed server archive was not found at $serverAsar" }
+          $appText = [System.Text.Encoding]::UTF8.GetString([System.IO.File]::ReadAllBytes($appAsar))
+          $serverText = [System.Text.Encoding]::UTF8.GetString([System.IO.File]::ReadAllBytes($serverAsar))
+          if ($appText -notmatch 'current: "aethel"') { throw 'Installed app still uses the other desktop profile.' }
+          if ($appText -match 't3code-v2') { throw 'Installed app still contains the other desktop profile name.' }
+          if ($appText -notmatch '\$HOME/\.aethel') { throw 'Installed app does not keep WSL state under $HOME/.aethel.' }
+          if ($appText -match '\$HOME/\.t3') { throw 'Installed app still points WSL or SSH state at $HOME/.t3.' }
+          if ($appText -notmatch 'aethel\.cmd') { throw 'Installed app does not install the aethel.cmd command.' }
+          if ($appText -notmatch '4783') { throw 'Installed app does not start its backend on port 4783.' }
+          if ($serverText -notmatch 'AETHEL_HOME') { throw 'Installed server does not read AETHEL_HOME.' }
+          if ($serverText -notmatch '\.aethel') { throw 'Installed server default home is not .aethel.' }
           Write-Host "Installed $exe"

@@ -14,7 +14,7 @@ GitHub Actions workflow `.github/workflows/windows-launcher.yml` builds `aethel-
 
 ## Windows desktop app, December 16, 2026
 
-GitHub Actions workflow `.github/workflows/windows-desktop.yml` applies the Aethel harness patches and packages an unsigned Windows x64 NSIS installer. The installed window is **Aethel**. The installer uses `%LOCALAPPDATA%\Programs\Aethel`, profile `%APPDATA%\aethel`, and backend home `%USERPROFILE%\.aethel`, so it can sit beside an existing desktop install in `%LOCALAPPDATA%\Programs\t3code`. The build embeds the Linux CLI archive as the managed WSL runtime. Live provider turns still need a fresh exact-plan digest. The earlier installer could write into the other app's program folder; that install needs the other app reinstalled after `Aethel.exe` is removed from `%LOCALAPPDATA%\Programs\t3code`.
+GitHub Actions workflow `.github/workflows/windows-desktop.yml` applies the Aethel harness patches and packages an unsigned Windows x64 NSIS installer. The installed window is **Aethel**. The installer uses `%LOCALAPPDATA%\Programs\Aethel`, profile `%APPDATA%\aethel`, backend home `%USERPROFILE%\.aethel`, WSL and SSH state under `$HOME/.aethel`, the `aethel` command, and backend port 4783. It can stay installed beside the other desktop app. The build embeds the Linux CLI archive as the managed WSL runtime. Live provider turns still need a fresh exact-plan digest. The earlier installer could write into the other app's program folder; that install needs the other app reinstalled after `Aethel.exe` is removed from `%LOCALAPPDATA%\Programs\t3code`.
 
 ## Windows beta, December 15, 2026
 
