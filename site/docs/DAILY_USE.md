@@ -1,10 +1,16 @@
+---
+title: Daily use
+summary: Start the terminal from a checkout, or open the Windows desktop app.
+type: guide
+---
+
 # Daily use
 
 Use `/perf [run id]` to inspect a project run's timing report. The live footer uses the refreshed UI duration. The report also distinguishes the host run, native CLI lifetime and native text span. Exact stand-alone OpenCode greetings use an empty read-only workspace. Repository questions retain the existing staged snapshot.
 
 Codex and OpenCode use their verified WSL boundaries. OpenCode stays on the bounded Plan-mode path. Antigravity discovery can report login and model availability while execution remains blocked. See [performance measurements and reproduction commands](/docs/PERFORMANCE).
 
-On Windows, add the checkout to the current terminal's command search path. The checkout launcher preserves the terminal's working directory.
+The Windows desktop app is covered in [Windows desktop](/docs/DESKTOP). On Windows, the terminal still starts from a checkout. Add the checkout to the current terminal's command search path. The checkout launcher preserves the terminal's working directory.
 
 ```powershell
 $env:Path = 'E:\opensource_projects\aethel-harness;' + $env:Path

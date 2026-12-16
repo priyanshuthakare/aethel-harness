@@ -1,11 +1,14 @@
 ---
 title: What is Aethel?
-summary: One terminal for providers, routing, memory, and bounded agent work.
+summary: A Windows desktop and a terminal for providers, routing, memory, and bounded agent work.
+type: concept
 ---
 
 # One harness for your AI agents
 
-Aethel Harness is a local orchestration layer for working with AI agents in your terminal. It brings provider selection, project-scoped memory, skill routing, and bounded execution into one place, with portable handoffs that help carry context between sessions.
+Aethel Harness is a local orchestration layer for working with AI agents. The Windows desktop app is the graphical window. The terminal remains available from a checkout. Both bring provider selection, project-scoped memory, and bounded execution into one place.
+
+The desktop installs as **Aethel** in its own program folder, profile, and home, so it can stay beside another desktop agent app. See [Windows desktop](/docs/DESKTOP).
 
 ## Providers and Smart Mode
 

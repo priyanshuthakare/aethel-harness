@@ -350,7 +350,7 @@ function shell({
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>${escape(title)} â€” Aethel Harness docs</title>
+    <title>${escape(title)} — Aethel Harness docs</title>
     ${description ? `<meta name="description" content="${escape(description)}" />` : ""}
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <!-- Order matters: authored light first, generated dark second. See tokens.css. -->
@@ -380,7 +380,7 @@ function shell({
           aria-controls="sidebar" data-menu>Menu</button>
         <button class="search-trigger" type="button" data-search-open>
           <span>Search</span>
-          <kbd class="search-trigger__key">âŒ˜K</kbd>
+          <kbd class="search-trigger__key">⌘K</kbd>
         </button>
         <span class="topbar__version">v${VERSION}</span>
         <button class="topbar__theme" type="button" data-theme-toggle
@@ -408,7 +408,7 @@ function shell({
         <ul class="palette__results" id="palette-results" role="listbox"
           data-palette-results></ul>
         <p class="palette__hint">
-          <kbd>â†‘</kbd><kbd>â†“</kbd> to move Â· <kbd>â†µ</kbd> to open Â·
+          <kbd>↑</kbd><kbd>↓</kbd> to move · <kbd>↵</kbd> to open ·
           <kbd>esc</kbd> to close
         </p>
       </div>
@@ -530,14 +530,14 @@ export async function renderIndex(): Promise<string> {
 
   const content = `<article class="page page--home">
     <h1>Aethel Harness documentation</h1>
-    <p class="lede">One terminal for AI providers, Smart Mode routing, project memory, and bounded agent work.</p>
+    <p class="lede">A Windows desktop and a terminal for AI providers, Smart Mode routing, project memory, and bounded agent work.</p>
     <div class="cards">${cards.join("")}</div>
   </article>`;
 
   return shell({
     title: "Documentation",
     description:
-      "Guides and reference for Aethel Harness, the terminal-native agent harness.",
+      "Guides and reference for Aethel Harness, the Windows desktop and terminal agent harness.",
     sidebar: await sidebar(""),
     content,
   });
