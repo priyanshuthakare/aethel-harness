@@ -1,0 +1,52 @@
+"""Windows desktop packaging contract. No live model sessions."""
+
+from pathlib import Path
+import unittest
+
+
+ROOT = Path(__file__).resolve().parents[1]
+WORKFLOW = ROOT / ".github" / "workflows" / "windows-desktop.yml"
+SCRIPT = ROOT / "scripts" / "package_windows_desktop.sh"
+README = ROOT / "scripts" / "windows_desktop_readme.txt"
+
+
+class WindowsDesktop(unittest.TestCase):
+    def test_packaging_script_wires_pinned_t3_desktop(self):
+        self.assertTrue(SCRIPT.is_file(), SCRIPT)
+        text = SCRIPT.read_text(encoding="utf-8")
+        self.assertIn("setup_t3_harness.sh", text)
+        self.assertIn("AETHEL_APPLY_EFFECTWORKER_PATCH=1", text)
+        self.assertIn("AETHEL_APPLY_PROVIDER_SESSION_PATCH=1", text)
+        self.assertIn("AETHEL_APPLY_EVAL_FENCE_PATCH=1", text)
+        self.assertIn("build-desktop-artifact.ts", text)
+        self.assertIn("--platform", text)
+        self.assertIn("win", text)
+        self.assertIn("nsis", text)
+        self.assertIn("--wsl-runtime", text)
+        self.assertIn("build-cli-archive.ts", text)
+        self.assertNotIn("Aethel Code", text)
+        self.assertNotIn("productName", text)
+
+    def test_readme_keeps_t3_desktop_identity(self):
+        self.assertTrue(README.is_file(), README)
+        text = README.read_text(encoding="utf-8")
+        self.assertIn("T3 Code (Beta)", text)
+        self.assertIn("unsigned", text.lower())
+        self.assertIn("AETHEL_HARNESS", text)
+        self.assertNotIn("winget install T3Tools.T3Code", text)
+
+    def test_github_actions_workflow_builds_windows_desktop(self):
+        self.assertTrue(WORKFLOW.is_file(), WORKFLOW)
+        text = WORKFLOW.read_text(encoding="utf-8")
+        self.assertIn("ubuntu-latest", text)
+        self.assertIn("windows-latest", text)
+        self.assertIn("cargo-xwin", text)
+        self.assertIn("x86_64-pc-windows-msvc", text)
+        self.assertIn("scripts/package_windows_desktop.sh", text)
+        self.assertIn("aethel-windows-desktop", text)
+        self.assertIn("actions/upload-artifact", text)
+        self.assertIn("workflow_dispatch", text)
+        self.assertIn("T3-Code-", text)
+        self.assertIn("unittest discover -s tests", text)
+        self.assertNotIn("CSC_LINK", text)
+        self.assertNotIn("--signed", text)

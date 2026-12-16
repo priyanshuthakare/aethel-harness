@@ -12,6 +12,10 @@ Approach **B′** (owner-approved): T3 Code as control plane; Aethel harness for
 
 GitHub Actions workflow `.github/workflows/windows-launcher.yml` builds `aethel-windows-launcher-<version>.zip` on `windows-latest`. The zip is a relocatable checkout plus `install.ps1`. It does not bundle Python, WSL, Docker, Codex, or logins. Daily Codex isolation remains `setup_beta.py`.
 
+## Windows desktop app, December 16, 2026
+
+GitHub Actions workflow `.github/workflows/windows-desktop.yml` clones pinned T3 Code, applies the Aethel harness patches, and packages an unsigned Windows x64 NSIS installer. The installed window is T3 Code (Beta). The build embeds the Linux CLI archive as the managed WSL runtime. Live provider turns still need a fresh exact-plan digest.
+
 ## Windows beta, December 15, 2026
 
 Use the [quick start](../README.md#quick-start), [daily guide](DAILY_USE.md), [checklist](V1.md) and [decisions](DECISIONS.md). These supersede previous instructions below. Codex is the sole supported backend. The approved two-turn context and multi-file edit test passed before portability changes. Apply, isolated tests and rollback passed. A fresh clone and new ordinary WSL2 user passed setup and model-free isolation. No login was copied. Other providers are discovery-only.

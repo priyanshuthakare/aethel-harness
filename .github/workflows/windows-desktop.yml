@@ -1,0 +1,152 @@
+name: Windows desktop app
+
+on:
+  push:
+    branches:
+      - main
+      - "cursor/**"
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  linux-cli:
+    name: Build Linux WSL runtime
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run the local suite
+        run: python -m unittest discover -s tests
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-unknown-linux-gnu
+
+      - name: Install Vite+
+        run: |
+          curl -fsSL https://vite.plus | bash
+          echo "$HOME/.vite-plus/bin" >> "$GITHUB_PATH"
+
+      - name: Install native build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential pkg-config patchelf
+
+      - name: Build Linux CLI archive
+        env:
+          AETHEL_T3_DIR: ${{ github.workspace }}/vendor/t3code
+        run: |
+          set -euo pipefail
+          export PATH="$HOME/.vite-plus/bin:$HOME/.cargo/bin:$PATH"
+          mkdir -p vendor
+          bash scripts/setup_t3_harness.sh
+          node_version="$(jq -r '.engines.node' vendor/t3code/package.json)"
+          vp env use "$node_version"
+          bash scripts/package_windows_desktop.sh linux-cli --out "$GITHUB_WORKSPACE/release-cli"
+
+      - name: Upload Linux CLI archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: t3-linux-cli-x64
+          path: release-cli/t3-*-linux-x64.tar.gz
+          if-no-files-found: error
+          retention-days: 14
+
+  desktop:
+    name: Package Windows desktop installer
+    runs-on: ubuntu-latest
+    needs: linux-cli
+    timeout-minutes: 120
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - name: Install cargo-xwin
+        run: cargo install cargo-xwin --locked --version 0.23.1
+
+      - name: Install Vite+
+        run: |
+          curl -fsSL https://vite.plus | bash
+          echo "$HOME/.vite-plus/bin" >> "$GITHUB_PATH"
+
+      - name: Install Windows cross-build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential pkg-config clang lld llvm
+
+      - name: Download Linux CLI archive
+        uses: actions/download-artifact@v4
+        with:
+          name: t3-linux-cli-x64
+          path: wsl-runtime
+
+      - name: Build Windows NSIS installer
+        env:
+          AETHEL_T3_DIR: ${{ github.workspace }}/vendor/t3code
+        run: |
+          set -euo pipefail
+          export PATH="$HOME/.vite-plus/bin:$HOME/.cargo/bin:$PATH"
+          mkdir -p vendor
+          bash scripts/setup_t3_harness.sh
+          node_version="$(jq -r '.engines.node' vendor/t3code/package.json)"
+          vp env use "$node_version"
+          archive="$(find "$GITHUB_WORKSPACE/wsl-runtime" -maxdepth 1 -type f -name 't3-*-linux-x64.tar.gz' | head -n 1)"
+          if [[ -z "$archive" ]]; then
+            echo "WSL runtime archive was not downloaded." >&2
+            exit 1
+          fi
+          bash scripts/package_windows_desktop.sh desktop --wsl-runtime "$archive" --out "$GITHUB_WORKSPACE/dist/windows-desktop"
+
+      - name: Upload Windows desktop artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: aethel-windows-desktop
+          path: dist/windows-desktop/
+          if-no-files-found: error
+          retention-days: 14
+
+  verify:
+    name: Install Windows desktop artifact
+    runs-on: windows-latest
+    needs: desktop
+    timeout-minutes: 20
+    steps:
+      - name: Download Windows desktop artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: aethel-windows-desktop
+          path: desktop
+
+      - name: Silently install and check the desktop executable
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $installer = Get-ChildItem desktop\T3-Code-*-x64.exe | Select-Object -First 1
+          if (-not $installer) { throw 'Windows desktop installer was not produced.' }
+          $header = [System.IO.File]::ReadAllBytes($installer.FullName)[0..1]
+          if ($header[0] -ne 0x4D -or $header[1] -ne 0x5A) { throw 'Installer is not a Windows PE file.' }
+          $installDir = Join-Path $env:RUNNER_TEMP 'T3CodeDesktop'
+          if (Test-Path $installDir) { Remove-Item -Recurse -Force $installDir }
+          $proc = Start-Process -FilePath $installer.FullName -ArgumentList @('/S', "/D=$installDir") -Wait -PassThru
+          if ($proc.ExitCode -ne 0) { throw "Installer exited $($proc.ExitCode)" }
+          $exe = Get-ChildItem $installDir -Recurse -Filter '*.exe' | Where-Object { $_.Name -match 'T3 Code' } | Select-Object -First 1
+          if (-not $exe) { throw "Installed T3 Code executable was not found under $installDir" }
+          $exeHeader = [System.IO.File]::ReadAllBytes($exe.FullName)[0..1]
+          if ($exeHeader[0] -ne 0x4D -or $exeHeader[1] -ne 0x5A) { throw 'Installed app is not a Windows PE file.' }
+          Write-Host "Installed $($exe.FullName)"

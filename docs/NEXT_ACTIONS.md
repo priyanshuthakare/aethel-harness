@@ -16,6 +16,10 @@
 
 Download the `aethel-windows-launcher` artifact from the GitHub Actions `Windows packaged launcher` run. Extract, then `powershell -ExecutionPolicy Bypass -File .\install.ps1`. Keep the extracted folder in place. Daily Codex still needs the existing WSL setup.
 
+## Windows desktop app
+
+Download the `aethel-windows-desktop` artifact from the GitHub Actions `Windows desktop app` run. Run `T3-Code-*-x64.exe`. If SmartScreen blocks the unsigned installer, choose More info, then Run anyway. Open **T3 Code (Beta)**. Set `AETHEL_HARNESS=1` only when the harness should run. Live model turns still need a fresh exact-plan digest.
+
 ## Windows beta
 
 The two-turn approval was consumed and both disposable changes were reversed. No plan or patch is awaiting approval. See [decisions](DECISIONS.md) for digests. Keep this repository private. Before external distribution, the owner must choose the project's license and review third-party notices. Have a new tester complete personal WSL login and check the opening on a physical terminal. Any new live acceptance run needs a new exact plan and approval.
