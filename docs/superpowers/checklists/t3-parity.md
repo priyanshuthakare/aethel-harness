@@ -17,7 +17,7 @@
 ## Still open for full product
 
 - Live T3 desktop/server turn with harness on (all providers)
-- Clean full `vp check` (upstream T3 diagnostics may remain)
+- Local T3 `pnpm check` passed on the patched vendor tree; keep it green after adapter edits
 
 ## Model-free CI for this workstream
 

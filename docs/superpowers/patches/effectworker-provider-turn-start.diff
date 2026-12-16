@@ -9,7 +9,7 @@
  
  const isProviderTurnControlError = Schema.is(ProviderTurnControlService.ProviderTurnControlError);
  
-@@ -274,17 +276,75 @@
+@@ -274,17 +276,74 @@
                      }),
                  ),
                );
@@ -46,7 +46,7 @@
 +                  HarnessGate.assertCanStartTurn({
 +                    aethelHarnessEnabled: AethelHarnessSettings.isEnabled(),
 +                    providerDriver,
-+                    runtimeMode,
++                    ...(runtimeMode === undefined ? {} : { runtimeMode }),
 +                    threadId: effect.threadId,
 +                    runId,
 +                    admission,
@@ -73,15 +73,14 @@
 +                ),
 +              );
 +            }).pipe(
-+              Effect.mapError(
-+                (cause) =>
-+                  isOrchestrationEffectExecutionError(cause)
-+                    ? cause
-+                    : new OrchestrationEffectExecutionError({
-+                        effectId: effect.id,
-+                        effectType: effect.request.type,
-+                        cause,
-+                      }),
++              Effect.mapError((cause) =>
++                isOrchestrationEffectExecutionError(cause)
++                  ? cause
++                  : new OrchestrationEffectExecutionError({
++                      effectId: effect.id,
++                      effectType: effect.request.type,
++                      cause,
++                    }),
                ),
              );
 +            // #endregion aethel-harness

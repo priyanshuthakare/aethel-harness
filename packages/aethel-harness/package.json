@@ -2,6 +2,7 @@
   "name": "@aethel/harness",
   "version": "0.0.0",
   "private": true,
+  "license": "LicenseRef-Aethel-Owner-Pending",
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
@@ -9,13 +10,18 @@
     "./digest": "./src/digest.ts",
     "./contextBudget": "./src/contextBudget.ts",
     "./contextBudgetStore": "./src/contextBudgetStore.ts",
+    "./aethelContextSearch": "./src/aethelContextSearch.ts",
     "./spawnPolicy": "./src/spawnPolicy.ts",
     "./evalFence": "./src/evalFence.ts",
     "./toolResultPresenter": "./src/toolResultPresenter.ts",
     "./harnessGate": "./src/harnessGate.ts",
     "./aethelHarnessSettings": "./src/aethelHarnessSettings.ts",
     "./providers": "./src/providers.ts",
-    "./constants": "./src/constants.ts"
+    "./constants": "./src/constants.ts",
+    "./conversationalTask": "./src/conversationalTask.ts",
+    "./turnValidator": "./src/turnValidator.ts",
+    "./harnessLesson": "./src/harnessLesson.ts",
+    "./harnessTurnLifecycle": "./src/harnessTurnLifecycle.ts"
   },
   "scripts": {
     "test": "node --experimental-strip-types --experimental-sqlite --test src/*.test.ts"

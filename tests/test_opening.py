@@ -52,7 +52,10 @@ class Opening(unittest.IsolatedAsyncioTestCase):
                 await pilot.pause()
                 self.assertIn("Daily", self.app.query_one("#status-bar").content.plain)
                 self.app._handle_slash("/new")
-                await pilot.pause()
+                for _ in range(40):
+                    await pilot.pause(0.05)
+                    if len(self.app.query("#welcome-banner")) == 1:
+                        break
                 self.assertEqual(len(self.app.query("#welcome-banner")), 1)
                 self.app._submit_prompt("hi")
                 await pilot.pause(0.3)

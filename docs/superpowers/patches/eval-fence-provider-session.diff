@@ -1,0 +1,29 @@
+--- a/apps/server/src/orchestration-v2/ProviderSessionManager.ts
++++ b/apps/server/src/orchestration-v2/ProviderSessionManager.ts
+@@ -94,6 +94,7 @@
+ } from "@t3tools/provider-core/server/subagentProjection";
+ import * as AethelMcpPolicy from "../aethel/McpPolicy.ts";
+ import * as AethelToolResultPresenter from "../aethel/ToolResultPresenter.ts";
++import * as EvalFence from "../aethel/EvalFence.ts";
+ import * as ProviderAdapterRegistry from "./ProviderAdapterRegistry.ts";
+ import * as ProjectionStore from "./ProjectionStore.ts";
+ import * as ThreadCommandExecutor from "./ThreadCommandExecutor.ts";
+@@ -3642,6 +3643,18 @@
+             Effect.gen(function* () {
+               const cwd = input.runtimePolicy.cwd;
+               if (cwd !== null) {
++                // #region aethel-harness-eval-fence
++                // Fail closed on forbidden mount/cwd paths when harness is enabled.
++                yield* Effect.try({
++                  try: () => EvalFence.assertMountPathsAllowedIfEnabled([cwd]),
++                  catch: (cause) =>
++                    new ProviderSessionOpenError({
++                      instanceId: input.modelSelection.instanceId,
++                      providerSessionId: input.providerSessionId,
++                      cause,
++                    }),
++                });
++                // #endregion aethel-harness-eval-fence
+                 const workspaceIsDirectory = yield* fileSystem.stat(cwd).pipe(
+                   Effect.map((stat) => stat.type === "Directory"),
+                   Effect.catch((error) => Effect.succeed(error.reason._tag !== "NotFound")),

@@ -21,6 +21,10 @@ aethel doctor
 
 Replace `Ubuntu-24.04` with your distribution name. Append `--user alice` to the install command if you need to select a different ordinary Linux user. Complete sign-in through the native CLI. An existing working WSL file login can be reused. The installer downloads dependencies, verifies Codex hashes, prepares the Hermit runtime and runs a model-free isolation check. The first build may take several minutes.
 
+GitHub Actions builds a Windows zip on the `Windows packaged launcher` workflow. Download the `aethel-windows-launcher` artifact, extract it, then run `powershell -ExecutionPolicy Bypass -File .\install.ps1` from the extracted folder. That install writes the managed launcher and does not modify PATH. Daily Codex setup still uses `python setup_beta.py install`.
+
+For the Aethel Windows desktop app, download the `aethel-windows-desktop` artifact from the `Windows desktop app` workflow and run the `Aethel-*-x64.exe` installer. The installed app is titled **Aethel** and installs to `%LOCALAPPDATA%\Programs\Aethel`. It keeps its own profile in `%APPDATA%\aethel`, its own home in `%USERPROFILE%\.aethel`, the `aethel` command, and a backend port that starts at 4783, so it can stay installed beside the other desktop app. It is an unsigned build with the Aethel harness patches. SmartScreen may ask for More info, then Run anyway. Provider logins stay with the coding agents you already use. No model session starts from the installer. An earlier installer could write into `%LOCALAPPDATA%\Programs\t3code`. If that folder now contains `Aethel.exe`, reinstall the desktop app that already used that folder. Keep `%APPDATA%\t3code-v2` and `%USERPROFILE%\.t3` if that app's history should stay.
+
 The PATH line lasts for this shell. Add `%LOCALAPPDATA%\Aethel\bin` to your Windows user PATH for future windows. Keep the checkout in place. In a separate project directory, start with one command.
 
 ```powershell

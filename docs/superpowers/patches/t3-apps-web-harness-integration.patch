@@ -1,0 +1,8 @@
+# Manual integration (apply in vendor/t3code after copying t3-apps-web-aethel/).
+# See vendor copies on branch cursor/harness-desktop-ui-a8a1 for reference hunks:
+# - apps/web/src/components/chat/ComposerControlsBar.tsx (harness resting block)
+# - apps/web/src/components/chat/ChatComposer.tsx (aethelHarness prop)
+# - apps/web/src/components/ChatView.tsx (hook, banners, prop pass-through)
+# - apps/web/src/components/settings/ToolsSettingsPanel.tsx (harness settings section)
+# - apps/server/src/server.ts (AethelHarnessHttp.layer)
+# - apps/server/src/orchestration-v2/EffectWorker.ts (HarnessTurnHooks)

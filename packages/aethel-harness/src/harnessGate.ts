@@ -20,6 +20,10 @@ export class HarnessBlocked extends Error {
   }
 }
 
+/**
+ * @deprecated Approach B′ — WSL isolation is not part of the T3 turn gate.
+ * Kept for package tests and call-site migration only.
+ */
 export type IsolationStatus = {
   ok: boolean
   backend: string
@@ -27,6 +31,10 @@ export type IsolationStatus = {
   reason: string
 }
 
+/**
+ * @deprecated Approach B′ — not used by EffectWorker; prefer omitting `isolation`.
+ * Kept for package tests and call-site migration only.
+ */
 export type IsolationStatusPort = {
   status: (backend: string) => Promise<IsolationStatus>
 }
@@ -55,13 +63,32 @@ export type AssertCanStartTurnInput = {
 }
 
 /**
- * Prefer durable SQLite ledger when `AETHEL_ADMISSION_DB` is set; else in-memory daily().
+ * Process-scoped in-memory daily admission when `AETHEL_ADMISSION_DB` is unset.
+ * Without this memoization, each EffectWorker turn would get a fresh MemoryStore and
+ * acting:1 would never span turns.
+ */
+let processScopedDailyAdmission: AdmissionService | null = null
+
+/**
+ * Prefer durable SQLite ledger when `AETHEL_ADMISSION_DB` is set; else one
+ * process-scoped in-memory `AdmissionService.daily()` singleton.
  */
 export function createAdmissionFromEnv(
   env: NodeJS.ProcessEnv = process.env,
 ): AdmissionService {
   const path = (env.AETHEL_ADMISSION_DB ?? "").trim()
-  return path ? AdmissionService.openDaily(path) : AdmissionService.daily()
+  if (path) {
+    return AdmissionService.openDaily(path)
+  }
+  if (processScopedDailyAdmission == null) {
+    processScopedDailyAdmission = AdmissionService.daily()
+  }
+  return processScopedDailyAdmission
+}
+
+/** Test-only: drop the process-scoped in-memory admission singleton. */
+export function resetProcessScopedAdmissionForTests(): void {
+  processScopedDailyAdmission = null
 }
 
 const FINISH_OUTCOMES = new Set([
@@ -92,7 +119,10 @@ export function finishTurnLease(
 
 /**
  * Shell out to `aethel --json isolate-status --backend <backend>`.
- * Optional Aethel CLI helper only — not used by the T3 turn gate (Approach B′).
+ *
+ * @deprecated Approach B′ — optional Aethel CLI helper only; not used by the T3
+ * turn gate or the T3 `HarnessGate.ts` adapter re-exports. Kept for package
+ * tests and migration call sites.
  */
 export function createCliIsolationPort(options?: {
   command?: string

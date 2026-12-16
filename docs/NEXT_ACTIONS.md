@@ -1,5 +1,9 @@
 # Next actions
 
+## Harness validator and lesson loop
+
+Owner-approved direction: harness on retrieves verified lessons, validates the finished turn, and keeps a lesson only after a pass and an owner success mark. Spec: [superpowers/specs/2026-12-16-harness-validator-loop-design.md](superpowers/specs/2026-12-16-harness-validator-loop-design.md). **Done:** model-free slice 1 (`npm test` in `packages/aethel-harness`, `demo_harness_validator_loop.mjs`). **Next:** wire desktop turn end (validator UI + owner mark) and run the real project check helper; terminal parity after desktop. No live model turn without a fresh exact-plan digest.
+
 ## Aethel-on-T3 (Approach B′ default)
 
 **B′ (owner-approved):** T3 control plane + Aethel harness; **no WSL turn gate**; **all T3 built-in providers**; **RuntimeMode user-owned** (switchable in T3). Context-mode algorithms stay harness-owned (no ELv2 npm plugin in Codex).
@@ -8,8 +12,17 @@
 - Plan: [superpowers/plans/2026-12-15-aethel-on-t3-bprime.md](superpowers/plans/2026-12-15-aethel-on-t3-bprime.md)
 - Parity: [superpowers/checklists/t3-parity.md](superpowers/checklists/t3-parity.md)
 - Status: [superpowers/EXECUTION_STATUS.md](superpowers/EXECUTION_STATUS.md)
+- Scorecard: [superpowers/scorecards/2026-12-15-bprime-product.md](superpowers/scorecards/2026-12-15-bprime-product.md) (~95% model-free / ~78% full)
 
-**Wake:** `bash scripts/smoke_harness_preview.sh`. Remaining: live T3 desktop multi-provider exercise; clean `vp check`. No live model turns without a fresh exact-plan digest.
+**Wake:** `bash scripts/smoke_harness_preview.sh`. Model-free B′ preview is usable. Local T3 `pnpm check` passed after relinking the worktree harness package. Headless `t3 serve` + `t3 project add` worked with zero model sessions. **Owner hard block:** live T3 desktop multi-provider turns. Remaining wires: PreToolGate live PSM dispatch; live provider `tools/list`; digest RuntimeRequest fields. No live model turns without a fresh exact-plan digest.
+
+## Windows packaged launcher
+
+Download the `aethel-windows-launcher` artifact from the GitHub Actions `Windows packaged launcher` run. Extract, then `powershell -ExecutionPolicy Bypass -File .\install.ps1`. Keep the extracted folder in place. Daily Codex still needs the existing WSL setup.
+
+## Windows desktop app
+
+Download the `aethel-windows-desktop` artifact from the GitHub Actions `Windows desktop app` run, or use a **GitHub Release** from workflow *Aethel desktop release* (tag `desktop/v*`) for in-app updates — see [DESKTOP_UPDATES.md](DESKTOP_UPDATES.md). Run `Aethel-*-x64.exe`. The installer writes `%LOCALAPPDATA%\Programs\Aethel`, keeps `%APPDATA%\aethel` and `%USERPROFILE%\.aethel`, and does not use the other desktop app's program folder, profile, home, `t3` command, or port 3773. If SmartScreen blocks the unsigned installer, choose More info, then Run anyway. Open **Aethel**. Set `AETHEL_HARNESS=1` only when the harness should run. Live model turns still need a fresh exact-plan digest. If an earlier installer wrote `Aethel.exe` into `%LOCALAPPDATA%\Programs\t3code`, reinstall the desktop app that already used that folder and keep `%APPDATA%\t3code-v2` plus `%USERPROFILE%\.t3`.
 
 ## Windows beta
 

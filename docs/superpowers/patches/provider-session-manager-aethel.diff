@@ -1,8 +1,6 @@
-diff --git a/apps/server/src/orchestration-v2/ProviderSessionManager.ts b/apps/server/src/orchestration-v2/ProviderSessionManager.ts
-index 5bf56fc5..7d7c8d04 100644
 --- a/apps/server/src/orchestration-v2/ProviderSessionManager.ts
 +++ b/apps/server/src/orchestration-v2/ProviderSessionManager.ts
-@@ -92,6 +92,8 @@ import {
+@@ -92,6 +92,8 @@
    endOrphanedNativeSubagent,
    endRunlessRootTurns,
  } from "@t3tools/provider-core/server/subagentProjection";
@@ -11,7 +9,7 @@ index 5bf56fc5..7d7c8d04 100644
  import * as ProviderAdapterRegistry from "./ProviderAdapterRegistry.ts";
  import * as ProjectionStore from "./ProjectionStore.ts";
  import * as ThreadCommandExecutor from "./ThreadCommandExecutor.ts";
-@@ -605,9 +607,13 @@ export const layerWithOptions = (
+@@ -605,9 +607,14 @@
              const mcpProject = {
                id: thread.projectId,
                servers: new Set(
@@ -19,7 +17,8 @@ index 5bf56fc5..7d7c8d04 100644
 -                  settings.projectSettingsOverrides[thread.projectId]?.mcpServers ?? {},
 -                ).flatMap(([name, config]) => (config.transport ? [name] : [])),
 +                // #region aethel-harness-mcp
-+                AethelMcpPolicy.filterProjectMcpServers(
++                // Allowlist project names; inject aethel-context when the stdio script resolves.
++                AethelMcpPolicy.projectMcpServerNamesForSession(
 +                  Object.entries(
 +                    settings.projectSettingsOverrides[thread.projectId]?.mcpServers ?? {},
 +                  ).flatMap(([name, config]) => (config.transport ? [name] : [])),
@@ -28,15 +27,41 @@ index 5bf56fc5..7d7c8d04 100644
                ),
              };
              const entries = Object.values(settings.projectSettingsOverrides);
-@@ -3429,12 +3435,18 @@ export const layerWithOptions = (
+@@ -632,7 +639,12 @@
+                   // Project tool settings are keyed by id, so they apply without the project.
+                   tools: yield* withEnvironmentReferences(
+                     threadId,
+-                    resolveAgentTools(settings, thread.projectId, thread.toolOverrides),
++                    // #region aethel-harness-mcp-launch
++                    // Providers start mcpSession.tools.servers — filter + inject here.
++                    AethelMcpPolicy.applyHarnessMcpPolicy(
++                      resolveAgentTools(settings, thread.projectId, thread.toolOverrides),
++                    ),
++                    // #endregion aethel-harness-mcp-launch
+                   ),
+                 };
+             }
+@@ -643,7 +655,11 @@
+               device: settings.enableDeviceSupport && effective.enableAgentDeviceAccess,
+               tools: yield* withEnvironmentReferences(
+                 threadId,
+-                resolveAgentTools(settings, thread.projectId, thread.toolOverrides),
++                // #region aethel-harness-mcp-launch
++                AethelMcpPolicy.applyHarnessMcpPolicy(
++                  resolveAgentTools(settings, thread.projectId, thread.toolOverrides),
++                ),
++                // #endregion aethel-harness-mcp-launch
+               ),
+             };
+           }).pipe(
+@@ -3429,12 +3445,17 @@
                            !current.attachedThreadIds.has(threadId))
                        )
                          return;
 +                      // #region aethel-harness-presenter
 +                      // Stub large command_execution outputs before model-visible ingest.
-+                      const ingestEvent = AethelToolResultPresenter.maybePresentTurnItemUpdated(
-+                        event,
-+                      );
++                      const ingestEvent =
++                        AethelToolResultPresenter.maybePresentTurnItemUpdated(event);
 +                      // #endregion aethel-harness-presenter
                        yield* providerEventIngestor
                          .ingestNormalized({

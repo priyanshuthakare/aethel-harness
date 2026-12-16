@@ -1,12 +1,24 @@
 # Project state
 
+## Harness validator and lesson loop, December 16, 2026
+
+The owner approved the turn lifecycle: retrieve verified lessons, validate the finished turn, and keep a lesson only after a validator pass and an owner success mark. The desktop app is the primary surface. **Slice 1 (model-free)** lives in `packages/aethel-harness` (`turnValidator`, `harnessLesson`, `harnessTurnLifecycle`) with `scripts/demo_harness_validator_loop.mjs`. Desktop post-turn UI and live project-check execution are not wired yet. See [the design](superpowers/specs/2026-12-16-harness-validator-loop-design.md). No live model session was started for this work.
+
 ## Aethel-on-T3 planning, December 15, 2026
 
 Approach **B′** (owner-approved): T3 Code as control plane; Aethel harness for admission, digests, MCP/context; **T3 provider-native RuntimeMode** (user switches modes — not harness-capped); **no WSL turn-start gate**; **all T3 built-in providers**. Context-mode algorithms stay harness-owned (not the ELv2 npm plugin).
 
 **T3 sandbox research** ([research note](superpowers/research/2026-12-15-t3-sandbox-and-providers.md)): T3 has no first-party OS sandbox. Isolation is provider-native via `RuntimeMode` → adapter `sandboxPolicy`. Built-ins: codex, claudeAgent, cursor, fx, opencode, antigravity, kiro, pi, muse, acpRegistry.
 
-**Preview:** `bash scripts/smoke_harness_preview.sh`. See [OVERNIGHT_PREVIEW.md](superpowers/OVERNIGHT_PREVIEW.md) and [EXECUTION_STATUS.md](superpowers/EXECUTION_STATUS.md). Remaining: live T3 desktop multi-provider exercise; clean `vp check`. No live model sessions in this pass.
+**Preview:** `bash scripts/smoke_harness_preview.sh`. Scorecard: [2026-12-15-bprime-product.md](superpowers/scorecards/2026-12-15-bprime-product.md) (~95% model-free / ~78% full). Local T3 `pnpm check` passed; headless `t3 serve` + project add worked. Open wires: PreToolGate live PSM dispatch; live provider `tools/list`; digest RuntimeRequest honestly blocked. Hard block: live T3 desktop multi-provider turns. No live model sessions in this pass.
+
+## Windows packaged launcher, December 16, 2026
+
+GitHub Actions workflow `.github/workflows/windows-launcher.yml` builds `aethel-windows-launcher-<version>.zip` on `windows-latest`. The zip is a relocatable checkout plus `install.ps1`. It does not bundle Python, WSL, Docker, Codex, or logins. Daily Codex isolation remains `setup_beta.py`.
+
+## Windows desktop app, December 16, 2026
+
+GitHub Actions workflow `.github/workflows/windows-desktop.yml` applies the Aethel harness patches and packages an unsigned Windows x64 NSIS installer. The installed window is **Aethel**. The installer uses `%LOCALAPPDATA%\Programs\Aethel`, profile `%APPDATA%\aethel`, backend home `%USERPROFILE%\.aethel`, WSL and SSH state under `$HOME/.aethel`, the `aethel` command, and backend port 4783. It can stay installed beside the other desktop app. The build embeds the Linux CLI archive as the managed WSL runtime. Live provider turns still need a fresh exact-plan digest. The earlier installer could write into the other app's program folder; that install needs the other app reinstalled after `Aethel.exe` is removed from `%LOCALAPPDATA%\Programs\t3code`.
 
 ## Windows beta, December 15, 2026
 

@@ -1,0 +1,74 @@
+name: Windows packaged launcher
+
+on:
+  push:
+    branches:
+      - main
+      - "cursor/**"
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: Package Windows launcher
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Setup uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+
+      - name: Install locked terminal dependencies
+        shell: pwsh
+        run: uv sync --frozen --no-install-project --python (Get-Command python).Source
+
+      - name: Run the local suite
+        shell: pwsh
+        run: .\.venv\Scripts\python.exe -m unittest discover -s tests
+
+      - name: Build the packaged launcher zip
+        shell: pwsh
+        run: .\.venv\Scripts\python.exe scripts/package_windows_launcher.py --out dist
+
+      - name: Install and smoke the packaged launcher
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $extract = Join-Path $env:RUNNER_TEMP 'aethel-windows-launcher'
+          if (Test-Path $extract) { Remove-Item -Recurse -Force $extract }
+          New-Item -ItemType Directory -Path $extract | Out-Null
+          $zip = Get-ChildItem dist\aethel-windows-launcher-*.zip | Select-Object -First 1
+          if (-not $zip) { throw 'Windows launcher zip was not produced.' }
+          Expand-Archive -Path $zip.FullName -DestinationPath $extract
+          $payload = Get-ChildItem $extract -Directory | Select-Object -First 1
+          if (-not $payload) { throw 'Windows launcher zip had no payload directory.' }
+          Set-Location $payload.FullName
+          powershell -ExecutionPolicy Bypass -File .\install.ps1
+          $launcher = Join-Path $env:LOCALAPPDATA 'Aethel\bin\aethel.cmd'
+          if (-not (Test-Path $launcher)) { throw "Managed launcher missing at $launcher" }
+          $version = & $launcher --version
+          if ($LASTEXITCODE -ne 0) { throw "Packaged launcher --version failed: $version" }
+          Write-Host $version
+          $portable = & .\aethel.cmd --version
+          if ($LASTEXITCODE -ne 0) { throw "Portable aethel.cmd --version failed: $portable" }
+          Write-Host $portable
+
+      - name: Upload Windows launcher artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: aethel-windows-launcher
+          path: dist/aethel-windows-launcher-*.zip
+          if-no-files-found: error
+          retention-days: 14

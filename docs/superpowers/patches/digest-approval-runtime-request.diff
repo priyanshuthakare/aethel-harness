@@ -1,0 +1,25 @@
+# NO OPERATIONAL PATCH — fail-closed placeholder
+#
+# Region marker reserved for a future RuntimeRequest digest wire:
+#   #region aethel-harness-digest
+#   #endregion aethel-harness-digest
+#
+# Investigated sites (pinned T3 research tree):
+# - apps/server/src/orchestration-v2/RuntimeRequestService.ts
+#     RuntimeRequestServiceV2.respond (~L78–123)
+# - apps/server/src/orchestration-v2/ProviderSessionManager.ts
+#     session runtime respondToRuntimeRequest (~L3088–3095)
+#
+# Why this file is not a unified diff:
+# OrchestrationV2RuntimeRequest + respondToRuntimeRequest input expose
+# decision/feedback/answers only. There is no staged batch for
+# approvalDigest(...) and no userProvidedDigest from the approval UI.
+# Fabricating those arguments would create a false apply gate.
+#
+# setup_t3_harness.sh: AETHEL_APPLY_DIGEST_PATCH=1 exits non-zero and points here.
+# See t3-digest-apply.md for the full investigation and future call shape.
+#
+# When a real digest pair lands, replace this placeholder with a patch that:
+# 1. imports ../aethel/DigestApproval.ts
+# 2. wraps assertApplyAllowedIfEnabled inside #region aethel-harness-digest
+# 3. runs only on filesystem-mutating accept paths with real provided/expected

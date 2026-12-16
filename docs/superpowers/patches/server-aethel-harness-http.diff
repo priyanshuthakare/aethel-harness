@@ -1,0 +1,18 @@
+--- a/apps/server/src/server.ts
++++ b/apps/server/src/server.ts
+@@ -50,6 +50,7 @@ import {
+ import { pointServicePathAtRuntime, resolveLauncherPath } from "./cloud/pinnedRuntime.ts";
+ import { fixPath } from "./os-jank.ts";
+ import * as Ws from "./ws.ts";
++import * as AethelHarnessHttp from "./aethel/HarnessHttp.ts";
+ import * as AgentScopeLive from "./process/agentScope.ts";
+ import * as ExternalLauncher from "./process/externalLauncher.ts";
+ import * as AsarSafeFileSystem from "./AsarSafeFileSystem.ts";
+@@ -1003,6 +1004,7 @@ const layerMakeRoutes = Layer.mergeAll(
+     ServerHttp.layerStaticAndDevRoute,
+     Ws.layer,
+     speechStreamRouteLayer,
++    AethelHarnessHttp.layer,
+     SpeechSynthesisStreams.speechSynthesisAudioRouteLayer,
+   ),
+   McpGatewayHttp.layer.pipe(

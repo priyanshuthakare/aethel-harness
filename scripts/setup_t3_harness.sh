@@ -12,9 +12,22 @@ AETHEL_SRC_DIR="$ROOT/docs/superpowers/patches/t3-apps-server-aethel"
 GATE_SRC="$AETHEL_SRC_DIR/HarnessGate.ts"
 EFFECT_PATCH="$ROOT/docs/superpowers/patches/effectworker-provider-turn-start.diff"
 PSM_PATCH="$ROOT/docs/superpowers/patches/provider-session-manager-aethel.diff"
+EVAL_FENCE_PATCH="$ROOT/docs/superpowers/patches/eval-fence-provider-session.diff"
 
 echo "Aethel root: $ROOT"
 echo "T3 target:  $T3_DIR (ref $T3_REF)"
+
+# DigestApproval RuntimeRequest wire: fail closed until a real userProvidedDigest/expected
+# pair exists on respond (see docs/superpowers/patches/t3-digest-apply.md).
+# Checked before any vendor mutation so a refused flag does not partially apply.
+if [[ "${AETHEL_APPLY_DIGEST_PATCH:-0}" == "1" ]]; then
+  echo "error: AETHEL_APPLY_DIGEST_PATCH=1 refused — no safe RuntimeRequest digest call-site yet" >&2
+  echo "  investigated: RuntimeRequestService.respond + ProviderSessionManager respondToRuntimeRequest (~L3088)" >&2
+  echo "  respond carries decision/feedback/answers only; inventing digests would be a false gate" >&2
+  echo "  placeholder: docs/superpowers/patches/digest-approval-runtime-request.diff" >&2
+  echo "  see: docs/superpowers/patches/t3-digest-apply.md" >&2
+  exit 1
+fi
 
 if [[ ! -d "$HARNESS_PKG" ]]; then
   echo "error: missing $HARNESS_PKG — build packages/aethel-harness first" >&2
@@ -64,10 +77,21 @@ if git -C "$T3_DIR" rev-parse --git-dir >/dev/null 2>&1; then
   fi
 fi
 
-# Link harness package into T3 packages/ (pnpm-workspace packages/* picks it up)
+# Link harness package into T3 packages/ (pnpm-workspace packages/* picks it up).
+# Replace a stale symlink so T3 typechecks the checkout that ran setup.
 mkdir -p "$T3_DIR/packages"
-if [[ ! -e "$T3_DIR/packages/aethel-harness" ]]; then
-  ln -s "$HARNESS_PKG" "$T3_DIR/packages/aethel-harness"
+HARNESS_LINK="$T3_DIR/packages/aethel-harness"
+if [[ -L "$HARNESS_LINK" ]]; then
+  current="$(readlink -f "$HARNESS_LINK" 2>/dev/null || true)"
+  want="$(readlink -f "$HARNESS_PKG")"
+  if [[ "$current" != "$want" ]]; then
+    ln -sfn "$HARNESS_PKG" "$HARNESS_LINK"
+    echo "relinked packages/aethel-harness -> $HARNESS_PKG (was $current)"
+  else
+    echo "packages/aethel-harness already linked to $HARNESS_PKG"
+  fi
+elif [[ ! -e "$HARNESS_LINK" ]]; then
+  ln -s "$HARNESS_PKG" "$HARNESS_LINK"
   echo "linked packages/aethel-harness -> $HARNESS_PKG"
 else
   echo "packages/aethel-harness already present"
@@ -91,12 +115,101 @@ else:
 PY
 fi
 
+# Keep the Effect-free Aethel package out of T3 fmt/lint (node:test, no Effect).
+VITE_CFG="$T3_DIR/vite.config.ts"
+if [[ -f "$VITE_CFG" ]] && command -v python3 >/dev/null 2>&1; then
+  python3 - "$VITE_CFG" <<'PY'
+from pathlib import Path
+import sys
+p = Path(sys.argv[1])
+text = p.read_text()
+needle = '"packages/aethel-harness/**"'
+if needle in text:
+    print("vite.config.ts already ignores packages/aethel-harness")
+else:
+    old = '''    ignorePatterns: [
+      ".repos/**",'''
+    new = '''    ignorePatterns: [
+      "packages/aethel-harness",
+      "packages/aethel-harness/**",
+      ".repos/**",'''
+    if old not in text:
+        raise SystemExit("vite.config.ts fmt ignorePatterns block not found")
+    text = text.replace(old, new, 1)
+    old = '''    ignorePatterns: [
+      ".repos",'''
+    new = '''    ignorePatterns: [
+      "packages/aethel-harness",
+      "packages/aethel-harness/**",
+      ".repos",'''
+    if old not in text:
+        raise SystemExit("vite.config.ts lint ignorePatterns block not found")
+    text = text.replace(old, new, 1)
+    p.write_text(text)
+    print("vite.config.ts ignores packages/aethel-harness for fmt/lint")
+PY
+fi
+
 # Install Effect-free Aethel adapters into T3 server tree
 mkdir -p "$T3_DIR/apps/server/src/aethel"
-for adapter in HarnessGate.ts AethelHarnessSettings.ts McpPolicy.ts ToolResultPresenter.ts EvalFence.ts; do
+REQUIRED_ADAPTERS=(HarnessGate.ts AethelHarnessSettings.ts McpPolicy.ts ToolResultPresenter.ts EvalFence.ts)
+OPTIONAL_ADAPTERS=(PreToolGate.ts DigestApproval.ts AethelContextMcp.ts)
+for adapter in "${REQUIRED_ADAPTERS[@]}"; do
+  if [[ ! -f "$AETHEL_SRC_DIR/$adapter" ]]; then
+    echo "error: missing adapter source $AETHEL_SRC_DIR/$adapter" >&2
+    exit 1
+  fi
+  cp "$AETHEL_SRC_DIR/$adapter" "$T3_DIR/apps/server/src/aethel/$adapter"
+  echo "installed apps/server/src/aethel/$adapter"
+done
+for adapter in "${OPTIONAL_ADAPTERS[@]}"; do
   if [[ -f "$AETHEL_SRC_DIR/$adapter" ]]; then
     cp "$AETHEL_SRC_DIR/$adapter" "$T3_DIR/apps/server/src/aethel/$adapter"
     echo "installed apps/server/src/aethel/$adapter"
+  fi
+done
+DESKTOP_UI_ADAPTERS=(
+  HarnessThreadState.ts
+  HarnessTurnHooks.ts
+  HarnessHttp.ts
+  HarnessWorkspace.ts
+  HarnessProjectCheck.ts
+  HarnessLessonPersistence.ts
+  HarnessEffectWorkerBridge.ts
+)
+for adapter in "${DESKTOP_UI_ADAPTERS[@]}"; do
+  if [[ -f "$AETHEL_SRC_DIR/$adapter" ]]; then
+    cp "$AETHEL_SRC_DIR/$adapter" "$T3_DIR/apps/server/src/aethel/$adapter"
+    echo "installed apps/server/src/aethel/$adapter"
+  fi
+done
+WEB_AETHEL_SRC="$ROOT/docs/superpowers/patches/t3-apps-web-aethel"
+if [[ -d "$WEB_AETHEL_SRC" ]]; then
+  mkdir -p "$T3_DIR/apps/web/src/components/aethel"
+  cp -a "$WEB_AETHEL_SRC/"*.ts "$WEB_AETHEL_SRC/"*.tsx "$T3_DIR/apps/web/src/components/aethel/" 2>/dev/null || true
+  echo "installed apps/web/src/components/aethel/* (desktop harness UI modules)"
+fi
+WEB_PKG="$T3_DIR/apps/web/package.json"
+if [[ -f "$WEB_PKG" ]] && command -v python3 >/dev/null 2>&1; then
+  python3 - "$WEB_PKG" <<'PY'
+import json, sys
+from pathlib import Path
+p = Path(sys.argv[1])
+data = json.loads(p.read_text())
+deps = data.setdefault("dependencies", {})
+if deps.get("@aethel/harness") != "workspace:*":
+    deps["@aethel/harness"] = "workspace:*"
+    p.write_text(json.dumps(data, indent=2) + "\n")
+    print("added apps/web dependency @aethel/harness workspace:*")
+else:
+    print("apps/web already depends on @aethel/harness")
+PY
+fi
+# Fail closed if EvalFence (or any required adapter) did not land
+for adapter in "${REQUIRED_ADAPTERS[@]}"; do
+  if [[ ! -f "$T3_DIR/apps/server/src/aethel/$adapter" ]]; then
+    echo "error: adapter copy failed for apps/server/src/aethel/$adapter" >&2
+    exit 1
   fi
 done
 
@@ -111,22 +224,34 @@ apply_marked_patch() {
     echo "  patch file: $patch_file"
     return 0
   fi
-  if [[ ! -f "$patch_file" || ! -f "$target" ]]; then
-    echo "warning: missing $label patch or target; skip" >&2
-    return 0
+  if [[ ! -f "$patch_file" ]]; then
+    echo "error: $env_flag=1 but missing $label patch file: $patch_file" >&2
+    exit 1
+  fi
+  if [[ ! -f "$target" ]]; then
+    echo "error: $env_flag=1 but missing $label target: $target" >&2
+    exit 1
   fi
   if grep -q "$marker" "$target"; then
     echo "$label already contains $marker — skip patch"
     return 0
   fi
   if ! command -v patch >/dev/null 2>&1; then
-    echo "warning: patch(1) not found; leave $label untouched" >&2
-    return 0
+    echo "error: $env_flag=1 but patch(1) not found; cannot apply $label" >&2
+    exit 1
   fi
-  (cd "$T3_DIR" && patch -p1 --forward < "$patch_file") || {
-    echo "warning: $label patch did not apply cleanly; see $patch_file" >&2
-  }
+  if ! (cd "$T3_DIR" && patch -p1 --forward < "$patch_file"); then
+    echo "error: $label patch did not apply cleanly; see $patch_file" >&2
+    exit 1
+  fi
+  if ! grep -q "$marker" "$target"; then
+    echo "error: $env_flag=1 but $label marker '$marker' missing after apply" >&2
+    exit 1
+  fi
+  echo "$label patch applied"
 }
+
+echo "DigestApproval RuntimeRequest patch not applied (set AETHEL_APPLY_DIGEST_PATCH=1 fails closed until digest pair exists)"
 
 # Optional: apply EffectWorker + ProviderSessionManager patches (idempotent markers)
 apply_marked_patch \
@@ -143,6 +268,46 @@ apply_marked_patch \
   "$PSM_PATCH" \
   AETHEL_APPLY_PROVIDER_SESSION_PATCH
 
+apply_marked_patch \
+  "EvalFence" \
+  '#region aethel-harness-eval-fence' \
+  "$T3_DIR/apps/server/src/orchestration-v2/ProviderSessionManager.ts" \
+  "$EVAL_FENCE_PATCH" \
+  AETHEL_APPLY_EVAL_FENCE_PATCH
+
+HARNESS_HTTP_PATCH="$ROOT/docs/superpowers/patches/server-aethel-harness-http.diff"
+apply_marked_patch \
+  "AethelHarnessHttp" \
+  'AethelHarnessHttp' \
+  "$T3_DIR/apps/server/src/server.ts" \
+  "$HARNESS_HTTP_PATCH" \
+  AETHEL_APPLY_HARNESS_HTTP_PATCH
+
+WEB_CHATVIEW_PATCH="$ROOT/docs/superpowers/patches/t3-apps-web-chatview-harness.diff"
+if [[ "${AETHEL_APPLY_WEB_HARNESS_UI:-0}" == "1" ]]; then
+  if [[ ! -f "$WEB_CHATVIEW_PATCH" ]]; then
+    echo "error: AETHEL_APPLY_WEB_HARNESS_UI=1 but missing $WEB_CHATVIEW_PATCH" >&2
+    exit 1
+  fi
+  if ! command -v patch >/dev/null 2>&1; then
+    echo "error: AETHEL_APPLY_WEB_HARNESS_UI=1 but patch(1) not found" >&2
+    exit 1
+  fi
+  if (cd "$T3_DIR" && patch -p1 --forward < "$WEB_CHATVIEW_PATCH"); then
+    echo "web harness UI integration patch applied"
+  else
+    echo "warning: web harness UI patch did not apply cleanly (may already be applied)" >&2
+  fi
+fi
+
+TURN_HOOKS_PATCH="$ROOT/docs/superpowers/patches/effectworker-harness-turn-hooks.diff"
+apply_marked_patch \
+  "EffectWorkerHarnessTurnHooks" \
+  'HarnessTurnHooks.onTurnGateStart' \
+  "$T3_DIR/apps/server/src/orchestration-v2/EffectWorker.ts" \
+  "$TURN_HOOKS_PATCH" \
+  AETHEL_APPLY_HARNESS_TURN_HOOKS_PATCH
+
 PATCH_DIR="$ROOT/docs/superpowers/patches"
 mkdir -p "$PATCH_DIR"
 cat > "$PATCH_DIR/t3-local-link.md" <<EOF
@@ -153,15 +318,18 @@ Generated by \`scripts/setup_t3_harness.sh\`.
 - T3 checkout: \`$T3_DIR\`
 - Ref requested: \`$T3_REF\`
 - Harness package linked at \`packages/aethel-harness\`
-- Adapters: \`apps/server/src/aethel/{HarnessGate,McpPolicy,ToolResultPresenter}.ts\`
+- Adapters: \`apps/server/src/aethel/{HarnessGate,AethelHarnessSettings,McpPolicy,ToolResultPresenter,EvalFence,PreToolGate,DigestApproval,AethelContextMcp}.ts\`
+- Pre-tool: single adapter \`PreToolGate.ts\` (\`DecidePreTool.ts\` removed as duplicate)
+- Digest RuntimeRequest apply: \`AETHEL_APPLY_DIGEST_PATCH=1\` fails closed until digest pair exists (see t3-digest-apply.md)
 
 Next:
 1. Node 22 is enough for \`@aethel/harness\` tests; full T3 \`vp\` may want Node 26.
 2. \`cd packages/aethel-harness && npm test\` (from Aethel root or the linked path).
 3. Set \`AETHEL_HARNESS=1\` only after EffectWorker + ProviderSessionManager patches are applied.
-4. Apply patches:
-   \`AETHEL_APPLY_EFFECTWORKER_PATCH=1 AETHEL_APPLY_PROVIDER_SESSION_PATCH=1 bash scripts/setup_t3_harness.sh\`
-5. Keep Aethel Textual as default until \`docs/superpowers/checklists/t3-parity.md\` is complete.
+4. Apply patches (fails if a requested patch is missing or does not land):
+   \`AETHEL_APPLY_EFFECTWORKER_PATCH=1 AETHEL_APPLY_PROVIDER_SESSION_PATCH=1 AETHEL_APPLY_EVAL_FENCE_PATCH=1 bash scripts/setup_t3_harness.sh\`
+5. \`AETHEL_APPLY_DIGEST_PATCH=1\` is intentionally fail-closed until RuntimeRequest carries userProvidedDigest/expected.
+6. Keep Aethel Textual as default until live T3 desktop + clean \`vp check\` land (model-free parity is 10/10).
 EOF
 
 echo "setup complete"

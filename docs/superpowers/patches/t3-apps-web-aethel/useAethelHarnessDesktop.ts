@@ -1,0 +1,93 @@
+import type { HarnessAspects, HarnessThreadActivity, ResolvedHarnessSettings } from "@aethel/harness";
+import { useEffect, useState } from "react";
+
+import { useEnvironmentHttpBaseUrl } from "~/state/environments";
+import {
+  fetchHarnessSettings,
+  fetchHarnessThread,
+  postHarnessOwnerMark,
+  putHarnessSettings,
+} from "./aethelHarnessApi";
+
+const DEFAULT_RESOLVED: ResolvedHarnessSettings = {
+  masterEnabled: false,
+  envForced: false,
+  aspects: { protect: true, remember: true, check: true },
+};
+
+export function useAethelHarnessDesktop(input: {
+  environmentId: string | null;
+  projectRoot: string | null;
+  threadId: string | null;
+}) {
+  const baseUrl = useEnvironmentHttpBaseUrl(input.environmentId);
+  const [resolved, setResolved] = useState<ResolvedHarnessSettings>(DEFAULT_RESOLVED);
+  const [aspects, setAspects] = useState<HarnessAspects>(DEFAULT_RESOLVED.aspects);
+  const [activity, setActivity] = useState<HarnessThreadActivity>({
+    phase: "idle",
+    updatedAt: new Date(0).toISOString(),
+  });
+  const [pendingReview, setPendingReview] =
+    useState<import("./aethelHarnessApi").HarnessThreadResponse["record"]["pendingReview"]>(null);
+  const [refreshKey, setRefreshKey] = useState(0);
+
+  useEffect(() => {
+    if (!baseUrl) return;
+    let cancelled = false;
+    void fetchHarnessSettings(baseUrl, input.projectRoot).then((data) => {
+      if (cancelled || !data) return;
+      setResolved(data.resolved);
+      setAspects(data.resolved.aspects);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [baseUrl, input.projectRoot, refreshKey]);
+
+  useEffect(() => {
+    if (!baseUrl || !input.threadId) return;
+  const pollMs = resolved.masterEnabled ? 1500 : 8000;
+    let cancelled = false;
+    const tick = () => {
+      void fetchHarnessThread(baseUrl, input.projectRoot, input.threadId!).then((data) => {
+        if (cancelled || !data) return;
+        setResolved(data.resolved);
+        setActivity(data.record.activity);
+        setPendingReview(data.record.pendingReview);
+      });
+    };
+    tick();
+    const id = window.setInterval(tick, pollMs);
+    return () => {
+      cancelled = true;
+      window.clearInterval(id);
+    };
+  }, [baseUrl, input.projectRoot, input.threadId, resolved.masterEnabled, refreshKey]);
+
+  const saveSettings = async (next: { enabled: boolean; aspects: HarnessAspects }) => {
+    if (!baseUrl) return;
+    const data = await putHarnessSettings(baseUrl, input.projectRoot, next);
+    if (data) {
+      setResolved(data.resolved);
+      setAspects(data.resolved.aspects);
+    }
+    setRefreshKey((k) => k + 1);
+  };
+
+  const submitOwnerMark = async (mark: "successful" | "not_successful") => {
+    if (!baseUrl || !input.threadId) return;
+    await postHarnessOwnerMark(baseUrl, input.projectRoot, input.threadId, mark);
+    setRefreshKey((k) => k + 1);
+  };
+
+  return {
+    baseUrl,
+    resolved,
+    aspects,
+    activity,
+    pendingReview,
+    saveSettings,
+    submitOwnerMark,
+    refresh: () => setRefreshKey((k) => k + 1),
+  };
+}
