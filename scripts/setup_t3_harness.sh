@@ -275,6 +275,31 @@ apply_marked_patch \
   "$HARNESS_HTTP_PATCH" \
   AETHEL_APPLY_HARNESS_HTTP_PATCH
 
+WEB_CHATVIEW_PATCH="$ROOT/docs/superpowers/patches/t3-apps-web-chatview-harness.diff"
+if [[ "${AETHEL_APPLY_WEB_HARNESS_UI:-0}" == "1" ]]; then
+  if [[ ! -f "$WEB_CHATVIEW_PATCH" ]]; then
+    echo "error: AETHEL_APPLY_WEB_HARNESS_UI=1 but missing $WEB_CHATVIEW_PATCH" >&2
+    exit 1
+  fi
+  if ! command -v patch >/dev/null 2>&1; then
+    echo "error: AETHEL_APPLY_WEB_HARNESS_UI=1 but patch(1) not found" >&2
+    exit 1
+  fi
+  if (cd "$T3_DIR" && patch -p1 --forward < "$WEB_CHATVIEW_PATCH"); then
+    echo "web harness UI integration patch applied"
+  else
+    echo "warning: web harness UI patch did not apply cleanly (may already be applied)" >&2
+  fi
+fi
+
+TURN_HOOKS_PATCH="$ROOT/docs/superpowers/patches/effectworker-harness-turn-hooks.diff"
+apply_marked_patch \
+  "EffectWorkerHarnessTurnHooks" \
+  'HarnessTurnHooks.onTurnGateStart' \
+  "$T3_DIR/apps/server/src/orchestration-v2/EffectWorker.ts" \
+  "$TURN_HOOKS_PATCH" \
+  AETHEL_APPLY_HARNESS_TURN_HOOKS_PATCH
+
 PATCH_DIR="$ROOT/docs/superpowers/patches"
 mkdir -p "$PATCH_DIR"
 cat > "$PATCH_DIR/t3-local-link.md" <<EOF

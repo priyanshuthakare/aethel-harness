@@ -1,0 +1,160 @@
+--- a/apps/web/src/components/chat/ComposerControlsBar.tsx
++++ b/apps/web/src/components/chat/ComposerControlsBar.tsx
+@@ -31,6 +31,8 @@ import {
+ } from "./ComposerModelEffort";
+ import type { useComposerProviderModel } from "./useComposerProviderModel";
+ import { resolveComposerControlsOwnership } from "./composerControlsOwnership";
++import { AethelHarnessComposerControl } from "../aethel/AethelHarnessComposerControl";
++import type { HarnessAspects, HarnessThreadActivity, ResolvedHarnessSettings } from "@aethel/harness";
+ 
+ /**
+  * The composer footer controls: the model picker (which also holds effort, speed and
+@@ -88,6 +90,12 @@ export function ComposerControlsBar(props: {
+   modelPickerOpen: boolean;
+   onModelPickerOpenChange: (open: boolean) => void;
+   modelPickerIconClassName: string | undefined;
+   getModelDisabledReason: ChatComposerProps["getModelDisabledReason"];
++  aethelHarness?: {
++    resolved: ResolvedHarnessSettings;
++    aspects: HarnessAspects;
++    activity: HarnessThreadActivity;
++    onSave: (next: { enabled: boolean; aspects: HarnessAspects }) => void;
++  };
+ }) {
+   const {
+     environmentId,
+@@ -168,6 +176,18 @@ export function ComposerControlsBar(props: {
+   const effort = describeComposerEffort(traitsInput, props.effortDisplay, controlSize, m);
+   const restingBlockDefs = showModeBlock
+     ? [
++        ...(props.aethelHarness
++          ? [
++              {
++                id: "aethel-harness",
++                content: (
++                  <AethelHarnessComposerControl size={controlSize} {...props.aethelHarness} />
++                ),
++              },
++            ]
++          : []),
+         {
+           id: "mode",
+           content: (
+--- a/apps/web/src/components/chat/ChatComposer.tsx
++++ b/apps/web/src/components/chat/ChatComposer.tsx
+@@ -493,6 +493,15 @@ export interface ChatComposerProps {
+   canSteer: boolean;
+   bannerItems: readonly ComposerBannerStackItem[];
++  aethelHarness?: {
++    readonly resolved: import("@aethel/harness").ResolvedHarnessSettings;
++    readonly aspects: import("@aethel/harness").HarnessAspects;
++    readonly activity: import("@aethel/harness").HarnessThreadActivity;
++    readonly onSave: (next: {
++      enabled: boolean;
++      aspects: import("@aethel/harness").HarnessAspects;
++    }) => void;
++  };
+   /** The Scroll to end button is showing just above the composer, where the level pill floats. */
+   scrollToEndShown?: boolean;
+   resumeCompactionTokens: number | null;
+@@ -3228,6 +3237,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps
+         onModelPickerOpenChange={setIsComposerModelPickerOpen}
+         modelPickerIconClassName={composerProviderState.modelPickerIconClassName}
+         getModelDisabledReason={getModelDisabledReason}
++        {...(props.aethelHarness ? { aethelHarness: props.aethelHarness } : {})}
+       />
+     </RuntimeModeLimitsTargetContext>
+   );
+--- a/apps/web/src/components/ChatView.tsx
++++ b/apps/web/src/components/ChatView.tsx
+@@ -72,6 +72,8 @@ import { visibleThreadPullRequests } from "@t3tools/shared/threadPullRequests";
+ import type { UsageLimitSourceSnapshots } from "@t3tools/contracts";
+ import { feedbackBannerItem } from "./chat/ComposerFeedback";
++import { harnessReviewBannerItem } from "./aethel/aethelHarnessBanners";
++import { useAethelHarnessDesktop } from "./aethel/useAethelHarnessDesktop";
+ import { freshSessionBannerItem } from "./chat/ComposerFreshSession";
+ import { heldComposerSendBannerItem } from "./chat/ComposerHeldSendBanner";
+ import { armFreshSession, disarmFreshSession, useFreshSessionArmed } from "./chat/freshSessionArms";
+@@ -2125,6 +2127,11 @@ export function ChatView(props: ChatViewProps) {
+     : null;
+   const hasTimelineTopBanner = Boolean(timelineThreadError) || visibleProviderStatus !== null;
+   const activeProjectCwd = activeProject?.workspaceRoot ?? null;
++  const aethelHarnessDesktop = useAethelHarnessDesktop({
++    environmentId,
++    projectRoot: activeProjectCwd,
++    threadId: activeThreadId,
++  });
+   const activeThreadWorktreePath = activeThread?.worktreePath ?? null;
+   const activeWorkspaceRoot = activeThreadWorktreePath ?? activeProjectCwd ?? undefined;
+   const activeTerminalLaunchContext =
+@@ -3061,6 +3068,16 @@ export function ChatView(props: ChatViewProps) {
+     void handleSwitchCheckoutToThread();
+   };
+   const handleRestoreThreadBranchStable = useStableCallback(handleRestoreThreadBranch);
++  const harnessReviewBanner =
++    harnessReviewBannerItem({
++      activity: aethelHarnessDesktop.activity,
++      validatorOutcome: aethelHarnessDesktop.pendingReview?.validator.outcome,
++      onSuccessful: () => void aethelHarnessDesktop.submitOwnerMark("successful"),
++      onNotSuccessful: () => void aethelHarnessDesktop.submitOwnerMark("not_successful"),
++      resolve: messages,
++    });
++  const harnessBannerItems = harnessReviewBanner ? [harnessReviewBanner] : [];
+   const feedbackBannerItems = feedbackSubmissions.flatMap((submission) => {
+     const item = feedbackBannerItem(
+       submission,
+@@ -3172,6 +3189,7 @@ export function ChatView(props: ChatViewProps) {
+       : [];
+     if (!localCheckoutBranchMismatch || !showBranchMismatchBanner || !activeBranchMismatchKey) {
+       return [
++        ...harnessBannerItems,
+         ...feedbackBannerItems,
+         ...fallbackItems,
+         ...limitRecoveryItems,
+@@ -3185,6 +3203,7 @@ export function ChatView(props: ChatViewProps) {
+       ];
+     }
+     return [
++      ...harnessBannerItems,
+       ...feedbackBannerItems,
+       ...fallbackItems,
+       ...limitRecoveryItems,
+@@ -4445,6 +4464,12 @@ export function ChatView(props: ChatViewProps) {
+                                 pendingUserInputs={pendingUserInputs}
+                                 activePendingIsResponding={activePendingIsResponding}
+                                 respondingRequestIds={respondingRequestIds}
++                                aethelHarness={{
++                                  resolved: aethelHarnessDesktop.resolved,
++                                  aspects: aethelHarnessDesktop.aspects,
++                                  activity: aethelHarnessDesktop.activity,
++                                  onSave: (next) => void aethelHarnessDesktop.saveSettings(next),
++                                }}
+                                 runtimeMode={runtimeMode}
+                                 defaultRuntimeMode={defaultRuntimeMode}
+                                 permissionsShownInStrip={isDraftHeroState}
+--- a/apps/web/src/components/settings/ToolsSettingsPanel.tsx
++++ b/apps/web/src/components/settings/ToolsSettingsPanel.tsx
+@@ -56,6 +56,7 @@ import { toastManager } from "../ui/toast";
+ import { useMcpServerDialog } from "./McpServerDialog";
+ import { SettingsPageContainer, SettingsRow, SettingsSection } from "./settingsLayout";
+ import { useSettingsScope } from "./SettingsScopeContext";
++import { AethelHarnessSettingsSection } from "../aethel/AethelHarnessSettingsSection";
+ import {
+   classifyMcpServerGroup,
+   configOf,
+@@ -363,6 +364,15 @@ function ToolsSections({ environmentId }: { readonly environmentId: EnvironmentI
+           </div>
+         </FoldedSettingsSection>
+       ) : null}
++      <AethelHarnessSettingsSection
++        environmentId={environmentId}
++        projectRoot={
++          scope.kind === "project" || scope.kind === "checkout"
++            ? (scope.members.find((m) => m.environmentId === environmentId)?.workspaceRoot ??
++              null)
++            : null
++        }
++      />
+       {servers.dialog}
+     </SettingsPageContainer>
+   );

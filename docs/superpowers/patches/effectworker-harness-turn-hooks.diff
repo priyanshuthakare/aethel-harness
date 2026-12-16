@@ -1,0 +1,66 @@
+--- a/apps/server/src/orchestration-v2/EffectWorker.ts
++++ b/apps/server/src/orchestration-v2/EffectWorker.ts
+@@ -36,6 +36,7 @@ import * as ServerSettings from "../serverSettings.ts";
+ import { continueRestartedRun } from "./RestartContinuation.ts";
+ import * as HarnessGate from "../aethel/HarnessGate.ts";
+ import * as AethelHarnessSettings from "../aethel/AethelHarnessSettings.ts";
++import * as HarnessTurnHooks from "../aethel/HarnessTurnHooks.ts";
+ 
+ const isProviderTurnControlError = Schema.is(ProviderTurnControlService.ProviderTurnControlError);
+ 
+@@ -300,9 +301,18 @@ export const layer = Layer.unwrapScoped(
+                   }
+                 }
+               }
++              const projectRoot = process.cwd();
++              yield* Effect.sync(() =>
++                HarnessTurnHooks.onTurnGateStart({
++                  projectRoot,
++                  threadId: effect.threadId,
++                  runId,
++                  taskText: "",
++                }),
++              );
+               const lease = yield* Effect.tryPromise({
+                 try: () =>
+                   HarnessGate.assertCanStartTurn({
+-                    aethelHarnessEnabled: AethelHarnessSettings.isEnabled(),
++                    aethelHarnessEnabled: AethelHarnessSettings.isEnabled({ projectRoot }),
+                     providerDriver,
+                     ...(runtimeMode === undefined ? {} : { runtimeMode }),
+                     threadId: effect.threadId,
+@@ -317,9 +327,33 @@ export const layer = Layer.unwrapScoped(
+                     cause,
+                   }),
+               });
++              yield* Effect.sync(() => {
++                HarnessTurnHooks.onTurnGatePassed({
++                  projectRoot,
++                  threadId: effect.threadId,
++                  runId,
++                  taskText: "",
++                });
++                HarnessTurnHooks.onTurnWorkStarted({
++                  projectRoot,
++                  threadId: effect.threadId,
++                  runId,
++                });
++              });
+               return yield* startRun(effect, runId, willRetry).pipe(
+                 Effect.tap(() =>
+-                  Effect.sync(() => HarnessGate.finishTurnLease(admission, lease, "completed")),
++                  Effect.sync(() => {
++                    HarnessGate.finishTurnLease(admission, lease, "completed");
++                    HarnessTurnHooks.onTurnCompleted({
++                      projectRoot,
++                      threadId: effect.threadId,
++                      runId,
++                      taskText: "",
++                      workspaceRoot: projectRoot,
++                      changedPaths: [],
++                      check: null,
++                    });
++                  }),
+                 ),
+                 Effect.tapError(() =>
+                   Effect.sync(() => {
