@@ -2,6 +2,7 @@
   "name": "@aethel/harness",
   "version": "0.0.0",
   "private": true,
+  "license": "LicenseRef-Aethel-Owner-Pending",
   "type": "module",
   "exports": {
     ".": "./src/index.ts",

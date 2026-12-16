@@ -1,6 +1,7 @@
 """Windows desktop packaging contract. No live model sessions."""
 
 from pathlib import Path
+import json
 import unittest
 
 
@@ -30,6 +31,10 @@ class WindowsDesktop(unittest.TestCase):
         self.assertIn("Aethel-${version}", text)
         self.assertIn("com.aethel.harness", text)
         self.assertIn("branded as Aethel", text)
+        harness = json.loads((ROOT / "packages" / "aethel-harness" / "package.json").read_text(encoding="utf-8"))
+        self.assertEqual(harness.get("license"), "LicenseRef-Aethel-Owner-Pending")
+        notice = (ROOT / "packages" / "aethel-harness" / "LICENSE").read_text(encoding="utf-8")
+        self.assertIn("has not selected a project license", notice)
 
     def test_readme_names_the_aethel_desktop(self):
         self.assertTrue(README.is_file(), README)

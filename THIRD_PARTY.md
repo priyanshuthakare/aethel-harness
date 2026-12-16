@@ -1,6 +1,6 @@
 # Third-party dependencies for the Windows beta
 
-The repository owner has not selected a project license. These notices identify dependencies obtained separately during setup. They do not grant permission to distribute Aethel or a bundled installer.
+The repository owner has not selected a project license. These notices identify dependencies obtained separately during setup. They do not grant permission to distribute Aethel or a bundled installer. The first-party `@aethel/harness` package carries the same owner-pending notice in `packages/aethel-harness/LICENSE`.
 
 ## Terminal
 
