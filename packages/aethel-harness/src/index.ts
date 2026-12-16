@@ -49,6 +49,24 @@ export {
 } from "./aethelContextSearch.ts"
 export { selectMcpServers, type McpPolicyInput } from "./spawnPolicy.ts"
 export {
+  CONTEXT_MODE_MIN_NODE,
+  CONTEXT_MODE_SERVER_NAME,
+  CONTEXT_MODE_SHA256,
+  CONTEXT_MODE_VERSION,
+  contextModeLaunch,
+  resolveContextModeNode,
+  resolveContextModeRoot,
+  toolsFingerprint,
+  withContextModeServer,
+  type ContextModeServer,
+  type ContextModeTools,
+} from "./contextMode.ts"
+export {
+  CONTEXT_MODE_HARNESS_SERVER_NAMES,
+  applyContextModeMcpPolicy,
+  contextModeProjectNames,
+} from "./contextModePolicy.ts"
+export {
   FORBIDDEN_SUBSTRINGS,
   assertMountPathsAllowed,
   findForbiddenSubstrings,

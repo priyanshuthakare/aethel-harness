@@ -85,12 +85,20 @@ else
   bad "demo_aethel_context_mcp (see /tmp/aethel-context-mcp.log)"
 fi
 
-# 4g) MCP launch policy: filter tools.servers + inject aethel-context
+# 4g) MCP launch policy: inject context-mode by default
 if node --experimental-strip-types --experimental-sqlite \
   scripts/demo_mcp_launch_policy.mjs >/tmp/aethel-mcp-launch.log 2>&1; then
   pass "demo_mcp_launch_policy"
 else
   bad "demo_mcp_launch_policy (see /tmp/aethel-mcp-launch.log)"
+fi
+
+# 4h) Pinned context-mode MCP handshake and large-Read hook
+if node --experimental-strip-types \
+  scripts/demo_context_mode.mjs >/tmp/aethel-context-mode.log 2>&1; then
+  pass "demo_context_mode"
+else
+  bad "demo_context_mode (see /tmp/aethel-context-mode.log)"
 fi
 
 # 5) Settings key resolution (env + overlay)
@@ -119,7 +127,11 @@ for f in \
   docs/superpowers/patches/t3-apps-server-aethel/HarnessGate.ts \
   docs/superpowers/patches/t3-apps-server-aethel/AethelHarnessSettings.ts \
   docs/superpowers/patches/t3-apps-server-aethel/McpPolicy.ts \
+  docs/superpowers/patches/t3-apps-server-aethel/ContextModeSetup.ts \
   docs/superpowers/patches/t3-apps-server-aethel/ToolResultPresenter.ts \
+  scripts/ensure_context_mode.mjs \
+  scripts/demo_context_mode.mjs \
+  third_party/context-mode/context-mode-2.2.20.tgz \
   docs/superpowers/patches/t3-apps-server-aethel/EvalFence.ts \
   docs/superpowers/patches/t3-apps-server-aethel/PreToolGate.ts \
   docs/superpowers/patches/t3-pretool-gate.md \

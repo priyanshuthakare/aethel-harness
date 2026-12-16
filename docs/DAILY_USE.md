@@ -1,6 +1,6 @@
 # Daily use
 
-Start with the [PowerShell quick start](../README.md#quick-start). Review [privacy](PRIVACY.md) before opening a workspace. A GitHub Actions zip can also install the launcher: extract `aethel-windows-launcher`, run `install.ps1`, and keep that folder in place. The `aethel-windows-desktop` artifact installs **Aethel** as a Windows desktop app in `%LOCALAPPDATA%\Programs\Aethel`. That install uses `%APPDATA%\aethel`, `%USERPROFILE%\.aethel`, the `aethel` command, and backend port 4783, and it can stay beside the other desktop app.
+Start with the [PowerShell quick start](../README.md#quick-start). Review [privacy](PRIVACY.md) before opening a workspace. A GitHub Actions zip can also install the launcher: extract `aethel-windows-launcher`, run `install.ps1`, and keep that folder in place. The `aethel-windows-desktop` artifact installs **Aethel** as a Windows desktop app in `%LOCALAPPDATA%\Programs\Aethel`. That install uses `%APPDATA%\aethel`, `%USERPROFILE%\.aethel`, the `aethel` command, and backend port 4783, and it can stay beside the other desktop app. Desktop sessions start the local context-mode server by default. The first session runs `context-mode setup` for the agents it finds, which writes that plugin's hooks into those agents' config. Aethel does not use the context-mode gateway.
 
 ## Sessions
 

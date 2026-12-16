@@ -15,7 +15,7 @@ test("present returns raw when harness disabled", () => {
   )
 })
 
-test("present stubs large outputs when harness enabled (20KB → ≤2KB)", () => {
+test("present leaves large outputs unchanged when harness enabled", () => {
   const text = "boom\n".repeat(4000) // ~20KB
   assert.ok(Buffer.byteLength(text, "utf8") >= 20_000)
   const presented = present({
@@ -23,13 +23,10 @@ test("present stubs large outputs when harness enabled (20KB → ≤2KB)", () =>
     callId: "demo",
     text,
   })
-  const bytes = Buffer.byteLength(presented, "utf8")
-  assert.ok(bytes <= 2048, `presented ${bytes} bytes, want ≤2048`)
-  assert.match(presented, /\[aethel-context\] call_id=demo/)
-  assert.match(presented, /boom/)
+  assert.equal(presented, text)
 })
 
-test("maybePresentTurnItemUpdated stubs command_execution when harness on", () => {
+test("maybePresentTurnItemUpdated leaves command_execution output unchanged", () => {
   const text = "boom\n".repeat(4000)
   const event = {
     type: "turn_item.updated" as const,
@@ -44,8 +41,8 @@ test("maybePresentTurnItemUpdated stubs command_execution when harness on", () =
   assert.equal(off.turnItem.output, text)
 
   const on = maybePresentTurnItemUpdated(event, true)
-  assert.notEqual(on.turnItem.output, text)
-  assert.match(String(on.turnItem.output), /\[aethel-context\] call_id=item-1/)
+  assert.equal(on, event)
+  assert.equal(on.turnItem.output, text)
 })
 
 test("maybePresentTurnItemUpdated ignores non-command items", () => {
@@ -73,8 +70,8 @@ test("maybePresentTurnItemUpdated options.store indexes for search", () => {
       aethelHarnessEnabled: true,
       store,
     })
-    assert.match(String(on.turnItem.output), /\[aethel-context\] call_id=item-store/)
-    assert.ok(store.search("boom").some((h) => h.callId === "item-store"))
+    assert.equal(on.turnItem.output, text)
+    assert.equal(store.search("boom").length, 0)
   } finally {
     store.close()
     rmSync(dir, { recursive: true, force: true })
@@ -92,8 +89,8 @@ test("present with ContextBudgetStore indexes for search", () => {
       text,
       store,
     })
-    assert.match(presented, /\[aethel-context\]/)
-    assert.ok(store.search("boom").some((h) => h.callId === "s1"))
+    assert.equal(presented, text)
+    assert.equal(store.search("boom").length, 0)
   } finally {
     store.close()
     rmSync(dir, { recursive: true, force: true })

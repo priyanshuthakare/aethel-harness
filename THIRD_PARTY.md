@@ -22,3 +22,7 @@ The installed distributions retain individual copyright notices and license text
 Setup obtains the Linux x64 Codex package from npm or a user-supplied archive and stages Codex, its code-mode host and the supplied bubblewrap helper locally. The Docker build obtains a Python base image, Git, Hermit, Harness2 and transitive packages. Generated binaries, archives, images and installed environments are excluded from this source distribution. The recorded top-level licenses do not cover all included components. Check upstream notices and individual components, including bubblewrap, before considering binary redistribution.
 
 Windows, WSL, the Linux distribution, Docker Desktop, Git, Python, uv, Node/npm and provider accounts are supplied by each user under their own terms. This inventory covers the terminal beta only.
+
+## Desktop context package
+
+The Windows desktop pins [context-mode](https://github.com/mksglu/context-mode) 2.2.20 from the npm package of the same name. The archive is `third_party/context-mode/context-mode-2.2.20.tgz`, SHA-256 `27bfd1075c810ed5c6b10586bc84f0ed21f1f40e3f53ae6557550e9e5a7320d3`. The license is Elastic License 2.0. The license text ships with the extracted package. Aethel uses the local MCP server, hooks, and CLI. It does not use the context-mode gateway.

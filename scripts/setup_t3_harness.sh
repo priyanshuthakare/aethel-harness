@@ -17,6 +17,11 @@ EVAL_FENCE_PATCH="$ROOT/docs/superpowers/patches/eval-fence-provider-session.dif
 echo "Aethel root: $ROOT"
 echo "T3 target:  $T3_DIR (ref $T3_REF)"
 
+if ! node "$ROOT/scripts/ensure_context_mode.mjs" >/dev/null; then
+  echo "error: pinned context-mode package failed verification" >&2
+  exit 1
+fi
+
 # DigestApproval RuntimeRequest wire: fail closed until a real userProvidedDigest/expected
 # pair exists on respond (see docs/superpowers/patches/t3-digest-apply.md).
 # Checked before any vendor mutation so a refused flag does not partially apply.
@@ -150,9 +155,12 @@ else:
 PY
 fi
 
+node "$ROOT/scripts/ensure_context_mode.mjs" --copy-to "$T3_DIR/context-mode" >/dev/null
+echo "staged context-mode at $T3_DIR/context-mode"
+
 # Install Effect-free Aethel adapters into T3 server tree
 mkdir -p "$T3_DIR/apps/server/src/aethel"
-REQUIRED_ADAPTERS=(HarnessGate.ts AethelHarnessSettings.ts McpPolicy.ts ToolResultPresenter.ts EvalFence.ts)
+REQUIRED_ADAPTERS=(HarnessGate.ts AethelHarnessSettings.ts McpPolicy.ts ToolResultPresenter.ts EvalFence.ts ContextModeSetup.ts)
 OPTIONAL_ADAPTERS=(PreToolGate.ts DigestApproval.ts AethelContextMcp.ts)
 for adapter in "${REQUIRED_ADAPTERS[@]}"; do
   if [[ ! -f "$AETHEL_SRC_DIR/$adapter" ]]; then

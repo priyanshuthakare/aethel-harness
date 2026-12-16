@@ -6,7 +6,9 @@ The owner approved the turn lifecycle: retrieve verified lessons, validate the f
 
 ## Aethel-on-T3 planning, December 15, 2026
 
-Approach **B′** (owner-approved): T3 Code as control plane; Aethel harness for admission, digests, MCP/context; **T3 provider-native RuntimeMode** (user switches modes — not harness-capped); **no WSL turn-start gate**; **all T3 built-in providers**. Context-mode algorithms stay harness-owned (not the ELv2 npm plugin).
+Approach **B′** (owner-approved): T3 Code as control plane; Aethel harness for admission, digests, and session controls; **T3 provider-native RuntimeMode** (user switches modes — not harness-capped); **no WSL turn-start gate**; **all T3 built-in providers**.
+
+**Context, December 16, 2026:** desktop sessions use the local [context-mode](https://github.com/mksglu/context-mode) plugin 2.2.20 by default. Aethel injects that MCP server even when the harness flag is off, and the first session runs the plugin's own setup so hooks are installed. Aethel no longer stubs tool output or injects `aethel-context`. The context-mode gateway is not used. The older harness-owned stub and FTS helpers remain in the package for the earlier preview commands.
 
 **T3 sandbox research** ([research note](superpowers/research/2026-12-15-t3-sandbox-and-providers.md)): T3 has no first-party OS sandbox. Isolation is provider-native via `RuntimeMode` → adapter `sandboxPolicy`. Built-ins: codex, claudeAgent, cursor, fx, opencode, antigravity, kiro, pi, muse, acpRegistry.
 

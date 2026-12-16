@@ -23,9 +23,16 @@ Use
 - Settings -> Sharing & access can select a WSL distro. This installer embeds
   the matching Linux runtime archive for that managed WSL runtime.
 
+Context Mode
+The build includes the local context-mode package. Every desktop session
+starts that MCP server. The first session also runs context-mode setup for
+the coding agents it finds, which installs that plugin's hooks. This is the
+local plugin, not the context-mode gateway.
+
 Aethel harness
 The build includes the Aethel harness patches. The harness stays off unless
 AETHEL_HARNESS=1 is set in the environment that launches the app, or the
 overlay file .aethel/t3-harness-settings.json has "enabled": true.
+Context Mode stays on when the harness is off.
 
 No model session starts from this installer.

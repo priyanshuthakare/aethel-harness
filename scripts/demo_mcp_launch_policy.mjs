@@ -1,90 +1,80 @@
 #!/usr/bin/env node
 /**
- * Model-free proof: harness MCP policy filters tools.servers (the provider
- * launch list) and injects aethel-context when the stdio script resolves.
+ * Model-free proof: session MCP policy injects context-mode by default
+ * and does not inject aethel-context.
  */
 import assert from "node:assert/strict"
+import { spawnSync } from "node:child_process"
+import { mkdirSync, symlinkSync, existsSync } from "node:fs"
 import { dirname, join } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..")
-const policyUrl = pathToFileURL(
-  join(root, "vendor/t3code/apps/server/src/aethel/McpPolicy.ts"),
-).href
+const ensured = spawnSync(process.execPath, [join(root, "scripts/ensure_context_mode.mjs")], {
+  encoding: "utf8",
+})
+assert.equal(ensured.status, 0, ensured.stderr)
 
+const harnessLink = join(root, "node_modules", "@aethel", "harness")
+if (!existsSync(harnessLink)) {
+  mkdirSync(join(root, "node_modules", "@aethel"), { recursive: true })
+  symlinkSync(join(root, "packages", "aethel-harness"), harnessLink)
+}
+
+const policyUrl = pathToFileURL(
+  join(root, "docs/superpowers/patches/t3-apps-server-aethel/McpPolicy.ts"),
+).href
 const policy = await import(policyUrl)
 
 const unmanaged = {
   name: "filesystem",
   transport: { type: "stdio", command: "fs-mcp", args: [], env: [] },
 }
-const context = {
-  name: "aethel-context",
-  transport: {
-    type: "stdio",
-    command: "node",
-    args: ["custom-context.mjs"],
-    env: [],
-  },
+const env = {
+  ...process.env,
+  CONTEXT_MODE_ROOT: join(root, "third_party/context-mode/runtime"),
+  CONTEXT_MODE_NODE: process.execPath,
+  CONTEXT_MODE_SETUP: "0",
+  AETHEL_ROOT: root,
 }
 const baseTools = {
-  servers: [unmanaged, context],
+  servers: [unmanaged],
   disabledSkills: [],
   fingerprint: "before",
 }
 
-const off = policy.applyHarnessMcpPolicy(baseTools, { aethelHarnessEnabled: false })
-assert.equal(off, baseTools)
+const off = policy.applyHarnessMcpPolicy(baseTools, {
+  aethelHarnessEnabled: false,
+  env,
+})
 assert.deepEqual(
   off.servers.map((server) => server.name),
-  ["filesystem", "aethel-context"],
+  ["context-mode", "filesystem"],
 )
+assert.equal(off.servers[0].transport.args[0].endsWith("server.mjs"), true)
 
-const onKeep = policy.applyHarnessMcpPolicy(baseTools, {
+const on = policy.applyHarnessMcpPolicy(baseTools, {
   aethelHarnessEnabled: true,
-  env: { ...process.env, AETHEL_ROOT: root },
+  env,
 })
 assert.deepEqual(
-  onKeep.servers.map((server) => server.name),
-  ["aethel-context"],
+  on.servers.map((server) => server.name),
+  ["context-mode"],
 )
-assert.equal(onKeep.servers[0].transport.args[0], "custom-context.mjs")
-assert.notEqual(onKeep.fingerprint, "before")
-
-const onInject = policy.applyHarnessMcpPolicy(
-  { servers: [unmanaged], disabledSkills: [], fingerprint: "before" },
-  { aethelHarnessEnabled: true, env: { ...process.env, AETHEL_ROOT: root } },
-)
-assert.deepEqual(
-  onInject.servers.map((server) => server.name),
-  ["aethel-context"],
-)
-assert.equal(onInject.servers[0].transport.type, "stdio")
-assert.ok(
-  onInject.servers[0].transport.args.some((arg) =>
-    String(arg).endsWith("aethel_context_mcp_server.mjs"),
-  ),
-)
-
-const names = policy.projectMcpServerNamesForSession(["filesystem", "docs"], {
-  aethelHarnessEnabled: true,
-  env: { ...process.env, AETHEL_ROOT: root },
-})
-assert.deepEqual(names, ["aethel-context"])
 
 const namesOff = policy.projectMcpServerNamesForSession(["filesystem", "docs"], {
   aethelHarnessEnabled: false,
+  env,
 })
-assert.deepEqual(namesOff, ["filesystem", "docs"])
+assert.deepEqual(namesOff, ["filesystem", "docs", "context-mode"])
 
-const script = policy.resolveAethelContextMcpScript({
-  ...process.env,
-  AETHEL_ROOT: root,
+const namesOn = policy.projectMcpServerNamesForSession(["filesystem", "aethel-context"], {
+  aethelHarnessEnabled: true,
+  env,
 })
-assert.ok(script && script.endsWith("aethel_context_mcp_server.mjs"))
+assert.deepEqual(namesOn, ["context-mode"])
 
 console.log("demo_mcp_launch_policy: ok")
-console.log("  harness off keeps configured servers")
-console.log("  harness on drops unmanaged launch servers")
-console.log("  harness on injects aethel-context when missing")
-console.log("  existing aethel-context config is preserved")
+console.log("  harness off keeps configured servers and injects context-mode")
+console.log("  harness on keeps context-mode and drops unmanaged servers")
+console.log("  aethel-context is not injected")

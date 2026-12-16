@@ -56,6 +56,7 @@ class WindowsDesktop(unittest.TestCase):
         self.assertIn("libsecret-1-dev", text)
         self.assertIn("x86_64-pc-windows-msvc", text)
         self.assertIn("scripts/package_windows_desktop.sh", text)
+        self.assertIn("stage_context_mode_runtime", SCRIPT.read_text(encoding="utf-8"))
         self.assertIn(".config/vite-plus/env", text)
         self.assertIn("aethel-windows-desktop", text)
         self.assertIn("actions/upload-artifact", text)

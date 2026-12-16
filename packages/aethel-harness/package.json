@@ -12,6 +12,8 @@
     "./contextBudgetStore": "./src/contextBudgetStore.ts",
     "./aethelContextSearch": "./src/aethelContextSearch.ts",
     "./spawnPolicy": "./src/spawnPolicy.ts",
+    "./contextMode": "./src/contextMode.ts",
+    "./contextModePolicy": "./src/contextModePolicy.ts",
     "./evalFence": "./src/evalFence.ts",
     "./toolResultPresenter": "./src/toolResultPresenter.ts",
     "./harnessGate": "./src/harnessGate.ts",

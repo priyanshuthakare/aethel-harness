@@ -17,7 +17,7 @@
 -                  settings.projectSettingsOverrides[thread.projectId]?.mcpServers ?? {},
 -                ).flatMap(([name, config]) => (config.transport ? [name] : [])),
 +                // #region aethel-harness-mcp
-+                // Allowlist project names; inject aethel-context when the stdio script resolves.
++                // Attach context-mode. Harness on still allowlists the other names.
 +                AethelMcpPolicy.projectMcpServerNamesForSession(
 +                  Object.entries(
 +                    settings.projectSettingsOverrides[thread.projectId]?.mcpServers ?? {},
@@ -33,7 +33,7 @@
                      threadId,
 -                    resolveAgentTools(settings, thread.projectId, thread.toolOverrides),
 +                    // #region aethel-harness-mcp-launch
-+                    // Providers start mcpSession.tools.servers — filter + inject here.
++                    // Providers start mcpSession.tools.servers. Inject context-mode here.
 +                    AethelMcpPolicy.applyHarnessMcpPolicy(
 +                      resolveAgentTools(settings, thread.projectId, thread.toolOverrides),
 +                    ),
@@ -59,7 +59,7 @@
                        )
                          return;
 +                      // #region aethel-harness-presenter
-+                      // Stub large command_execution outputs before model-visible ingest.
++                      // Leave tool output unchanged. Context-mode owns large results.
 +                      const ingestEvent =
 +                        AethelToolResultPresenter.maybePresentTurnItemUpdated(event);
 +                      // #endregion aethel-harness-presenter

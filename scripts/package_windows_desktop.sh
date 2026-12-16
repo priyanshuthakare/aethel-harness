@@ -200,6 +200,7 @@ build_linux_cli() {
     echo "error: Linux CLI archive was not produced in $OUT" >&2
     exit 1
   fi
+  bash "$ROOT/scripts/stage_context_mode_runtime.sh" "$archive"
   echo "linux cli archive: $archive"
 }
 

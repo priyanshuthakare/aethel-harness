@@ -6,7 +6,7 @@ Owner-approved direction: harness on retrieves verified lessons, validates the f
 
 ## Aethel-on-T3 (Approach B′ default)
 
-**B′ (owner-approved):** T3 control plane + Aethel harness; **no WSL turn gate**; **all T3 built-in providers**; **RuntimeMode user-owned** (switchable in T3). Context-mode algorithms stay harness-owned (no ELv2 npm plugin in Codex).
+**B′ (owner-approved):** T3 control plane + Aethel harness; **no WSL turn gate**; **all T3 built-in providers**; **RuntimeMode user-owned** (switchable in T3). Desktop context uses the pinned local context-mode plugin by default. The gateway is out of scope. Live provider `tools/list` still needs a desktop session.
 
 - Spec: [superpowers/specs/2026-12-15-aethel-on-t3-bprime-design.md](superpowers/specs/2026-12-15-aethel-on-t3-bprime-design.md)
 - Plan: [superpowers/plans/2026-12-15-aethel-on-t3-bprime.md](superpowers/plans/2026-12-15-aethel-on-t3-bprime.md)
