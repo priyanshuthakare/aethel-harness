@@ -1,14 +1,14 @@
 --- a/apps/server/src/server.ts
 +++ b/apps/server/src/server.ts
-@@ -71,6 +71,7 @@ import * as PreviewTunnel from "./preview/PreviewTunnel.ts";
- import { ServerBrowserStream } from "./preview/ServerBrowserStream.ts";
- import * as McpGatewayHttp from "./mcp/McpGatewayHttp.ts";
+@@ -50,6 +50,7 @@ import {
+ import { pointServicePathAtRuntime, resolveLauncherPath } from "./cloud/pinnedRuntime.ts";
+ import { fixPath } from "./os-jank.ts";
  import * as Ws from "./ws.ts";
 +import * as AethelHarnessHttp from "./aethel/HarnessHttp.ts";
- import * as SpeechSynthesisStreams from "./speech/SpeechSynthesisStreams.ts";
- import { speechStreamRouteLayer } from "./speech/streamRoute.ts";
- 
-@@ -1004,6 +1005,7 @@ const layerMakeRoutes = Layer.mergeAll(
+ import * as AgentScopeLive from "./process/agentScope.ts";
+ import * as ExternalLauncher from "./process/externalLauncher.ts";
+ import * as AsarSafeFileSystem from "./AsarSafeFileSystem.ts";
+@@ -1003,6 +1004,7 @@ const layerMakeRoutes = Layer.mergeAll(
      ServerHttp.layerStaticAndDevRoute,
      Ws.layer,
      speechStreamRouteLayer,
