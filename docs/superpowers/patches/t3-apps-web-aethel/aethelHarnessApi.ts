@@ -1,4 +1,15 @@
 import type { HarnessAspects, HarnessThreadActivity, ResolvedHarnessSettings } from "@aethel/harness";
+import type { PreparedConnection } from "@t3tools/client-runtime/connection";
+import * as RemoteEnvironmentAuthorization from "@t3tools/client-runtime/authorization";
+import * as ManagedRelay from "@t3tools/client-runtime/relay";
+import {
+  executeAuthenticatedEnvironmentHttpRequest,
+  withOrchestrationProtocolHeader,
+} from "@t3tools/client-runtime/state/environmentHttpAuth";
+import { RemoteEnvironmentAuthUndeclaredStatusError } from "@t3tools/client-runtime/rpc/http";
+import * as Effect from "effect/Effect";
+import * as Schema from "effect/Schema";
+import { HttpClient, HttpClientRequest } from "effect/http";
 
 export type HarnessSettingsResponse = {
   overlay: { enabled: boolean; aspects?: HarnessAspects };
@@ -18,73 +29,131 @@ export type HarnessThreadResponse = {
   resolved: ResolvedHarnessSettings;
 };
 
-function q(projectRoot: string | null, extra?: string): string {
-  const root = projectRoot?.trim();
-  const base = root ? `?projectRoot=${encodeURIComponent(root)}` : "";
-  return extra ? `${base}${base ? "&" : "?"}${extra}` : base;
-}
-
 export type HarnessFetchResult<T> =
   | { readonly ok: true; readonly data: T }
   | { readonly ok: false; readonly status: number | null };
 
-async function harnessFetch<T>(
-  baseUrl: string,
-  path: string,
-  init?: RequestInit,
-): Promise<HarnessFetchResult<T>> {
-  try {
-    const res = await fetch(`${baseUrl.replace(/\/$/, "")}${path}`, {
-      credentials: "include",
-      ...init,
-      headers: { "content-type": "application/json", ...(init?.headers ?? {}) },
-    });
-    if (!res.ok) return { ok: false, status: res.status };
-    return { ok: true, data: (await res.json()) as T };
-  } catch {
-    return { ok: false, status: null };
+const HARNESS_TIMEOUT_MS = 15_000;
+const isUndeclaredStatus = Schema.is(RemoteEnvironmentAuthUndeclaredStatusError);
+
+function harnessUrl(sessionUrl: string, pathname: string, projectRoot: string | null): string {
+  const u = new URL(sessionUrl);
+  u.pathname = pathname;
+  u.search = "";
+  const root = projectRoot?.trim();
+  if (root) {
+    u.searchParams.set("projectRoot", root);
   }
+  return u.toString();
 }
 
-export function fetchHarnessSettings(baseUrl: string, projectRoot: string | null) {
-  return harnessFetch<HarnessSettingsResponse>(
-    baseUrl,
-    `/api/aethel/harness/settings${q(projectRoot)}`,
-  );
+function harnessJsonEffect<T>(input: {
+  readonly prepared: PreparedConnection;
+  readonly method: "GET" | "PUT" | "POST";
+  readonly pathname: string;
+  readonly projectRoot: string | null;
+  readonly body?: unknown;
+}): Effect.Effect<T, unknown, HttpClient.HttpClient> {
+  return Effect.gen(function* () {
+    const signer = yield* Effect.serviceOption(ManagedRelay.ManagedRelayDpopSigner);
+    const remoteAuthorization = yield* Effect.serviceOption(
+      RemoteEnvironmentAuthorization.RemoteEnvironmentAuthorization,
+    );
+    let requestUrl = "";
+    return yield* executeAuthenticatedEnvironmentHttpRequest({
+      prepared: input.prepared,
+      signer,
+      remoteAuthorization,
+      group: "auth",
+      method: input.method,
+      timeoutMs: HARNESS_TIMEOUT_MS,
+      url: (urls) => {
+        requestUrl = harnessUrl(urls.session(), input.pathname, input.projectRoot);
+        return requestUrl;
+      },
+      request: ({ headers }) =>
+        Effect.gen(function* () {
+          const client = yield* HttpClient.HttpClient;
+          const authHeaders = withOrchestrationProtocolHeader(headers);
+          let req = HttpClientRequest.make(input.method)(requestUrl).pipe(
+            HttpClientRequest.setHeaders({
+              accept: "application/json",
+              ...authHeaders,
+            }),
+          );
+          if (input.body !== undefined) {
+            req = HttpClientRequest.bodyJson(req, input.body);
+          }
+          const response = yield* client.execute(req);
+          if (response.status >= 200 && response.status < 300) {
+            return (yield* response.json) as T;
+          }
+          return yield* Effect.fail(
+            new RemoteEnvironmentAuthUndeclaredStatusError({ status: response.status }),
+          );
+        }),
+    });
+  });
 }
 
-export function putHarnessSettings(
-  baseUrl: string,
+/** Map environment HTTP failures to status for UI toasts. */
+export function harnessHttpStatusFromCause(cause: unknown): number | null {
+  if (isUndeclaredStatus(cause)) {
+    return cause.status;
+  }
+  return null;
+}
+
+export function fetchHarnessSettingsEffect(
+  prepared: PreparedConnection,
+  projectRoot: string | null,
+) {
+  return harnessJsonEffect<HarnessSettingsResponse>({
+    prepared,
+    method: "GET",
+    pathname: "/api/aethel/harness/settings",
+    projectRoot,
+  });
+}
+
+export function putHarnessSettingsEffect(
+  prepared: PreparedConnection,
   projectRoot: string | null,
   body: { enabled: boolean; aspects: HarnessAspects },
 ) {
-  return harnessFetch<{ resolved: ResolvedHarnessSettings }>(
-    baseUrl,
-    `/api/aethel/harness/settings${q(projectRoot)}`,
-    { method: "PUT", body: JSON.stringify(body) },
-  );
+  return harnessJsonEffect<{ resolved: ResolvedHarnessSettings }>({
+    prepared,
+    method: "PUT",
+    pathname: "/api/aethel/harness/settings",
+    projectRoot,
+    body,
+  });
 }
 
-export function fetchHarnessThread(
-  baseUrl: string,
+export function fetchHarnessThreadEffect(
+  prepared: PreparedConnection,
   projectRoot: string | null,
   threadId: string,
 ) {
-  return harnessFetch<HarnessThreadResponse>(
-    baseUrl,
-    `/api/aethel/harness/threads/${encodeURIComponent(threadId)}${q(projectRoot)}`,
-  );
+  return harnessJsonEffect<HarnessThreadResponse>({
+    prepared,
+    method: "GET",
+    pathname: `/api/aethel/harness/threads/${encodeURIComponent(threadId)}`,
+    projectRoot,
+  });
 }
 
-export function postHarnessOwnerMark(
-  baseUrl: string,
+export function postHarnessOwnerMarkEffect(
+  prepared: PreparedConnection,
   projectRoot: string | null,
   threadId: string,
   mark: "successful" | "not_successful",
 ) {
-  return harnessFetch<{ record: HarnessThreadResponse["record"] }>(
-    baseUrl,
-    `/api/aethel/harness/threads/${encodeURIComponent(threadId)}/owner-mark${q(projectRoot)}`,
-    { method: "POST", body: JSON.stringify({ mark }) },
-  );
+  return harnessJsonEffect<{ record: HarnessThreadResponse["record"] }>({
+    prepared,
+    method: "POST",
+    pathname: `/api/aethel/harness/threads/${encodeURIComponent(threadId)}/owner-mark`,
+    projectRoot,
+    body: { mark },
+  });
 }

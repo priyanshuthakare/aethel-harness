@@ -37,7 +37,7 @@
                      providerDriver,
                      ...(runtimeMode === undefined ? {} : { runtimeMode }),
                      threadId: effect.threadId,
-@@ -317,9 +335,32 @@
+@@ -317,9 +335,39 @@
                      cause,
                    }),
                });
@@ -54,20 +54,30 @@
 +                  runId,
 +                });
 +              });
-               return yield* startRun(effect, runId, willRetry).pipe(
-                 Effect.tap(() =>
--                  Effect.sync(() => HarnessGate.finishTurnLease(admission, lease, "completed")),
-+                  HarnessEffectWorkerBridge.finishTurnWithHarnessValidation({
-+                    threadId: effect.threadId,
-+                    runId,
-+                    context: harnessTurnContext,
-+                  }).pipe(
-+                    Effect.andThen(
-+                      Effect.sync(() => {
-+                        HarnessGate.finishTurnLease(admission, lease, "completed");
-+                      }),
-+                    ),
++              const runAfterGate = Effect.gen(function* () {
++                return yield* startRun(effect, runId, willRetry).pipe(
++                  Effect.tap(() =>
++                    HarnessEffectWorkerBridge.finishTurnWithHarnessValidation({
++                      threadId: effect.threadId,
++                      runId,
++                      context: harnessTurnContext,
++                    }),
 +                  ),
-                 ),
-                 Effect.tapError(() =>
-                   Effect.sync(() => {
++                );
++              });
++              return yield* runAfterGate.pipe(
++                Effect.onExit((exit) =>
++                  Effect.sync(() => {
++                    try {
++                      const outcome = Exit.isSuccess(exit)
++                        ? "completed"
++                        : Exit.isInterrupted(exit)
++                          ? "interrupted"
++                          : "failed";
++                      HarnessGate.finishTurnLease(admission, lease, outcome);
++                    } catch {
++                      // Lease may already be closed.
++                    }
++                  }),
++                ),
++              );

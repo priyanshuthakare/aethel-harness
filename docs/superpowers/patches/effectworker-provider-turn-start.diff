@@ -4,6 +4,8 @@
  import * as ThreadManagementService from "./ThreadManagementService.ts";
  import * as ServerSettings from "../serverSettings.ts";
  import { continueRestartedRun } from "./RestartContinuation.ts";
++import * as Exit from "effect/Exit";
++import { isT3RuntimeMode } from "@aethel/harness";
 +import * as HarnessGate from "../aethel/HarnessGate.ts";
 +import * as AethelHarnessSettings from "../aethel/AethelHarnessSettings.ts";
  
@@ -37,7 +39,10 @@
 +                    serverSettings.value.providerInstances[runValue.providerInstanceId];
 +                  if (instance?.driver) providerDriver = String(instance.driver);
 +                  if (serverSettings.value.defaultRuntimeMode) {
-+                    runtimeMode = String(serverSettings.value.defaultRuntimeMode);
++                    const defaultMode = String(serverSettings.value.defaultRuntimeMode);
++                    if (isT3RuntimeMode(defaultMode)) {
++                      runtimeMode = defaultMode;
++                    }
 +                  }
 +                }
 +              }
@@ -59,13 +64,15 @@
                    }),
 +              });
 +              return yield* startRun(effect, runId, willRetry).pipe(
-+                Effect.tap(() =>
-+                  Effect.sync(() => HarnessGate.finishTurnLease(admission, lease, "completed")),
-+                ),
-+                Effect.tapError(() =>
++                Effect.onExit((exit) =>
 +                  Effect.sync(() => {
 +                    try {
-+                      HarnessGate.finishTurnLease(admission, lease, "failed");
++                      const outcome = Exit.isSuccess(exit)
++                        ? "completed"
++                        : Exit.isInterrupted(exit)
++                          ? "interrupted"
++                          : "failed";
++                      HarnessGate.finishTurnLease(admission, lease, outcome);
 +                    } catch {
 +                      // Lease may already be closed.
 +                    }
