@@ -1,0 +1,32 @@
+name: Publish Fenix testing build
+
+on:
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download Windows-tested installer
+        uses: actions/download-artifact@v4
+        with:
+          name: aethel-windows-desktop
+          path: installer
+          run-id: 50108038941
+          github-token: ${{ github.token }}
+      - name: Verify installer and publish testing release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          echo 'e13b7ca4be87552acc9d489f12ec8194d7e192ad6c89ed13aae67a6a2a9b9f19  installer/Aethel-0.1.0-x64.exe' | sha256sum --check
+          gh release create fenix-test-b5cc4f1 installer/Aethel-0.1.0-x64.exe \
+            --target b5cc4f1006921ac0ac7c9e007df8932dadca5c2f \
+            --title 'Fenix Windows test build' \
+            --notes 'Windows testing build from successful desktop CI run 91.' \
+            --prerelease
