@@ -26,7 +26,7 @@ const on = AethelHarnessSettings.isEnabled();
 
 - [x] Setting key constant + `resolveAethelHarnessEnabled` + tests
 - [x] T3 adapter with overlay read/write (aspects: protect / remember / check)
-- [x] Desktop UI: Settings → Tools harness section; composer chip + hover; review banner
+- [x] Desktop UI: Settings → **Tools** → Harness (Tools nav is always shown on the desktop app); composer shield + hover; review banner
 - [x] HTTP: `/api/aethel/harness/*` (`AETHEL_APPLY_HARNESS_HTTP_PATCH=1` + web modules via `setup_t3_harness.sh`)
 - [ ] Optional: add `aethelHarness` to T3 contracts `ServerSettings` (Node 26 / `vp`)
 - [ ] Wire ChatView / ComposerControlsBar in T3 upstream via merge (see `t3-harness-desktop-ui.md`)
