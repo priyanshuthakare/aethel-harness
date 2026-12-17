@@ -1,30 +1,35 @@
 diff --git a/apps/web/src/components/ChatView.tsx b/apps/web/src/components/ChatView.tsx
-index d231a23b..70af37ab 100644
+index d231a23b..3dd64fa3 100644
 --- a/apps/web/src/components/ChatView.tsx
 +++ b/apps/web/src/components/ChatView.tsx
-@@ -72,6 +72,8 @@ import { resolveWorktreeRepositorySelection } from "@t3tools/client-runtime/stat
+@@ -72,6 +72,10 @@ import { resolveWorktreeRepositorySelection } from "@t3tools/client-runtime/stat
  import { visibleThreadPullRequests } from "@t3tools/shared/threadPullRequests";
  import type { UsageLimitSourceSnapshots } from "@t3tools/contracts";
  import { feedbackBannerItem } from "./chat/ComposerFeedback";
 +import { harnessReviewBannerItem } from "./aethel/aethelHarnessBanners";
++import { resolveHarnessOverlayProjectRoot } from "./aethel/harnessProjectRoot";
 +import { saveHarnessSettingsWithFeedback } from "./aethel/aethelHarnessSaveFeedback";
 +import { useAethelHarnessDesktop } from "./aethel/useAethelHarnessDesktop";
  import { freshSessionBannerItem } from "./chat/ComposerFreshSession";
  import { heldComposerSendBannerItem } from "./chat/ComposerHeldSendBanner";
  import { armFreshSession, disarmFreshSession, useFreshSessionArmed } from "./chat/freshSessionArms";
-@@ -2123,6 +2125,11 @@ export default function ChatView(props: ChatViewProps) {
-     : null;
+@@ -2124,6 +2128,15 @@ export default function ChatView(props: ChatViewProps) {
    const hasTimelineTopBanner = Boolean(timelineThreadError) || visibleProviderStatus !== null;
    const activeProjectCwd = activeProject?.workspaceRoot ?? null;
+   const activeThreadWorktreePath = activeThread?.worktreePath ?? null;
++  const aethelHarnessProjectRoot = resolveHarnessOverlayProjectRoot({
++    projectWorkspaceRoot: activeProjectCwd,
++    threadWorktreePath: activeThreadWorktreePath,
++  });
 +  const aethelHarnessDesktop = useAethelHarnessDesktop({
 +    environmentId,
-+    projectRoot: activeProjectCwd,
++    projectRoot: aethelHarnessProjectRoot,
 +    threadId: activeThreadId,
 +  });
-   const activeThreadWorktreePath = activeThread?.worktreePath ?? null;
    const activeWorkspaceRoot = activeThreadWorktreePath ?? activeProjectCwd ?? undefined;
    const activeTerminalLaunchContext =
-@@ -3061,6 +3068,15 @@ export default function ChatView(props: ChatViewProps) {
+     terminalUiLaunchContext?.threadId === activeThreadId ? terminalUiLaunchContext : null;
+@@ -3061,6 +3074,15 @@ export default function ChatView(props: ChatViewProps) {
      void handleSwitchCheckoutToThread();
    };
    const handleRestoreThreadBranchStable = useStableCallback(handleRestoreThreadBranch);
@@ -40,7 +45,7 @@ index d231a23b..70af37ab 100644
    const feedbackBannerItems = feedbackSubmissions.flatMap((submission) => {
      const item = feedbackBannerItem(
        submission,
-@@ -3172,6 +3188,7 @@ export default function ChatView(props: ChatViewProps) {
+@@ -3172,6 +3194,7 @@ export default function ChatView(props: ChatViewProps) {
        : [];
      if (!localCheckoutBranchMismatch || !showBranchMismatchBanner || !activeBranchMismatchKey) {
        return [
@@ -48,7 +53,7 @@ index d231a23b..70af37ab 100644
          ...feedbackBannerItems,
          ...fallbackItems,
          ...limitRecoveryItems,
-@@ -3185,6 +3202,7 @@ export default function ChatView(props: ChatViewProps) {
+@@ -3185,6 +3208,7 @@ export default function ChatView(props: ChatViewProps) {
        ];
      }
      return [
@@ -56,7 +61,7 @@ index d231a23b..70af37ab 100644
        ...feedbackBannerItems,
        ...fallbackItems,
        ...limitRecoveryItems,
-@@ -4445,6 +4463,12 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4445,6 +4469,18 @@ export default function ChatView(props: ChatViewProps) {
                                  pendingUserInputs={pendingUserInputs}
                                  activePendingIsResponding={activePendingIsResponding}
                                  respondingRequestIds={respondingRequestIds}
@@ -68,7 +73,7 @@ index d231a23b..70af37ab 100644
 +                                    void saveHarnessSettingsWithFeedback({
 +                                      saveSettings: aethelHarnessDesktop.saveSettings,
 +                                      next,
-+                                      projectRoot: activeProjectCwd,
++                                      projectRoot: aethelHarnessProjectRoot,
 +                                      gt,
 +                                    }),
 +                                }}

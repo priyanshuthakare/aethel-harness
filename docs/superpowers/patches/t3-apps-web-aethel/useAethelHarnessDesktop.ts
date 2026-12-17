@@ -1,7 +1,9 @@
 import type { HarnessAspects, HarnessThreadActivity, ResolvedHarnessSettings } from "@aethel/harness";
 import * as Option from "effect/Option";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useGT } from "gt-react";
 
+import { toastManager } from "../ui/toast";
 import { usePreparedConnection } from "~/state/session";
 import {
   fetchHarnessSettingsEffect,
@@ -34,7 +36,9 @@ export function useAethelHarnessDesktop(input: {
   projectRoot: string | null;
   threadId: string | null;
 }) {
+  const gt = useGT();
   const prepared = usePreparedConnection(input.environmentId);
+  const settingsLoadErrorShown = useRef(false);
   const [resolved, setResolved] = useState<ResolvedHarnessSettings>(DEFAULT_RESOLVED);
   const [aspects, setAspects] = useState<HarnessAspects>(DEFAULT_RESOLVED.aspects);
   const [activity, setActivity] = useState<HarnessThreadActivity>({
@@ -51,7 +55,19 @@ export function useAethelHarnessDesktop(input: {
     void runHarnessResult(
       fetchHarnessSettingsEffect(prepared.value, input.projectRoot),
     ).then((result) => {
-      if (cancelled || !result.ok) return;
+      if (cancelled) return;
+      if (!result.ok) {
+        if (!settingsLoadErrorShown.current) {
+          settingsLoadErrorShown.current = true;
+          toastManager.add({
+            type: "error",
+            title: gt`Could not load harness settings`,
+            description: gt`The environment did not return harness state. Reconnect or update Aethel if this persists.`,
+          });
+        }
+        return;
+      }
+      settingsLoadErrorShown.current = false;
       setResolved(result.data.resolved);
       setAspects(result.data.resolved.aspects);
     });

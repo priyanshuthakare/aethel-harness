@@ -32,6 +32,12 @@ class TestHarnessWebApi(unittest.TestCase):
         self.assertIn("usePreparedConnection", hook)
         self.assertIn("runEnvironmentHarness", hook)
         self.assertNotIn("useEnvironmentHttpBaseUrl", hook)
+        self.assertIn("Could not load harness settings", hook)
+
+    def test_overlay_project_root_prefers_worktree(self) -> None:
+        root = (WEB_AETHEL / "harnessProjectRoot.ts").read_text(encoding="utf-8")
+        self.assertIn("resolveHarnessOverlayProjectRoot", root)
+        self.assertIn("threadWorktreePath", root)
 
     def test_runner_mirrors_speech_pattern(self) -> None:
         runner = (WEB_AETHEL / "runEnvironmentHarness.ts").read_text(encoding="utf-8")

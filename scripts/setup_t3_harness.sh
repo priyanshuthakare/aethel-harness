@@ -295,8 +295,11 @@ if [[ "${AETHEL_APPLY_WEB_HARNESS_UI:-0}" == "1" ]]; then
   fi
   if (cd "$T3_DIR" && patch -p1 --forward < "$WEB_CHATVIEW_PATCH"); then
     echo "web harness UI integration patch applied"
+  elif grep -q "useAethelHarnessDesktop" "$T3_DIR/apps/web/src/components/ChatView.tsx" 2>/dev/null; then
+    echo "web harness UI integration already present in ChatView.tsx — skip patch"
   else
-    echo "warning: web harness UI patch did not apply cleanly (may already be applied)" >&2
+    echo "error: web harness UI patch did not apply cleanly (ChatView wiring missing)" >&2
+    exit 1
   fi
 fi
 
