@@ -47,6 +47,7 @@ export function onTurnGateStart(args: {
 }): void {
   const settings = AethelHarnessSettings.resolveForProject(args.projectRoot)
   if (!settings.masterEnabled) return
+  if (!aspectEnabled(settings.aspects, "protect")) return
   HarnessThreadState.setThreadActivity(
     args.projectRoot,
     args.threadId,

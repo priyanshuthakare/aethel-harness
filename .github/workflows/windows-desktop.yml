@@ -28,6 +28,9 @@ jobs:
       - name: Run the local suite
         run: python -m unittest discover -s tests
 
+      - name: Verify desktop harness patches
+        run: bash scripts/verify_desktop_harness_patches.sh
+
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@stable
         with:

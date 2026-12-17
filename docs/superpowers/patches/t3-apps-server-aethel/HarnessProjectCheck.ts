@@ -5,6 +5,8 @@ import * as NodePath from "node:path";
 
 import { DEFAULT_PROJECT_CHECK, type ProjectCheckResult } from "@aethel/harness";
 
+import { normalizeHarnessProjectRoot } from "./HarnessWorkspace.ts";
+
 const DEFAULT_TIMEOUT_MS = 120_000;
 
 function parseTestCount(output: string): number | undefined {
@@ -17,7 +19,7 @@ function parseTestCount(output: string): number | undefined {
 }
 
 export function listGitChangedPaths(workspaceRoot: string): ReadonlyArray<string> {
-  const root = NodePath.resolve(workspaceRoot);
+  const root = NodePath.resolve(normalizeHarnessProjectRoot(workspaceRoot));
   const runGit = (args: ReadonlyArray<string>): string[] => {
     const result = spawnSync("git", args, { cwd: root, encoding: "utf8" });
     if (result.status !== 0) return [];

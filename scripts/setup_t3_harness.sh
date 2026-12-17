@@ -294,14 +294,24 @@ if [[ "${AETHEL_APPLY_WEB_HARNESS_UI:-0}" == "1" ]]; then
     echo "error: AETHEL_APPLY_WEB_HARNESS_UI=1 but patch(1) not found" >&2
     exit 1
   fi
+  web_harness_wired() {
+    grep -q "useAethelHarnessDesktop" "$T3_DIR/apps/web/src/components/ChatView.tsx" 2>/dev/null &&
+      grep -q "AethelHarnessComposerControl" "$T3_DIR/apps/web/src/components/chat/ComposerControlsBar.tsx" 2>/dev/null &&
+      grep -q "AethelHarnessSettingsSection" "$T3_DIR/apps/web/src/components/settings/ToolsSettingsPanel.tsx" 2>/dev/null
+  }
   if (cd "$T3_DIR" && patch -p1 --forward < "$WEB_CHATVIEW_PATCH"); then
     echo "web harness UI integration patch applied"
-  elif grep -q "useAethelHarnessDesktop" "$T3_DIR/apps/web/src/components/ChatView.tsx" 2>/dev/null; then
-    echo "web harness UI integration already present in ChatView.tsx — skip patch"
+  elif web_harness_wired; then
+    echo "web harness UI integration already present — skip patch"
   else
-    echo "error: web harness UI patch did not apply cleanly (ChatView wiring missing)" >&2
+    echo "error: web harness UI patch did not apply cleanly (ChatView/composer/tools wiring missing)" >&2
     exit 1
   fi
+  if ! web_harness_wired; then
+    echo "error: web harness UI wiring incomplete after patch" >&2
+    exit 1
+  fi
+  find "$T3_DIR/apps/web" -name '*.rej' -delete 2>/dev/null || true
 fi
 
 TURN_HOOKS_PATCH="$ROOT/docs/superpowers/patches/effectworker-harness-turn-hooks.diff"

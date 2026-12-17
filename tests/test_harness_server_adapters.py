@@ -28,6 +28,11 @@ class TestHarnessServerAdapters(unittest.TestCase):
     def test_turn_hooks_expose_gate_failed(self) -> None:
         hooks = (ADAPTERS / "HarnessTurnHooks.ts").read_text(encoding="utf-8")
         self.assertIn("onTurnGateFailed", hooks)
+        self.assertIn('aspectEnabled(settings.aspects, "protect")', hooks)
+
+    def test_project_check_normalizes_workspace_root(self) -> None:
+        check = (ADAPTERS / "HarnessProjectCheck.ts").read_text(encoding="utf-8")
+        self.assertIn("normalizeHarnessProjectRoot", check)
 
 
 if __name__ == "__main__":

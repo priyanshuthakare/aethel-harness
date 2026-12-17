@@ -59,7 +59,9 @@ export function settleHarnessBlockedTurn(input: {
         runId: input.runId,
         attemptId: value.activeAttemptId,
         rootNodeId: value.rootNodeId,
-        message: input.message,
+        message: input.message.startsWith("Harness")
+          ? input.message
+          : `Harness: ${input.message}`,
       })
       .pipe(Effect.catchAll(() => Effect.void));
   });
