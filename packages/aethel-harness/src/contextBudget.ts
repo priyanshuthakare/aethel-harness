@@ -28,7 +28,7 @@ export function decidePreTool(
  * are replaced with a stub (preview + index hint). Full indexing is owned by the
  * host ContextBudget store; this primitive only shapes the presented string.
  */
-export function presentToolResult(callId: string, text: string): string {
+export function presentToolResult(callId: string, text: string, indexed = false): string {
   const raw = typeof text === "string" ? text : String(text)
   const encoded = Buffer.from(raw, "utf8")
   if (encoded.length <= CONTEXT_BUDGET.REPLACE_TRIGGER_BYTES) {
@@ -40,6 +40,8 @@ export function presentToolResult(callId: string, text: string): string {
   return (
     `[aethel-context] call_id=${callId} bytes=${encoded.length}\n` +
     `${preview}\n` +
-    `[aethel-context] full output indexed; search with call_id or keywords`
+    (indexed
+      ? `[aethel-context] full output indexed; search with call_id or keywords`
+      : `[aethel-context] preview only. Request a smaller range for more detail.`)
   )
 }

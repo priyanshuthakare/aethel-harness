@@ -26,10 +26,16 @@ function getStore(): ContextBudgetStore | null {
 /** Env + overlay aware wrapper used by ProviderSessionManager ingest. */
 export function maybePresentTurnItemUpdated<E extends { readonly type: string }>(
   event: E,
-  options?: { aethelHarnessEnabled?: boolean },
+  options?: { aethelHarnessEnabled?: boolean; projectRoot?: string },
 ): E {
-  return packageMaybePresent(event, {
-    aethelHarnessEnabled: options?.aethelHarnessEnabled ?? AethelHarnessSettings.isEnabled(),
-    store: getStore(),
-  });
+  if (event.type !== "turn_item.updated") return event;
+  const enabled = options?.aethelHarnessEnabled ??
+    AethelHarnessSettings.isProtectAdmissionEnabled(options?.projectRoot);
+  if (!enabled) return event;
+  try {
+    return packageMaybePresent(event, { aethelHarnessEnabled: true, store: getStore() });
+  } catch {
+    // Keep the output cap even when the optional SQLite index is unavailable.
+    return packageMaybePresent(event, { aethelHarnessEnabled: true });
+  }
 }

@@ -38,10 +38,16 @@ export function resolveTurnContext(input: {
     }
     if (!cwd?.trim()) return yield* Effect.fail(new Error("Project folder unavailable"));
     const projectRoot = normalizeHarnessProjectRoot(cwd);
-    const message = yield* input.projectionStore.getRunMessage(input.threadId, input.runId);
+    const settings = AethelHarnessSettings.resolveForProject(projectRoot);
+    const message = settings.masterEnabled && settings.aspects.remember
+      ? yield* input.projectionStore.getRunMessage(input.threadId, input.runId).pipe(
+          Effect.orElseSucceed(() => undefined),
+        )
+      : undefined;
     const taskText = message?.text?.trim() ?? "";
 
     return {
+      settings,
       projectRoot,
       workspaceRoot: projectRoot,
       taskText,
@@ -58,10 +64,10 @@ export function finishTurnWithHarnessValidation(input: {
     try: async () => {
       const settings = AethelHarnessSettings.resolveForProject(input.context.projectRoot);
       if (!settings.masterEnabled) return;
-      const changedPaths = listGitChangedPaths(input.context.workspaceRoot);
-      const check = aspectEnabled(settings.aspects, "check")
-        ? runDefaultProjectCheck(input.context.workspaceRoot)
-        : null;
+      const checking = aspectEnabled(settings.aspects, "check");
+      if (checking) HarnessTurnHooks.onValidationStart({ ...input, projectRoot: input.context.projectRoot });
+      const changedPaths = checking ? await listGitChangedPaths(input.context.workspaceRoot) : [];
+      const check = checking ? await runDefaultProjectCheck(input.context.workspaceRoot) : null;
       await HarnessTurnHooks.onTurnCompletedAsync({
         projectRoot: input.context.projectRoot,
         threadId: input.threadId,
@@ -72,6 +78,6 @@ export function finishTurnWithHarnessValidation(input: {
         check,
       });
     },
-    catch: () => undefined,
-  }).pipe(Effect.ignore);
+    catch: (cause) => cause,
+  }).pipe(Effect.catch(() => Effect.logWarning("Harness validation unavailable", { runId: input.runId })));
 }

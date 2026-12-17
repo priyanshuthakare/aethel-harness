@@ -78,7 +78,7 @@ export class ContextBudgetStore {
         .prepare(`INSERT INTO tool_results_fts(call_id, body) VALUES(?, ?)`)
         .run(callId, raw)
     }
-    return presentToolResult(callId, raw)
+    return presentToolResult(callId, raw, true)
   }
 
   search(query: string, limit = CONTEXT_BUDGET.SEARCH_REPLY_HITS): SearchHit[] {

@@ -97,6 +97,14 @@ export function onTurnWorkStarted(args: {
   )
 }
 
+export function onValidationStart(args: { projectRoot: string; threadId: string; runId: string }): void {
+  HarnessThreadState.setThreadActivity(
+    args.projectRoot,
+    args.threadId,
+    nowActivity({ phase: "validate", runId: args.runId }),
+  )
+}
+
 function applyTurnCompleted(args: {
   projectRoot: string
   threadId: string
@@ -116,11 +124,6 @@ function applyTurnCompleted(args: {
     )
     return
   }
-  HarnessThreadState.setThreadActivity(
-    args.projectRoot,
-    args.threadId,
-    nowActivity({ phase: "validate", runId: args.runId }),
-  )
   const validator = runPostTurnValidation({
     workspaceRoot: args.workspaceRoot,
     changedPaths: args.changedPaths,
@@ -178,7 +181,9 @@ export function submitOwnerMark(args: {
 }): HarnessThreadState.HarnessThreadRecord {
   const record = HarnessThreadState.getThreadRecord(args.projectRoot, args.threadId)
   const pending = record.pendingReview
-  if (pending && args.mark === "successful" && shouldStoreLesson(pending.validator.outcome, args.mark)) {
+  const settings = AethelHarnessSettings.resolveForProject(args.projectRoot)
+  if (settings.masterEnabled && settings.aspects.remember && pending &&
+      shouldStoreLesson(pending.validator.outcome, args.mark)) {
     lessonStore.keep({
       projectKey: args.projectRoot,
       lessonBody: args.lessonBody ?? "Lesson from desktop harness review.",

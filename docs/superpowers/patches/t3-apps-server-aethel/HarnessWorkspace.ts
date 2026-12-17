@@ -9,7 +9,7 @@ import { expandHomePath } from "@t3tools/provider-core/server/pathExpansion";
 export function windowsPathToWslIfNeeded(value: string): string {
   const normalized = value.trim().replace(/\\/g, "/");
   const match = /^([A-Za-z]):\/(.*)$/.exec(normalized);
-  if (match && process.platform === "linux") {
+  if (match?.[1] && process.platform === "linux") {
     return `/mnt/${match[1].toLowerCase()}/${match[2]}`;
   }
   return value.trim();

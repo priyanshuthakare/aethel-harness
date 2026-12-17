@@ -24,11 +24,11 @@ export {
 const SETTINGS_FILE = "t3-harness-settings.json";
 
 function overlayPath(projectRoot?: string): string {
-  const root =
-    projectRoot?.trim() ||
-    process.env.AETHEL_HARNESS_SETTINGS_PATH?.trim() ||
+  // A project is always a directory, even if its name ends in ".json".
+  const root = projectRoot?.trim();
+  if (root) return NodePath.join(root, ".aethel", SETTINGS_FILE);
+  return process.env.AETHEL_HARNESS_SETTINGS_PATH?.trim() ||
     NodePath.join(process.cwd(), ".aethel", SETTINGS_FILE);
-  return root.endsWith(".json") ? root : NodePath.join(root, ".aethel", SETTINGS_FILE);
 }
 
 export function readOverlay(projectRoot?: string): HarnessSettingsOverlay {
@@ -60,7 +60,7 @@ export function isEnabled(options?: { env?: NodeJS.ProcessEnv; projectRoot?: str
   return resolveHarnessSettings({
     env: options?.env ?? process.env,
     settingEnabled: overlay.enabled,
-    aspects: overlay.aspects,
+    aspects: overlay.aspects ?? null,
   }).masterEnabled;
 }
 
@@ -69,7 +69,7 @@ export function resolveForProject(projectRoot?: string): ResolvedHarnessSettings
   return resolveHarnessSettings({
     env: process.env,
     settingEnabled: overlay.enabled,
-    aspects: overlay.aspects,
+    aspects: overlay.aspects ?? null,
   });
 }
 

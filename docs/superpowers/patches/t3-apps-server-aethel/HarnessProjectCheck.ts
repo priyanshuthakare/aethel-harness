@@ -1,5 +1,5 @@
 // oxlint-disable effecttsgo/node-builtin-import -- spawns project checks outside Effect for harness hooks.
-import { spawnSync } from "node:child_process";
+import { execFile } from "node:child_process";
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 
@@ -18,43 +18,41 @@ function parseTestCount(output: string): number | undefined {
   return undefined;
 }
 
-export function listGitChangedPaths(workspaceRoot: string): ReadonlyArray<string> {
+// Do not block WebSocket traffic or other threads while a project check runs.
+function runCommand(command: string, args: readonly string[], cwd: string, timeout: number) {
+  return new Promise<{ exitCode?: number; timedOut: boolean; stdout: string; stderr: string }>((resolve) => {
+    execFile(command, args, { cwd, timeout, windowsHide: true, encoding: "utf8", killSignal: "SIGKILL" },
+      (error, stdout, stderr) => resolve({
+        ...(error === null ? { exitCode: 0 } : typeof error.code === "number" ? { exitCode: error.code } : {}),
+        timedOut: error?.killed === true,
+        stdout,
+        stderr,
+      }),
+    );
+  });
+}
+
+export async function listGitChangedPaths(workspaceRoot: string): Promise<ReadonlyArray<string>> {
   const root = NodePath.resolve(normalizeHarnessProjectRoot(workspaceRoot));
-  const runGit = (args: ReadonlyArray<string>): string[] => {
-    const result = spawnSync("git", args, { cwd: root, encoding: "utf8" });
-    if (result.status !== 0) return [];
-    return (result.stdout ?? "")
-      .split(/\r?\n/u)
-      .map((line) => line.trim())
-      .filter(Boolean);
-  };
   const combined = new Set<string>();
-  for (const line of runGit(["diff", "--name-only", "HEAD"])) {
-    combined.add(line);
-  }
-  for (const line of runGit(["diff", "--cached", "--name-only"])) {
-    combined.add(line);
-  }
-  if (combined.size === 0) {
-    const status = runGit(["status", "--porcelain"]);
-    for (const row of status) {
-      const trimmed = row.trim();
-      if (trimmed.length < 3) continue;
-      const pathPart = trimmed.slice(3).trim();
-      if (pathPart.includes(" -> ")) {
-        combined.add(pathPart.split(" -> ").pop()!.trim());
-      } else {
-        combined.add(pathPart);
-      }
+  for (const args of [
+    ["diff", "--name-only", "-z", "HEAD"],
+    ["diff", "--cached", "--name-only", "-z"],
+    ["ls-files", "--others", "--exclude-standard", "-z"],
+  ]) {
+    const result = await runCommand("git", args, root, 5000);
+    if (result.exitCode !== 0) continue;
+    for (const file of result.stdout.split("\0")) {
+      if (file) combined.add(file);
     }
   }
   return [...combined];
 }
 
-export function runDefaultProjectCheck(
+export async function runDefaultProjectCheck(
   workspaceRoot: string,
   options?: { readonly timeoutMs?: number },
-): ProjectCheckResult {
+): Promise<ProjectCheckResult> {
   const root = NodePath.resolve(workspaceRoot);
   const command = [...DEFAULT_PROJECT_CHECK];
   const hasTestsDir = NodeFS.existsSync(NodePath.join(root, "tests"));
@@ -63,19 +61,15 @@ export function runDefaultProjectCheck(
   if (!started) {
     return { started: false, hasTestsDir: false, command };
   }
-  const result = spawnSync(command[0]!, command.slice(1), {
-    cwd: root,
-    encoding: "utf8",
-    timeout,
-  });
-  const timedOut = result.error?.name === "Error" && /ETIMEDOUT|ETIME/u.test(result.error.message);
+  const result = await runCommand(command[0]!, command.slice(1), root, timeout);
   const stdout = `${result.stdout ?? ""}\n${result.stderr ?? ""}`;
+  const testCount = parseTestCount(stdout);
   return {
     started: true,
     hasTestsDir: true,
     command,
-    exitCode: timedOut ? undefined : result.status ?? undefined,
-    timedOut,
-    testCount: parseTestCount(stdout),
+    ...(result.exitCode === undefined ? {} : { exitCode: result.exitCode }),
+    timedOut: result.timedOut,
+    ...(testCount === undefined ? {} : { testCount }),
   };
 }

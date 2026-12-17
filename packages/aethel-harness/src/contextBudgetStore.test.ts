@@ -14,6 +14,7 @@ test("ContextBudgetStore stubs large output and search finds boom", () => {
     const text = "error: boom\n".repeat(4000)
     assert.ok(Buffer.byteLength(text, "utf8") >= 20_000)
     const presented = store.presentToolResult("demo1", text)
+    assert.match(presented, /full output indexed/)
     const bytes = Buffer.byteLength(presented, "utf8")
     assert.ok(bytes <= 2048, `presented ${bytes} bytes`)
     assert.match(presented, /\[aethel-context\] call_id=demo1/)

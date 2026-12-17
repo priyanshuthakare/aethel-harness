@@ -17,9 +17,13 @@ export function assertMountPathsAllowedIfEnabled(
   paths: ReadonlyArray<string>,
   options?: { aethelHarnessEnabled?: boolean },
 ): void {
-  const enabled = options?.aethelHarnessEnabled ?? AethelHarnessSettings.isEnabled();
+  const enabled = options?.aethelHarnessEnabled ?? paths.some((projectRoot) =>
+    AethelHarnessSettings.isEnabled({ projectRoot }),
+  );
   if (!enabled) {
     return;
   }
-  assertMountPathsAllowed(paths);
+  assertMountPathsAllowed(paths.map((path) =>
+    path.replaceAll("\\", "/").toLowerCase(),
+  ));
 }

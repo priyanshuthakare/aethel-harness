@@ -12,7 +12,7 @@ test("presentToolResult stubs outputs above REPLACE_TRIGGER_BYTES", () => {
   const text = "x".repeat(CONTEXT_BUDGET.REPLACE_TRIGGER_BYTES + 1)
   const presented = presentToolResult("call-9", text)
   assert.match(presented, /\[aethel-context\] call_id=call-9/)
-  assert.match(presented, /full output indexed/)
+  assert.match(presented, /preview only/)
   const presentedBytes = Buffer.byteLength(presented, "utf8")
   assert.ok(presentedBytes < text.length)
   assert.ok(presentedBytes <= CONTEXT_BUDGET.REPLACE_RETURN_BYTES + 200)

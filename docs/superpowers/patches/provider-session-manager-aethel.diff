@@ -1,15 +1,23 @@
 --- a/apps/server/src/orchestration-v2/ProviderSessionManager.ts
 +++ b/apps/server/src/orchestration-v2/ProviderSessionManager.ts
-@@ -92,6 +92,8 @@
+@@ -92,6 +92,9 @@
    endOrphanedNativeSubagent,
    endRunlessRootTurns,
  } from "@t3tools/provider-core/server/subagentProjection";
++import * as AethelHarnessSettings from "../aethel/AethelHarnessSettings.ts";
 +import * as AethelMcpPolicy from "../aethel/McpPolicy.ts";
 +import * as AethelToolResultPresenter from "../aethel/ToolResultPresenter.ts";
  import * as ProviderAdapterRegistry from "./ProviderAdapterRegistry.ts";
  import * as ProjectionStore from "./ProjectionStore.ts";
  import * as ThreadCommandExecutor from "./ThreadCommandExecutor.ts";
-@@ -605,9 +607,14 @@
+@@ -605,9 +608,22 @@
++            const project = Option.isSome(projectService)
++              ? yield* projectService.value.getById(thread.projectId)
++              : Option.none();
++            const projectRoot = thread.worktreePath ?? Option.getOrUndefined(project)?.workspaceRoot;
++            const harness = {
++              aethelHarnessEnabled: AethelHarnessSettings.isProtectAdmissionEnabled(projectRoot),
++            };
              const mcpProject = {
                id: thread.projectId,
                servers: new Set(
@@ -22,12 +30,19 @@
 +                  Object.entries(
 +                    settings.projectSettingsOverrides[thread.projectId]?.mcpServers ?? {},
 +                  ).flatMap(([name, config]) => (config.transport ? [name] : [])),
++                  harness,
 +                ),
 +                // #endregion aethel-harness-mcp
                ),
              };
              const entries = Object.values(settings.projectSettingsOverrides);
-@@ -632,7 +639,12 @@
+@@ -619,5 +635,2 @@
+             if (browserOverridden || deviceOverridden) {
+-              const project = Option.isSome(projectService)
+-                ? yield* projectService.value.getById(thread.projectId)
+-                : Option.none();
+               if (Option.isNone(project))
+@@ -632,7 +645,13 @@
                    // Project tool settings are keyed by id, so they apply without the project.
                    tools: yield* withEnvironmentReferences(
                      threadId,
@@ -36,12 +51,13 @@
 +                    // Providers start mcpSession.tools.servers — filter + inject here.
 +                    AethelMcpPolicy.applyHarnessMcpPolicy(
 +                      resolveAgentTools(settings, thread.projectId, thread.toolOverrides),
++                      harness,
 +                    ),
 +                    // #endregion aethel-harness-mcp-launch
                    ),
                  };
              }
-@@ -643,7 +655,11 @@
+@@ -643,7 +662,12 @@
                device: settings.enableDeviceSupport && effective.enableAgentDeviceAccess,
                tools: yield* withEnvironmentReferences(
                  threadId,
@@ -49,19 +65,22 @@
 +                // #region aethel-harness-mcp-launch
 +                AethelMcpPolicy.applyHarnessMcpPolicy(
 +                  resolveAgentTools(settings, thread.projectId, thread.toolOverrides),
++                  harness,
 +                ),
 +                // #endregion aethel-harness-mcp-launch
                ),
              };
            }).pipe(
-@@ -3429,12 +3445,17 @@
+@@ -3429,12 +3453,19 @@
                            !current.attachedThreadIds.has(threadId))
                        )
                          return;
 +                      // #region aethel-harness-presenter
 +                      // Stub large command_execution outputs before model-visible ingest.
 +                      const ingestEvent =
-+                        AethelToolResultPresenter.maybePresentTurnItemUpdated(event);
++                        AethelToolResultPresenter.maybePresentTurnItemUpdated(event, {
++                          projectRoot: entry.runtime.providerSession.cwd,
++                        });
 +                      // #endregion aethel-harness-presenter
                        yield* providerEventIngestor
                          .ingestNormalized({
