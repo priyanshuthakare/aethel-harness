@@ -362,6 +362,7 @@ a {
   --faint: #6b6b6b;
   --line: rgba(0, 0, 0, 0.13);
   --line-2: rgba(0, 0, 0, 0.24);
+  color: var(--text);
 
   position: relative;
   /* Above the panel's field, and transparent so it shows through. */
@@ -460,11 +461,13 @@ a {
 }
 
 .enroll { width: 100%; display: grid; gap: 10px; }
-.enroll label { font-size: 14px; font-weight: 600; }
+.enroll label { color: var(--text); font-size: 14px; font-weight: 600; }
 .enroll__email { cursor: text; font-family: var(--sans); }
-.enroll__note, .enroll__error { margin: 0; font-size: 14px; line-height: 1.5; }
+.enroll__note, .enroll__error, .enroll__success, .enroll__guide { margin: 0; font-size: 14px; line-height: 1.5; }
 .enroll__note { color: var(--muted); }
 .enroll__error { color: #a32424; }
+.enroll__success, .enroll__guide { color: var(--text); }
+.enroll__success a, .enroll__guide { text-decoration: underline; text-underline-offset: 3px; }
 .install__go:disabled { opacity: 0.65; cursor: wait; }
 
 /* Runner switch ---------------------------------------------------------- */
@@ -519,8 +522,8 @@ a {
   color: var(--text);
 }
 
-.switch__option[aria-selected="true"],
-.switch__option[aria-selected="true"]:hover {
+.switch__option[aria-pressed="true"],
+.switch__option[aria-pressed="true"]:hover {
   color: #fff;
 }
 
