@@ -1,6 +1,6 @@
 # Windows desktop verification for Fenix
 
-Use a green [Windows desktop app run on main](https://github.com/priyanshuthakare/aethel-harness/actions/workflows/windows-desktop.yml?query=branch%3Amain) containing `f375ff2`. Quit Aethel completely, extract `aethel-windows-desktop` and run `Aethel-*-x64.exe`. Preserve the existing profile and server home. [Run 88](https://github.com/priyanshuthakare/aethel-harness/actions/runs/50057806912) built `341c4d2` before the fixes. [Run 90](https://github.com/priyanshuthakare/aethel-harness/actions/runs/50071302778) failed during web bundling. File modification times cannot identify the installer.
+Use a green [Windows desktop app run on main](https://github.com/priyanshuthakare/aethel-harness/actions/workflows/windows-desktop.yml?query=branch%3Amain) containing `006bf5c`. Quit Aethel completely, extract `aethel-windows-desktop` and run `Aethel-*-x64.exe`. Preserve the existing profile and server home. [Run 88](https://github.com/priyanshuthakare/aethel-harness/actions/runs/50057806912) built `341c4d2` before the fixes. [Run 90](https://github.com/priyanshuthakare/aethel-harness/actions/runs/50071302778) failed during web bundling. File modification times cannot identify the installer.
 
 ## What changed
 
