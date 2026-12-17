@@ -8,7 +8,7 @@ type: guide
 
 ![Aethel Windows desktop app on a new thread](/desktop.png)
 
-The Windows desktop app is titled **Aethel**. Download the `aethel-windows-desktop` artifact from the GitHub Actions `Windows desktop app` run, then run `Aethel-*-x64.exe`. If SmartScreen appears, choose More info, then Run anyway. Open **Aethel** from the Start menu.
+The Windows desktop app is titled **Aethel**. Enrol with your email on the [home page](/) to download the Windows testing build, then run `Aethel-0.1.0-x64.exe`. If SmartScreen appears, choose More info, then Run anyway. Open **Aethel** from the Start menu.
 
 ## Separate install
 
@@ -32,6 +32,6 @@ An earlier installer could write into `%LOCALAPPDATA%\Programs\t3code`. If that 
 - Settings lists the built-in providers.
 - Settings can select a WSL distro. The installer includes the matching Linux runtime archive.
 
-The harness stays off unless `AETHEL_HARNESS=1` is set for the launch, or `%USERPROFILE%\.aethel\t3-harness-settings.json` has `"enabled": true`. With the harness on, a turn takes an admission lease, unknown providers are blocked, unmanaged MCP servers are filtered, and large tool output is shortened for the model. That switch does not yet run the validator or the self-improvement loop. Those remain the terminal learning path and the bounded Harness² evaluation work.
+Use the shield in the composer or project Settings → Tools to enable the harness for a project or checkout. Protect checks admission and filters MCP servers. Remember retrieves project lessons and stores eligible lessons after a passing check and an owner success mark. Check runs the supported project test command after a completed turn and presents the result for review. `AETHEL_HARNESS=1` forces the harness on for the server.
 
 No model session starts from the installer. Live provider turns still need a fresh exact-plan digest.

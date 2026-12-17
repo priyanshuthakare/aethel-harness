@@ -459,6 +459,14 @@ a {
   flex-wrap: wrap;
 }
 
+.enroll { width: 100%; display: grid; gap: 10px; }
+.enroll label { font-size: 14px; font-weight: 600; }
+.enroll__email { cursor: text; font-family: var(--sans); }
+.enroll__note, .enroll__error { margin: 0; font-size: 14px; line-height: 1.5; }
+.enroll__note { color: var(--muted); }
+.enroll__error { color: #a32424; }
+.install__go:disabled { opacity: 0.65; cursor: wait; }
+
 /* Runner switch ---------------------------------------------------------- */
 
 /* A track with a thumb that slides between the options, rather than two buttons
