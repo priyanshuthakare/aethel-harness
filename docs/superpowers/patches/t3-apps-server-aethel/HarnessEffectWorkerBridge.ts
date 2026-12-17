@@ -23,7 +23,7 @@ export type HarnessTurnContext = {
 };
 
 export function resolveTurnContext(input: {
-  readonly projects: ProjectStore.ProjectStoreV2["Service"];
+  readonly projects: ProjectStore.ProjectStoreV2["Service"] | undefined;
   readonly projectionStore: ProjectionStore.ProjectionStoreV2["Service"];
   readonly threadId: ThreadId;
   readonly runId: RunId;
@@ -31,10 +31,11 @@ export function resolveTurnContext(input: {
   return Effect.gen(function* () {
     // Use the same folder as ProviderTurnStartService, even before the first session exists.
     const thread = yield* input.projectionStore.getThread(input.threadId);
-    const cwd = thread.worktreePath ??
-      (yield* input.projects.get(thread.projectId, { includeDeleted: true }).pipe(
-        Effect.map((project) => Option.getOrUndefined(project)?.workspaceRoot),
-      ));
+    let cwd = thread.worktreePath;
+    if (!cwd && input.projects) {
+      const project = yield* input.projects.get(thread.projectId, { includeDeleted: true });
+      cwd = Option.getOrUndefined(project)?.workspaceRoot ?? null;
+    }
     if (!cwd?.trim()) return yield* Effect.fail(new Error("Project folder unavailable"));
     const projectRoot = normalizeHarnessProjectRoot(cwd);
     const message = yield* input.projectionStore.getRunMessage(input.threadId, input.runId);

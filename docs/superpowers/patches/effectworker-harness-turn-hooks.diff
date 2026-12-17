@@ -9,19 +9,13 @@
 +import * as HarnessEffectWorkerGate from "../aethel/HarnessEffectWorkerGate.ts";
  import * as HarnessGate from "../aethel/HarnessGate.ts";
  import * as AethelHarnessSettings from "../aethel/AethelHarnessSettings.ts";
-@@ -108,4 +112,5 @@
-   | ThreadTitleRegenerationService.ThreadTitleRegenerationService
-   | ThreadManagementService.ThreadManagementService
-+  | ProjectStore.ProjectStoreV2
-   | ProjectionStore.ProjectionStoreV2
-   | ProjectionMaintenance.ProjectionMaintenanceV2
-@@ -124,4 +129,5 @@
+@@ -124,4 +128,5 @@
        yield* ThreadTitleRegenerationService.ThreadTitleRegenerationService;
      const threads = yield* ThreadManagementService.ThreadManagementService;
-+    const projects = yield* ProjectStore.ProjectStoreV2;
++    const projects = yield* Effect.serviceOption(ProjectStore.ProjectStoreV2);
      const projectionStore = yield* ProjectionStore.ProjectionStoreV2;
      const projectionMaintenance = yield* ProjectionMaintenance.ProjectionMaintenanceV2;
-@@ -282,56 +288,81 @@
+@@ -282,56 +287,81 @@
              const runId = effect.request.runId;
              return Effect.gen(function* () {
 -              const admission = HarnessGate.createAdmissionFromEnv();
@@ -43,7 +37,7 @@
 +              const run = yield* projectionStore.getRun(threadId, runId);
 +              if (!run || run.status !== "starting") return;
 +              const context = yield* HarnessEffectWorkerBridge.resolveTurnContext({
-+                projects, projectionStore, threadId, runId,
++                projects: Option.getOrUndefined(projects), projectionStore, threadId, runId,
 +              }).pipe(Effect.catch((cause) =>
 +                HarnessEffectWorkerGate.settleHarnessBlockedTurn({ providerTurnStart, run, cause }),
 +              ));
@@ -183,3 +177,11 @@
 +      const sessionResult = opened.value;
        if (sessionResult._tag === "Failure") {
          const failure = sessionResult.failure;
+--- a/apps/server/src/orchestration-v2/runtimeLayer.ts
++++ b/apps/server/src/orchestration-v2/runtimeLayer.ts
+@@ -354,4 +354,5 @@
+       layerProviderTurnControlServiceProvided,
+       layerProviderTurnStartServiceProvided,
++      ProjectStore.layer,
+       layerRuntimeRequestServiceProvided,
+       layerThreadTitleRegenerationProvided,
