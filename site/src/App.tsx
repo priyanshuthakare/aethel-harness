@@ -21,7 +21,7 @@ export function App() {
               install field are read on top of it. The glyphs themselves carry
               far more colour now, so a low multiplier here still lands well
               clear of the old near-invisible field. */}
-          <Backdrop strengthLeft={0.15} strengthRight={1} focusX={0.74} />
+          <Backdrop strengthLeft={0.34} strengthRight={1} focusX={0.74} />
 
           <section className="pane">
             <div className="lede">
@@ -42,7 +42,7 @@ export function App() {
                 data-reveal
                 style={{ "--reveal-delay": "180ms" } as React.CSSProperties}
               >
-                Windows desktop testing build &middot; Provider availability varies.
+                Windows desktop installer &middot; Terminal from a checkout &middot; Provider availability varies.
               </p>
             </div>
           </section>
