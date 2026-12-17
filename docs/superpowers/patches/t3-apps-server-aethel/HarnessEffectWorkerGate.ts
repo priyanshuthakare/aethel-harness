@@ -2,67 +2,35 @@
  * Settle provider-turn.start when harness admission blocks before ProviderTurnStartService.start.
  */
 import { HarnessBlocked } from "@aethel/harness";
-import type { RunId, ThreadId } from "@t3tools/contracts";
+import type { OrchestrationV2Run } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
-import * as Option from "effect/Option";
 
-import type * as ProjectionStore from "../orchestration-v2/ProjectionStore.ts";
 import type * as ProviderTurnStartService from "../orchestration-v2/ProviderTurnStartService.ts";
 import * as HarnessTurnHooks from "./HarnessTurnHooks.ts";
 
-export function isHarnessBlockedCause(cause: unknown): cause is HarnessBlocked {
-  return (
-    cause instanceof HarnessBlocked ||
-    (cause instanceof Error && cause.name === "HarnessBlocked")
-  );
-}
-
-export function harnessBlockedUserMessage(cause: unknown): string {
-  if (cause instanceof Error && cause.message.trim()) {
-    return cause.message.trim();
-  }
-  return "Harness admission denied this turn.";
-}
-
 export function settleHarnessBlockedTurn(input: {
   readonly providerTurnStart: ProviderTurnStartService.ProviderTurnStartServiceV2["Service"];
-  readonly projectionStore: ProjectionStore.ProjectionStoreV2["Service"];
-  readonly threadId: ThreadId;
-  readonly runId: RunId;
-  readonly projectRoot: string;
-  readonly message: string;
-}): Effect.Effect<void> {
+  readonly run: OrchestrationV2Run;
+  readonly projectRoot?: string;
+  readonly cause: unknown;
+}) {
   return Effect.gen(function* () {
-    yield* Effect.sync(() =>
-      HarnessTurnHooks.onTurnGateFailed({
-        projectRoot: input.projectRoot,
-        threadId: input.threadId,
-        runId: input.runId,
-        message: input.message,
-      }),
-    );
-    const run = yield* input.projectionStore
-      .getRun(input.threadId, input.runId)
-      .pipe(Effect.option);
-    if (Option.isNone(run)) return;
-    const value = run.value;
-    if (
-      value.status !== "starting" ||
-      value.activeAttemptId == null ||
-      value.rootNodeId == null
-    ) {
-      return;
+    // T3 checks these original IDs before writing. Never fail a replacement attempt.
+    const { threadId, id: runId, activeAttemptId, rootNodeId } = input.run;
+    if (activeAttemptId == null || rootNodeId == null) return;
+    const message = input.cause instanceof HarnessBlocked
+      ? `Harness: ${input.cause.message}`
+      : "Harness could not prepare this turn. Check the project folder and .aethel permissions.";
+    yield* Effect.logWarning("Harness turn start blocked", { threadId, runId, message });
+    yield* input.providerTurnStart.failStartingRun({
+      threadId, runId, attemptId: activeAttemptId, rootNodeId, message,
+    });
+    const projectRoot = input.projectRoot;
+    if (projectRoot) {
+      // A read-only workspace must not prevent settlement.
+      yield* Effect.try(() =>
+        HarnessTurnHooks.onTurnGateFailed({ projectRoot, threadId, runId, message }),
+      ).pipe(Effect.ignore);
     }
-    yield* input.providerTurnStart
-      .failStartingRun({
-        threadId: input.threadId,
-        runId: input.runId,
-        attemptId: value.activeAttemptId,
-        rootNodeId: value.rootNodeId,
-        message: input.message.startsWith("Harness")
-          ? input.message
-          : `Harness: ${input.message}`,
-      })
-      .pipe(Effect.catchAll(() => Effect.void));
   });
 }

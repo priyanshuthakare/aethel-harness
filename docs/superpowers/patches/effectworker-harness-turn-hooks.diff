@@ -1,137 +1,185 @@
 --- a/apps/server/src/orchestration-v2/EffectWorker.ts
 +++ b/apps/server/src/orchestration-v2/EffectWorker.ts
-@@ -37,6 +37,9 @@
+@@ -36,4 +36,8 @@
+ import { continueRestartedRun } from "./RestartContinuation.ts";
  import { isT3RuntimeMode } from "@aethel/harness";
- import * as HarnessGate from "../aethel/HarnessGate.ts";
- import * as AethelHarnessSettings from "../aethel/AethelHarnessSettings.ts";
++import * as ProjectStore from "./ProjectStore.ts";
 +import * as HarnessTurnHooks from "../aethel/HarnessTurnHooks.ts";
 +import * as HarnessEffectWorkerBridge from "../aethel/HarnessEffectWorkerBridge.ts";
 +import * as HarnessEffectWorkerGate from "../aethel/HarnessEffectWorkerGate.ts";
- 
- const isProviderTurnControlError = Schema.is(ProviderTurnControlService.ProviderTurnControlError);
- 
-@@ -300,36 +303,104 @@
-                   }
-                 }
-               }
+ import * as HarnessGate from "../aethel/HarnessGate.ts";
+ import * as AethelHarnessSettings from "../aethel/AethelHarnessSettings.ts";
+@@ -108,4 +112,5 @@
+   | ThreadTitleRegenerationService.ThreadTitleRegenerationService
+   | ThreadManagementService.ThreadManagementService
++  | ProjectStore.ProjectStoreV2
+   | ProjectionStore.ProjectionStoreV2
+   | ProjectionMaintenance.ProjectionMaintenanceV2
+@@ -124,4 +129,5 @@
+       yield* ThreadTitleRegenerationService.ThreadTitleRegenerationService;
+     const threads = yield* ThreadManagementService.ThreadManagementService;
++    const projects = yield* ProjectStore.ProjectStoreV2;
+     const projectionStore = yield* ProjectionStore.ProjectionStoreV2;
+     const projectionMaintenance = yield* ProjectionMaintenance.ProjectionMaintenanceV2;
+@@ -282,56 +288,81 @@
+             const runId = effect.request.runId;
+             return Effect.gen(function* () {
+-              const admission = HarnessGate.createAdmissionFromEnv();
+-              let providerDriver = "";
+-              let runtimeMode: string | undefined;
+-              const run = yield* projectionStore.getRun(effect.threadId, runId).pipe(Effect.option);
+-              const runValue = Option.isSome(run) ? run.value : undefined;
+-              if (runValue?.providerInstanceId) {
+-                const serverSettings = yield* settings.getSettings.pipe(Effect.option);
+-                if (Option.isSome(serverSettings)) {
+-                  const instance =
+-                    serverSettings.value.providerInstances[runValue.providerInstanceId];
+-                  if (instance?.driver) providerDriver = String(instance.driver);
+-                  if (serverSettings.value.defaultRuntimeMode) {
+-                    const defaultMode = String(serverSettings.value.defaultRuntimeMode);
+-                    if (isT3RuntimeMode(defaultMode)) {
+-                      runtimeMode = defaultMode;
++              const threadId = effect.threadId;
++              const run = yield* projectionStore.getRun(threadId, runId);
++              if (!run || run.status !== "starting") return;
++              const context = yield* HarnessEffectWorkerBridge.resolveTurnContext({
++                projects, projectionStore, threadId, runId,
++              }).pipe(Effect.catch((cause) =>
++                HarnessEffectWorkerGate.settleHarnessBlockedTurn({ providerTurnStart, run, cause }),
++              ));
++              if (!context) return;
++              const { projectRoot, taskText } = context;
++              const turn = { projectRoot, threadId, runId, taskText };
++              const config = yield* settings.getSettings.pipe(Effect.catch((cause) =>
++                HarnessEffectWorkerGate.settleHarnessBlockedTurn({
++                  providerTurnStart, run, projectRoot, cause,
++                }),
++              ));
++              if (!config) return;
++              const driver = config.providerInstances[run.providerInstanceId]?.driver;
++              const mode = config.defaultRuntimeMode;
++              const acquire = Effect.tryPromise({
++                try: async () => {
++                  HarnessTurnHooks.onTurnGateStart(turn);
++                  const admission = HarnessGate.createAdmissionFromEnv();
++                  const lease = await HarnessGate.assertCanStartTurn({
++                    aethelHarnessEnabled: AethelHarnessSettings.isProtectAdmissionEnabled(projectRoot),
++                    providerDriver: driver ?? "",
++                    ...(isT3RuntimeMode(mode) ? { runtimeMode: mode } : {}),
++                    threadId, runId, admission,
++                  });
++                  return { admission, lease };
++                },
++                catch: (cause) => cause,
++              }).pipe(Effect.catch((cause) =>
++                HarnessEffectWorkerGate.settleHarnessBlockedTurn({
++                  providerTurnStart, run, projectRoot, cause,
++                }),
++              ));
++              return yield* Effect.uninterruptibleMask((restore) => Effect.gen(function* () {
++                const acquired = yield* acquire;
++                if (!acquired) return;
++                const { admission, lease } = acquired;
++                return yield* restore(Effect.gen(function* () {
++                  const ready = yield* Effect.try(() => {
++                    HarnessTurnHooks.onTurnGatePassed(turn);
++                    HarnessTurnHooks.onTurnWorkStarted(turn);
++                    return true;
++                  }).pipe(Effect.catch((cause) =>
++                    HarnessEffectWorkerGate.settleHarnessBlockedTurn({
++                      providerTurnStart, run, projectRoot, cause,
++                    }),
++                  ));
++                  if (!ready) return false;
++                  yield* startRun(effect, runId, willRetry);
++                  // T3 also returns success after writing a provider sign-in failure.
++                  const settled = yield* projectionStore.getRun(threadId, runId).pipe(Effect.option);
++                  const status = Option.getOrUndefined(settled)?.status;
++                  yield* Effect.logInfo("Provider turn settled", { runId, status });
++                  return status === "completed";
++                })).pipe(
++                  Effect.onExit((exit) => Effect.gen(function* () {
++                    const completed = Exit.isSuccess(exit) && exit.value;
++                    const outcome = completed ? "completed" : Exit.hasInterrupts(exit) ? "interrupted" : "failed";
++                    yield* Effect.try(() => HarnessGate.finishTurnLease(admission, lease, outcome))
++                      .pipe(Effect.catch(() => Effect.logWarning("Harness lease cleanup failed", { runId })));
++                    if (completed) {
++                      yield* HarnessEffectWorkerBridge.finishTurnWithHarnessValidation({
++                        threadId, runId, context,
++                      });
++                    } else if (AethelHarnessSettings.isEnabled({ projectRoot })) {
++                      yield* Effect.try(() => HarnessTurnHooks.onTurnGateFailed({
++                        ...turn, message: "Provider turn did not complete.",
++                      })).pipe(Effect.ignore);
+                     }
+-                  }
+-                }
+-              }
 -              const lease = yield* Effect.tryPromise({
 -                try: () =>
 -                  HarnessGate.assertCanStartTurn({
 -                    aethelHarnessEnabled: AethelHarnessSettings.isEnabled(),
 -                    providerDriver,
 -                    ...(runtimeMode === undefined ? {} : { runtimeMode }),
-+              const harnessTurnContext = yield* HarnessEffectWorkerBridge.resolveTurnContext({
-+                threads,
-+                projectionStore,
-+                threadId: effect.threadId,
-+                runId,
-+              });
-+              const { projectRoot } = harnessTurnContext;
-+              yield* Effect.sync(() =>
-+                HarnessTurnHooks.onTurnGateStart({
-+                  projectRoot,
-+                  threadId: effect.threadId,
-+                  runId,
-+                  taskText: harnessTurnContext.taskText,
-+                }),
-+              );
-+              const gateOutcome = yield* Effect.promise(() =>
-+                HarnessGate.assertCanStartTurn({
-+                  aethelHarnessEnabled:
-+                    AethelHarnessSettings.isProtectAdmissionEnabled(projectRoot),
-+                  providerDriver,
-+                  ...(runtimeMode === undefined ? {} : { runtimeMode }),
-+                  threadId: effect.threadId,
-+                  runId,
-+                  admission,
-+                }).then(
-+                  (lease) => ({ ok: true as const, lease }),
-+                  (cause) => ({ ok: false as const, cause }),
-+                ),
-+              );
-+              if (!gateOutcome.ok) {
-+                if (HarnessEffectWorkerGate.isHarnessBlockedCause(gateOutcome.cause)) {
-+                  yield* HarnessEffectWorkerGate.settleHarnessBlockedTurn({
-+                    providerTurnStart,
-+                    projectionStore,
-                     threadId: effect.threadId,
-                     runId,
+-                    threadId: effect.threadId,
+-                    runId,
 -                    admission,
 -                  }),
 -                catch: (cause) =>
-+                    projectRoot,
-+                    message: HarnessEffectWorkerGate.harnessBlockedUserMessage(
-+                      gateOutcome.cause,
-+                    ),
-+                  });
-+                  return;
-+                }
-+                return yield* Effect.fail(
-                   new OrchestrationEffectExecutionError({
-                     effectId: effect.id,
-                     effectType: effect.request.type,
+-                  new OrchestrationEffectExecutionError({
+-                    effectId: effect.id,
+-                    effectType: effect.request.type,
 -                    cause,
-+                    cause: HarnessEffectWorkerGate.harnessBlockedUserMessage(
-+                      gateOutcome.cause,
-+                    ),
-                   }),
-+                );
-+              }
-+              const lease = gateOutcome.lease;
-+              yield* Effect.sync(() => {
-+                HarnessTurnHooks.onTurnGatePassed({
-+                  projectRoot,
-+                  threadId: effect.threadId,
-+                  runId,
-+                  taskText: harnessTurnContext.taskText,
-+                });
-+                HarnessTurnHooks.onTurnWorkStarted({
-+                  projectRoot,
-+                  threadId: effect.threadId,
-+                  runId,
-+                });
-               });
-               return yield* startRun(effect, runId, willRetry).pipe(
-                 Effect.onExit((exit) =>
+-                  }),
+-              });
+-              return yield* startRun(effect, runId, willRetry).pipe(
+-                Effect.onExit((exit) =>
 -                  Effect.sync(() => {
 -                    try {
 -                      const outcome = Exit.isSuccess(exit)
 -                        ? "completed"
--                        : Exit.isInterrupted(exit)
+-                        : Exit.hasInterrupts(exit)
 -                          ? "interrupted"
 -                          : "failed";
 -                      HarnessGate.finishTurnLease(admission, lease, outcome);
 -                    } catch {
 -                      // Lease may already be closed.
-+                  Effect.gen(function* () {
-+                    if (Exit.isSuccess(exit)) {
-+                      yield* HarnessEffectWorkerBridge.finishTurnWithHarnessValidation({
-+                        threadId: effect.threadId,
-+                        runId,
-+                        context: harnessTurnContext,
-+                      });
-+                    } else {
-+                      yield* Effect.sync(() =>
-+                        HarnessTurnHooks.onTurnGateFailed({
-+                          projectRoot,
-+                          threadId: effect.threadId,
-+                          runId,
-+                          message: "Provider turn did not complete.",
-+                        }),
-+                      );
-                     }
-+                    yield* Effect.sync(() => {
-+                      try {
-+                        const outcome = Exit.isSuccess(exit)
-+                          ? "completed"
-+                          : Exit.isInterrupted(exit)
-+                            ? "interrupted"
-+                            : "failed";
-+                        HarnessGate.finishTurnLease(admission, lease, outcome);
-+                      } catch {
-+                        // Lease may already be closed.
-+                      }
-+                    });
-                   }),
-                 ),
-               );
+-                    }
+-                  }),
+-                ),
+-              );
++                  })),
++                  Effect.asVoid,
++                );
++              }));
+             }).pipe(
+               Effect.mapError((cause) =>
+--- a/apps/server/src/orchestration-v2/ProviderTurnStartService.ts
++++ b/apps/server/src/orchestration-v2/ProviderTurnStartService.ts
+@@ -1513,5 +1513,5 @@
+         providerThread.nativeThreadRef !== null &&
+         !(yield* providerSessions.isLive(providerSessionId));
+-      const sessionResult = yield* Effect.result(
++      const opened = yield* Effect.result(
+         providerSessions.open({
+           threadId: projection.thread.id,
+@@ -1533,5 +1533,18 @@
+               }),
+         }),
+-      );
++      ).pipe(Effect.timeoutOption("90 seconds"));
++      // Bound session opening only. Never time out or replay a dispatched turn here.
++      if (Option.isNone(opened)) {
++        const message = "Provider did not open within 90 seconds. Check Settings → Providers for sign-in and CLI availability, then check the project folder.";
++        yield* Effect.logWarning("Provider session open timed out", { runId, providerSessionId });
++        yield* settleStartFailure({
++          signal: "provider-session-open-timeout",
++          title: "Provider startup timed out",
++          error: new Error(message),
++          message,
++        });
++        return;
++      }
++      const sessionResult = opened.value;
+       if (sessionResult._tag === "Failure") {
+         const failure = sessionResult.failure;

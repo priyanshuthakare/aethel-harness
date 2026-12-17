@@ -70,7 +70,7 @@
 +                    try {
 +                      const outcome = Exit.isSuccess(exit)
 +                        ? "completed"
-+                        : Exit.isInterrupted(exit)
++                        : Exit.hasInterrupts(exit)
 +                          ? "interrupted"
 +                          : "failed";
 +                      HarnessGate.finishTurnLease(admission, lease, outcome);

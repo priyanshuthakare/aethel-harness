@@ -5,8 +5,8 @@ import type { RunId, ThreadId } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 
-import * as ProjectionStore from "../orchestration-v2/ProjectionStore.ts";
-import * as ThreadManagementService from "../orchestration-v2/ThreadManagementService.ts";
+import type * as ProjectionStore from "../orchestration-v2/ProjectionStore.ts";
+import type * as ProjectStore from "../orchestration-v2/ProjectStore.ts";
 import {
   listGitChangedPaths,
   runDefaultProjectCheck,
@@ -23,34 +23,21 @@ export type HarnessTurnContext = {
 };
 
 export function resolveTurnContext(input: {
-  readonly threads: ThreadManagementService.ThreadManagementService["Service"];
+  readonly projects: ProjectStore.ProjectStoreV2["Service"];
   readonly projectionStore: ProjectionStore.ProjectionStoreV2["Service"];
   readonly threadId: ThreadId;
   readonly runId: RunId;
-}): Effect.Effect<HarnessTurnContext, never> {
+}) {
   return Effect.gen(function* () {
-    const shell = yield* input.threads.getThreadShell(input.threadId).pipe(
-      Effect.catchAll(() => Effect.succeed(null)),
-    );
-    let projectRoot = normalizeHarnessProjectRoot(shell?.worktreePath ?? null);
-    if (projectRoot === process.cwd()) {
-      const cwds = yield* input.projectionStore.getLiveSessionCwds().pipe(
-        Effect.catchAll(() => Effect.succeed(new Map<ThreadId, ReadonlyArray<{ readonly cwd: string }>>())),
-      );
-      const live = cwds.get(input.threadId)?.[0]?.cwd;
-      if (live) {
-        projectRoot = normalizeHarnessProjectRoot(live);
-      }
-    }
-
-    const records = yield* input.projectionStore
-      .getThreadRecords(input.threadId, ["messages", "runs"], { runIds: [input.runId] })
-      .pipe(Effect.catchAll(() => Effect.succeed({ messages: [], runs: [] })));
-    const run = records.runs.find((row) => row.id === input.runId);
-    const message =
-      run === undefined
-        ? undefined
-        : records.messages.find((row) => row.id === run.userMessageId);
+    // Use the same folder as ProviderTurnStartService, even before the first session exists.
+    const thread = yield* input.projectionStore.getThread(input.threadId);
+    const cwd = thread.worktreePath ??
+      (yield* input.projects.get(thread.projectId, { includeDeleted: true }).pipe(
+        Effect.map((project) => Option.getOrUndefined(project)?.workspaceRoot),
+      ));
+    if (!cwd?.trim()) return yield* Effect.fail(new Error("Project folder unavailable"));
+    const projectRoot = normalizeHarnessProjectRoot(cwd);
+    const message = yield* input.projectionStore.getRunMessage(input.threadId, input.runId);
     const taskText = message?.text?.trim() ?? "";
 
     return {
@@ -68,8 +55,9 @@ export function finishTurnWithHarnessValidation(input: {
 }): Effect.Effect<void, never> {
   return Effect.tryPromise({
     try: async () => {
-      const changedPaths = listGitChangedPaths(input.context.workspaceRoot);
       const settings = AethelHarnessSettings.resolveForProject(input.context.projectRoot);
+      if (!settings.masterEnabled) return;
+      const changedPaths = listGitChangedPaths(input.context.workspaceRoot);
       const check = aspectEnabled(settings.aspects, "check")
         ? runDefaultProjectCheck(input.context.workspaceRoot)
         : null;
@@ -84,5 +72,5 @@ export function finishTurnWithHarnessValidation(input: {
       });
     },
     catch: () => undefined,
-  }).pipe(Effect.asVoid, Effect.catchAll(() => Effect.void));
+  }).pipe(Effect.ignore);
 }

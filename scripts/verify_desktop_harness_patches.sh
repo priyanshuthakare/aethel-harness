@@ -32,6 +32,8 @@ fi
 
 PATCHED_PATHS=(
   apps/server/src/orchestration-v2/EffectWorker.ts
+  apps/server/src/orchestration-v2/ProviderTurnStartService.ts
+  apps/server/src/orchestration-v2/ProviderTurnStartService.ts
   apps/server/src/orchestration-v2/ProviderSessionManager.ts
   apps/server/src/server.ts
   apps/server/src/httpCors.ts
@@ -73,6 +75,9 @@ require_marker() {
 
 require_marker "$T3_DIR/apps/server/src/orchestration-v2/EffectWorker.ts" \
   "settleHarnessBlockedTurn" "EffectWorker harness gate settlement"
+require_marker "$T3_DIR/apps/server/src/orchestration-v2/ProviderTurnStartService.ts" \
+  "provider-session-open-timeout" "Provider startup timeout"
+require_marker "$T3_DIR/apps/server/src/httpCors.ts" '"PUT"' "Harness settings CORS"
 require_marker "$T3_DIR/apps/server/src/server.ts" "AethelHarnessHttp.layer" "Harness HTTP routes"
 require_marker "$T3_DIR/apps/web/src/components/ChatView.tsx" \
   "resolveHarnessOverlayProjectRoot" "ChatView harness project root"
