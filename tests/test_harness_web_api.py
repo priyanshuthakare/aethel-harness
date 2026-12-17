@@ -14,7 +14,18 @@ class TestHarnessWebApi(unittest.TestCase):
         self.assertIn("executeAuthenticatedEnvironmentHttpRequest", api)
         self.assertNotIn("credentials: \"include\"", api)
         self.assertNotIn("@t3tools/client-runtime/rpc/http", api)
-        self.assertIn("@t3tools/client-runtime/authorization", api)
+        self.assertIn("authorization/service", api)
+        self.assertNotIn(
+            'import * as RemoteEnvironmentAuthorization from "@t3tools/client-runtime/authorization"',
+            api,
+        )
+
+    def test_save_feedback_helper_exists(self) -> None:
+        feedback = (WEB_AETHEL / "aethelHarnessSaveFeedback.ts").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn("saveHarnessSettingsWithFeedback", feedback)
+        self.assertIn("toastManager", feedback)
 
     def test_hook_uses_prepared_connection(self) -> None:
         hook = (WEB_AETHEL / "useAethelHarnessDesktop.ts").read_text(encoding="utf-8")

@@ -1,12 +1,12 @@
 import type { HarnessAspects, HarnessThreadActivity, ResolvedHarnessSettings } from "@aethel/harness";
 import type { PreparedConnection } from "@t3tools/client-runtime/connection";
-import * as RemoteEnvironmentAuthorization from "@t3tools/client-runtime/authorization";
+import { RemoteEnvironmentAuthUndeclaredStatusError } from "@t3tools/client-runtime/authorization";
+import { RemoteEnvironmentAuthorization } from "../../../../../packages/client-runtime/src/authorization/service.ts";
 import * as ManagedRelay from "@t3tools/client-runtime/relay";
 import {
   executeAuthenticatedEnvironmentHttpRequest,
   withOrchestrationProtocolHeader,
 } from "@t3tools/client-runtime/state/environmentHttpAuth";
-import { RemoteEnvironmentAuthUndeclaredStatusError } from "@t3tools/client-runtime/authorization";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import { HttpClient, HttpClientRequest } from "effect/http";
@@ -56,9 +56,7 @@ function harnessJsonEffect<T>(input: {
 }): Effect.Effect<T, unknown, HttpClient.HttpClient> {
   return Effect.gen(function* () {
     const signer = yield* Effect.serviceOption(ManagedRelay.ManagedRelayDpopSigner);
-    const remoteAuthorization = yield* Effect.serviceOption(
-      RemoteEnvironmentAuthorization.RemoteEnvironmentAuthorization,
-    );
+    const remoteAuthorization = yield* Effect.serviceOption(RemoteEnvironmentAuthorization);
     let requestUrl = "";
     return yield* executeAuthenticatedEnvironmentHttpRequest({
       prepared: input.prepared,

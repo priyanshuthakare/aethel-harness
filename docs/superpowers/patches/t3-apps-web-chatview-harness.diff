@@ -7,6 +7,7 @@ index d231a23b..70af37ab 100644
  import type { UsageLimitSourceSnapshots } from "@t3tools/contracts";
  import { feedbackBannerItem } from "./chat/ComposerFeedback";
 +import { harnessReviewBannerItem } from "./aethel/aethelHarnessBanners";
++import { saveHarnessSettingsWithFeedback } from "./aethel/aethelHarnessSaveFeedback";
 +import { useAethelHarnessDesktop } from "./aethel/useAethelHarnessDesktop";
  import { freshSessionBannerItem } from "./chat/ComposerFreshSession";
  import { heldComposerSendBannerItem } from "./chat/ComposerHeldSendBanner";
@@ -63,7 +64,13 @@ index d231a23b..70af37ab 100644
 +                                  resolved: aethelHarnessDesktop.resolved,
 +                                  aspects: aethelHarnessDesktop.aspects,
 +                                  activity: aethelHarnessDesktop.activity,
-+                                  onSave: (next) => void aethelHarnessDesktop.saveSettings(next),
++                                  onSave: (next) =>
++                                    void saveHarnessSettingsWithFeedback({
++                                      saveSettings: aethelHarnessDesktop.saveSettings,
++                                      next,
++                                      projectRoot: activeProjectCwd,
++                                      gt,
++                                    }),
 +                                }}
                                  runtimeMode={runtimeMode}
                                  defaultRuntimeMode={defaultRuntimeMode}
