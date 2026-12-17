@@ -18,6 +18,8 @@ class TestEffectWorkerHarnessPatches(unittest.TestCase):
         text = (PATCHES / "effectworker-harness-turn-hooks.diff").read_text(encoding="utf-8")
         self.assertIn("Effect.onExit", text)
         self.assertIn("HarnessTurnHooks.onTurnGateStart", text)
+        self.assertIn("HarnessEffectWorkerGate", text)
+        self.assertIn("settleHarnessBlockedTurn", text)
         self.assertNotIn("Effect.tapError(() =>", text)
         self.assertNotIn("effect.thread.id", text)
 

@@ -176,6 +176,7 @@ DESKTOP_UI_ADAPTERS=(
   HarnessProjectCheck.ts
   HarnessLessonPersistence.ts
   HarnessEffectWorkerBridge.ts
+  HarnessEffectWorkerGate.ts
 )
 for adapter in "${DESKTOP_UI_ADAPTERS[@]}"; do
   if [[ -f "$AETHEL_SRC_DIR/$adapter" ]]; then

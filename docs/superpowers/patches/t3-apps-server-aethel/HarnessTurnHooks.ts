@@ -22,6 +22,23 @@ function nowActivity(
   return { ...partial, updatedAt: new Date().toISOString() }
 }
 
+export function onTurnGateFailed(args: {
+  projectRoot: string
+  threadId: string
+  runId: string
+  message: string
+}): void {
+  HarnessThreadState.setThreadActivity(
+    args.projectRoot,
+    args.threadId,
+    nowActivity({
+      phase: "idle",
+      runId: args.runId,
+      detailLines: [args.message],
+    }),
+  )
+}
+
 export function onTurnGateStart(args: {
   projectRoot: string
   threadId: string

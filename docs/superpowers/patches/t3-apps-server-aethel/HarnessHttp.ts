@@ -23,6 +23,7 @@ import { requestUrl } from "../requestUrl.ts";
 import * as AethelHarnessSettings from "./AethelHarnessSettings.ts";
 import * as HarnessThreadState from "./HarnessThreadState.ts";
 import * as HarnessTurnHooks from "./HarnessTurnHooks.ts";
+import { normalizeHarnessProjectRoot } from "./HarnessWorkspace.ts";
 
 const PREFIX = "/api/aethel/harness";
 
@@ -72,7 +73,7 @@ function projectRootFromRequest(request: HttpServerRequest.HttpServerRequest.Ser
   const url = requestUrl(request);
   if (Option.isNone(url)) return process.cwd();
   const cwd = url.value.searchParams.get("projectRoot")?.trim();
-  return cwd || process.cwd();
+  return normalizeHarnessProjectRoot(cwd || null);
 }
 
 const settingsGetRoute = HttpRouter.add("GET", `${PREFIX}/settings`, () =>
