@@ -1,6 +1,8 @@
 --- a/apps/server/src/orchestration-v2/EffectWorker.ts
 +++ b/apps/server/src/orchestration-v2/EffectWorker.ts
-@@ -36,6 +36,9 @@
+@@ -32,10 +32,13 @@
+ import * as RuntimeRequestService from "./RuntimeRequestService.ts";
+ import * as ThreadTitleRegenerationService from "./ThreadTitleRegenerationService.ts";
  import * as ThreadManagementService from "./ThreadManagementService.ts";
  import * as ServerSettings from "../serverSettings.ts";
  import { continueRestartedRun } from "./RestartContinuation.ts";
@@ -10,18 +12,21 @@
  
  const isProviderTurnControlError = Schema.is(ProviderTurnControlService.ProviderTurnControlError);
  
-@@ -277,17 +280,76 @@
+ export class OrchestrationEffectExecutionError extends Schema.TaggedError<OrchestrationEffectExecutionError>()(
+   "OrchestrationEffectExecutionError",
+@@ -272,21 +275,79 @@
+                       effectType: effect.request.type,
+                       cause,
                      }),
                  ),
                );
 -          case "provider-turn.start":
--            return startRun(effect, effect.request.runId, willRetry, options?.launchSlot).pipe(
+-            return startRun(effect, effect.request.runId, willRetry).pipe(
 -              Effect.mapError(
 -                (cause) =>
 +          case "provider-turn.start": {
 +            // #region aethel-harness
 +            const runId = effect.request.runId;
-+            const launchSlot = options?.launchSlot;
 +            return Effect.gen(function* () {
 +              const admission = HarnessGate.createAdmissionFromEnv();
 +              let providerDriver = "";
@@ -59,7 +64,7 @@
                      cause,
                    }),
 +              });
-+              return yield* startRun(effect, runId, willRetry, launchSlot).pipe(
++              return yield* startRun(effect, runId, willRetry).pipe(
 +                Effect.onExit((exit) =>
 +                  Effect.sync(() => {
 +                    try {
@@ -91,3 +96,5 @@
            case "provider-turn.interrupt": {
              const request = effect.request;
              return providerTurnControl
+               .interrupt({
+                 threadId: effect.threadId,

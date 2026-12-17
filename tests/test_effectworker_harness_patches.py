@@ -11,6 +11,8 @@ class TestEffectWorkerHarnessPatches(unittest.TestCase):
         text = (PATCHES / "effectworker-provider-turn-start.diff").read_text(encoding="utf-8")
         self.assertIn("Effect.onExit", text)
         self.assertIn("isT3RuntimeMode", text)
+        # Patches target setup_t3_harness.sh default AETHEL_T3_REF (no launchSlot on that pin).
+        self.assertNotIn("launchSlot", text)
 
     def test_turn_hooks_patch_is_complete(self) -> None:
         text = (PATCHES / "effectworker-harness-turn-hooks.diff").read_text(encoding="utf-8")
