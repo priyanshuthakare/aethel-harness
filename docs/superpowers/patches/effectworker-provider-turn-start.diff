@@ -1,33 +1,29 @@
---- a/apps/server/src/orchestration-v2/EffectWorker.ts
-+++ b/apps/server/src/orchestration-v2/EffectWorker.ts
-@@ -34,6 +34,8 @@
+--- a/apps/server/src/orchestration-v2/EffectWorker.ts	2026-12-17 10:52:18.397835062 +0000
++++ b/apps/server/src/orchestration-v2/EffectWorker.ts	2026-12-17 10:52:18.393835009 +0000
+@@ -36,6 +36,9 @@
  import * as ThreadManagementService from "./ThreadManagementService.ts";
  import * as ServerSettings from "../serverSettings.ts";
  import { continueRestartedRun } from "./RestartContinuation.ts";
-+import * as Exit from "effect/Exit";
 +import { isT3RuntimeMode } from "@aethel/harness";
 +import * as HarnessGate from "../aethel/HarnessGate.ts";
 +import * as AethelHarnessSettings from "../aethel/AethelHarnessSettings.ts";
  
  const isProviderTurnControlError = Schema.is(ProviderTurnControlService.ProviderTurnControlError);
  
-@@ -274,17 +276,74 @@
+@@ -277,17 +280,76 @@
                      }),
                  ),
                );
 -          case "provider-turn.start":
--            return startRun(effect, effect.request.runId, willRetry).pipe(
+-            return startRun(effect, effect.request.runId, willRetry, options?.launchSlot).pipe(
 -              Effect.mapError(
 -                (cause) =>
 +          case "provider-turn.start": {
 +            // #region aethel-harness
-+            // Approach B′: no WSL proof. All T3 built-in providers. RuntimeMode stays user-owned.
-+            // Opt-in via AETHEL_HARNESS=1 / aethelHarness.enabled. assertCanStartTurn no-ops when disabled.
-+            // Capture runId outside Effect.gen so the tagged request stays narrowed.
 +            const runId = effect.request.runId;
++            const launchSlot = options?.launchSlot;
 +            return Effect.gen(function* () {
 +              const admission = HarnessGate.createAdmissionFromEnv();
-+              // Best-effort driver/mode resolution; empty driver defers to admission-only.
 +              let providerDriver = "";
 +              let runtimeMode: string | undefined;
 +              const run = yield* projectionStore.getRun(effect.threadId, runId).pipe(Effect.option);
@@ -63,7 +59,7 @@
                      cause,
                    }),
 +              });
-+              return yield* startRun(effect, runId, willRetry).pipe(
++              return yield* startRun(effect, runId, willRetry, launchSlot).pipe(
 +                Effect.onExit((exit) =>
 +                  Effect.sync(() => {
 +                    try {

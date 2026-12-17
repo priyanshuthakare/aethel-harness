@@ -1,7 +1,12 @@
 --- a/apps/server/src/orchestration-v2/EffectWorker.ts
+
 +++ b/apps/server/src/orchestration-v2/EffectWorker.ts
-@@ -36,6 +36,8 @@
+
+@@ -37,10 +37,12 @@
+
+ import * as ServerSettings from "../serverSettings.ts";
  import { continueRestartedRun } from "./RestartContinuation.ts";
+ import { isT3RuntimeMode } from "@aethel/harness";
  import * as HarnessGate from "../aethel/HarnessGate.ts";
  import * as AethelHarnessSettings from "../aethel/AethelHarnessSettings.ts";
 +import * as HarnessTurnHooks from "../aethel/HarnessTurnHooks.ts";
@@ -9,7 +14,12 @@
  
  const isProviderTurnControlError = Schema.is(ProviderTurnControlService.ProviderTurnControlError);
  
-@@ -300,10 +302,26 @@
+ export class OrchestrationEffectExecutionError extends Schema.TaggedError<OrchestrationEffectExecutionError>()(
+   "OrchestrationEffectExecutionError",
+@@ -302,14 +304,30 @@
+
+                       runtimeMode = defaultMode;
+                     }
                    }
                  }
                }
@@ -37,10 +47,16 @@
                      providerDriver,
                      ...(runtimeMode === undefined ? {} : { runtimeMode }),
                      threadId: effect.threadId,
-@@ -317,9 +335,39 @@
+                     runId,
+                     admission,
+@@ -319,11 +337,33 @@
+
+                     effectId: effect.id,
+                     effectType: effect.request.type,
                      cause,
                    }),
                });
+-              return yield* startRun(effect, runId, willRetry, launchSlot).pipe(
 +              yield* Effect.sync(() => {
 +                HarnessTurnHooks.onTurnGatePassed({
 +                  projectRoot,
@@ -54,30 +70,18 @@
 +                  runId,
 +                });
 +              });
-+              const runAfterGate = Effect.gen(function* () {
-+                return yield* startRun(effect, runId, willRetry).pipe(
-+                  Effect.tap(() =>
-+                    HarnessEffectWorkerBridge.finishTurnWithHarnessValidation({
-+                      threadId: effect.threadId,
-+                      runId,
-+                      context: harnessTurnContext,
-+                    }),
-+                  ),
-+                );
-+              });
-+              return yield* runAfterGate.pipe(
-+                Effect.onExit((exit) =>
-+                  Effect.sync(() => {
-+                    try {
-+                      const outcome = Exit.isSuccess(exit)
-+                        ? "completed"
-+                        : Exit.isInterrupted(exit)
-+                          ? "interrupted"
-+                          : "failed";
-+                      HarnessGate.finishTurnLease(admission, lease, outcome);
-+                    } catch {
-+                      // Lease may already be closed.
-+                    }
++              const runAfterGate = startRun(effect, runId, willRetry, launchSlot).pipe(
++                Effect.tap(() =>
++                  HarnessEffectWorkerBridge.finishTurnWithHarnessValidation({
++                    threadId: effect.threadId,
++                    runId,
++                    context: harnessTurnContext,
 +                  }),
 +                ),
 +              );
++              return yield* runAfterGate.pipe(
+                 Effect.onExit((exit) =>
+                   Effect.sync(() => {
+                     try {
+                       const outcome = Exit.isSuccess(exit)
+                         ? "completed"
