@@ -13,6 +13,8 @@ class TestHarnessWebApi(unittest.TestCase):
         api = (WEB_AETHEL / "aethelHarnessApi.ts").read_text(encoding="utf-8")
         self.assertIn("executeAuthenticatedEnvironmentHttpRequest", api)
         self.assertNotIn("credentials: \"include\"", api)
+        self.assertNotIn("@t3tools/client-runtime/rpc/http", api)
+        self.assertIn("@t3tools/client-runtime/authorization", api)
 
     def test_hook_uses_prepared_connection(self) -> None:
         hook = (WEB_AETHEL / "useAethelHarnessDesktop.ts").read_text(encoding="utf-8")

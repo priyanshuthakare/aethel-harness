@@ -6,7 +6,7 @@ import {
   executeAuthenticatedEnvironmentHttpRequest,
   withOrchestrationProtocolHeader,
 } from "@t3tools/client-runtime/state/environmentHttpAuth";
-import { RemoteEnvironmentAuthUndeclaredStatusError } from "@t3tools/client-runtime/rpc/http";
+import { RemoteEnvironmentAuthUndeclaredStatusError } from "@t3tools/client-runtime/authorization";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import { HttpClient, HttpClientRequest } from "effect/http";

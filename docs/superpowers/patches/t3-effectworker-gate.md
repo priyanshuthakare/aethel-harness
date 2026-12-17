@@ -19,6 +19,8 @@ When `AethelHarnessSettings.isEnabled()`:
 
 ## Apply
 
+Regenerate `effectworker-*.diff` against `AETHEL_T3_REF` in `scripts/setup_t3_harness.sh` (desktop CI pins that commit, not `main`).
+
 ```bash
 AETHEL_APPLY_EFFECTWORKER_PATCH=1 bash scripts/setup_t3_harness.sh
 ```
