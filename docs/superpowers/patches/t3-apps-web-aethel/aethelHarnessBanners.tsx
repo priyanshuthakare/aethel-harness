@@ -1,5 +1,5 @@
 import type { HarnessThreadActivity } from "@aethel/harness";
-import { msg } from "gt-react";
+import { mSource, msg } from "gt-react";
 import { ShieldCheckIcon } from "lucide-react";
 
 import type { MessageResolver } from "~/i18n/messages";
@@ -14,10 +14,11 @@ export function harnessReviewBannerItem(input: {
   resolve?: MessageResolver;
 }): ComposerBannerStackItem | null {
   if (input.activity.phase !== "review") return null;
+  const resolve = input.resolve ?? mSource;
   const outcome = input.validatorOutcome ?? input.activity.validatorOutcome ?? "unmeasured";
   const title =
     outcome === "pass"
-      ? msg`Harness checked this turn — tests passed. Was it successful?`
+      ? msg`Project tests passed. Was this turn successful?`
       : outcome === "fail"
         ? msg`Harness check failed. Mark the turn anyway?`
         : msg`Harness could not measure this turn. Mark success for your records?`;
@@ -27,14 +28,14 @@ export function harnessReviewBannerItem(input: {
     variant,
     group: "attention",
     icon: <ShieldCheckIcon />,
-    title: input.resolve ? input.resolve(title) : title,
+    title: resolve(title),
     actions: (
       <>
         <Button size="xs" variant="secondary" onClick={input.onSuccessful}>
-          {input.resolve ? input.resolve(msg`Successful`) : "Successful"}
+          {resolve(msg`Successful`)}
         </Button>
         <Button size="xs" variant="ghost" onClick={input.onNotSuccessful}>
-          {input.resolve ? input.resolve(msg`Not successful`) : "Not successful"}
+          {resolve(msg`Not successful`)}
         </Button>
       </>
     ),

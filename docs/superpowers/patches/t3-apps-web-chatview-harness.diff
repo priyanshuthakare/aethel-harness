@@ -61,11 +61,12 @@ index d231a23b..3dd64fa3 100644
        ...feedbackBannerItems,
        ...fallbackItems,
        ...limitRecoveryItems,
-@@ -4445,6 +4469,18 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4445,6 +4469,19 @@ export default function ChatView(props: ChatViewProps) {
                                  pendingUserInputs={pendingUserInputs}
                                  activePendingIsResponding={activePendingIsResponding}
                                  respondingRequestIds={respondingRequestIds}
 +                                aethelHarness={{
++                                  connected: aethelHarnessDesktop.connected,
 +                                  resolved: aethelHarnessDesktop.resolved,
 +                                  aspects: aethelHarnessDesktop.aspects,
 +                                  activity: aethelHarnessDesktop.activity,
@@ -84,11 +85,12 @@ diff --git a/apps/web/src/components/chat/ChatComposer.tsx b/apps/web/src/compon
 index 196dce29..48c9cec4 100644
 --- a/apps/web/src/components/chat/ChatComposer.tsx
 +++ b/apps/web/src/components/chat/ChatComposer.tsx
-@@ -493,6 +493,15 @@ export interface ChatComposerProps {
+@@ -493,6 +493,16 @@ export interface ChatComposerProps {
    isPreparingWorktree: boolean;
    canSteer: boolean;
    bannerItems: readonly ComposerBannerStackItem[];
 +  aethelHarness?: {
++    connected: boolean;
 +    readonly resolved: import("@aethel/harness").ResolvedHarnessSettings;
 +    readonly aspects: import("@aethel/harness").HarnessAspects;
 +    readonly activity: import("@aethel/harness").HarnessThreadActivity;
@@ -100,7 +102,7 @@ index 196dce29..48c9cec4 100644
    /** The Scroll to end button is showing just above the composer, where the level pill floats. */
    scrollToEndShown?: boolean;
    resumeCompactionTokens: number | null;
-@@ -3226,6 +3235,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -3226,6 +3236,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
          onModelPickerOpenChange={setIsComposerModelPickerOpen}
          modelPickerIconClassName={composerProviderState.modelPickerIconClassName}
          getModelDisabledReason={getModelDisabledReason}
@@ -121,11 +123,12 @@ index a155da88..d58e275f 100644
  
  /**
   * The composer footer controls: the model picker (which also holds effort, speed and
-@@ -88,6 +90,12 @@ export function ComposerControlsBar(props: {
+@@ -88,6 +90,13 @@ export function ComposerControlsBar(props: {
    onModelPickerOpenChange: (open: boolean) => void;
    modelPickerIconClassName: string | undefined;
    getModelDisabledReason: ChatComposerProps["getModelDisabledReason"];
 +  aethelHarness?: {
++    connected: boolean;
 +    resolved: ResolvedHarnessSettings;
 +    aspects: HarnessAspects;
 +    activity: HarnessThreadActivity;
@@ -134,7 +137,7 @@ index a155da88..d58e275f 100644
  }) {
    const {
      environmentId,
-@@ -167,24 +175,36 @@ export function ComposerControlsBar(props: {
+@@ -167,24 +176,36 @@ export function ComposerControlsBar(props: {
      onPromptEdit,
    });
    const effort = describeComposerEffort(traitsInput, props.effortDisplay, controlSize, m);

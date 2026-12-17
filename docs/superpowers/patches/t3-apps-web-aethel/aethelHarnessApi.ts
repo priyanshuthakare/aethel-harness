@@ -151,6 +151,7 @@ export function postHarnessOwnerMarkEffect(
   environmentId: EnvironmentId,
   projectRoot: string | null,
   threadId: string,
+  runId: string,
   mark: "successful" | "not_successful",
 ) {
   return harnessConnectedJsonEffect<{ record: HarnessThreadResponse["record"] }>({
@@ -158,6 +159,6 @@ export function postHarnessOwnerMarkEffect(
     method: "POST",
     pathname: `/api/aethel/harness/threads/${encodeURIComponent(threadId)}/owner-mark`,
     projectRoot,
-    body: { mark },
+    body: { runId, mark },
   });
 }

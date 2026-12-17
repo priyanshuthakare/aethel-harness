@@ -1,7 +1,6 @@
 import type { EnvironmentId } from "@t3tools/contracts";
 import type { HarnessAspects } from "@aethel/harness";
 import { T, useGT } from "gt-react";
-import { ShieldCheckIcon } from "lucide-react";
 
 import { Switch } from "../ui/switch";
 import { SettingsRow, SettingsSection } from "../settings/settingsLayout";
@@ -24,6 +23,12 @@ export function AethelHarnessSettingsSection(props: {
     projectRoot,
     threadId: null,
   });
+
+  if (!projectRoot) {
+    return <p className="text-sm text-muted-foreground">
+      <T>Choose a project or checkout to manage its harness.</T>
+    </p>;
+  }
 
   const saveWithFeedback = async (next: { enabled: boolean; aspects: HarnessAspects }) => {
     await saveHarnessSettingsWithFeedback({
@@ -48,7 +53,6 @@ export function AethelHarnessSettingsSection(props: {
       description={gt`Turn on admission, lesson memory, and post-turn checks for this project.`}
     >
       <SettingsRow
-        icon={<ShieldCheckIcon />}
         title={gt`Harness enabled`}
         description={
           harness.resolved.envForced ? (
@@ -60,7 +64,7 @@ export function AethelHarnessSettingsSection(props: {
       >
         <Switch
           checked={harness.resolved.masterEnabled}
-          disabled={harness.resolved.envForced}
+          disabled={!harness.connected || harness.resolved.envForced}
           onCheckedChange={(enabled) =>
             void saveWithFeedback({ enabled, aspects: harness.aspects })
           }
@@ -69,21 +73,21 @@ export function AethelHarnessSettingsSection(props: {
       <SettingsRow title={gt`Protect`} description={gt`Admission, MCP filter, tool output caps.`}>
         <Switch
           checked={harness.aspects.protect}
-          disabled={!harness.resolved.masterEnabled || harness.resolved.envForced}
+          disabled={!harness.connected || !harness.resolved.masterEnabled || harness.resolved.envForced}
           onCheckedChange={(protect) => saveAspect({ protect })}
         />
       </SettingsRow>
       <SettingsRow title={gt`Remember`} description={gt`Load and save verified project lessons.`}>
         <Switch
           checked={harness.aspects.remember}
-          disabled={!harness.resolved.masterEnabled || harness.resolved.envForced}
+          disabled={!harness.connected || !harness.resolved.masterEnabled || harness.resolved.envForced}
           onCheckedChange={(remember) => saveAspect({ remember })}
         />
       </SettingsRow>
       <SettingsRow title={gt`Check`} description={gt`Model-free validator after each turn.`}>
         <Switch
           checked={harness.aspects.check}
-          disabled={!harness.resolved.masterEnabled || harness.resolved.envForced}
+          disabled={!harness.connected || !harness.resolved.masterEnabled || harness.resolved.envForced}
           onCheckedChange={(check) => saveAspect({ check })}
         />
       </SettingsRow>

@@ -1,6 +1,7 @@
 /**
  * REST routes for harness settings and per-thread activity (desktop UI).
  */
+import { parseHarnessSettingsOverlay } from "@aethel/harness";
 import {
   AuthFilesystemWriteScope,
   AuthOrchestrationOperateScope,
@@ -68,18 +69,18 @@ const requireHarnessSettingsWrite = () =>
     }
   });
 
-function projectRootFromRequest(request: HttpServerRequest.HttpServerRequest): string {
+function projectRootFromRequest(request: HttpServerRequest.HttpServerRequest): string | null {
   const url = requestUrl(request);
-  if (Option.isNone(url)) return process.cwd();
+  if (Option.isNone(url)) return null;
   const cwd = url.value.searchParams.get("projectRoot")?.trim();
-  return normalizeHarnessProjectRoot(cwd || null);
+  return cwd ? normalizeHarnessProjectRoot(cwd) : null;
 }
 
 const settingsGetRoute = HttpRouter.add("GET", `${PREFIX}/settings`, () =>
   Effect.gen(function* () {
     yield* requireScope(AuthOrchestrationReadScope);
     const request = yield* HttpServerRequest.HttpServerRequest;
-    const projectRoot = projectRootFromRequest(request);
+    const projectRoot = projectRootFromRequest(request) ?? process.cwd();
     const overlay = AethelHarnessSettings.readOverlay(projectRoot);
     const resolved = AethelHarnessSettings.resolveForProject(projectRoot);
     return yield* HttpServerResponse.json(
@@ -101,6 +102,7 @@ const settingsPutRoute = HttpRouter.add("PUT", `${PREFIX}/settings`, () =>
     yield* requireHarnessSettingsWrite();
     const request = yield* HttpServerRequest.HttpServerRequest;
     const projectRoot = projectRootFromRequest(request);
+    if (!projectRoot) return HttpServerResponse.empty({ status: 400 });
     const body = yield* request.json.pipe(Effect.catch(() => Effect.succeed(null)));
     if (
       typeof body !== "object" || body === null || !("enabled" in body) ||
@@ -108,16 +110,7 @@ const settingsPutRoute = HttpRouter.add("PUT", `${PREFIX}/settings`, () =>
     ) {
       return HttpServerResponse.empty({ status: 400 });
     }
-    AethelHarnessSettings.writeOverlay(
-      {
-        enabled: body.enabled,
-        aspects:
-          "aspects" in body && body.aspects && typeof body.aspects === "object"
-            ? (body.aspects as NonNullable<AethelHarnessSettings.HarnessSettingsOverlay["aspects"]>)
-            : undefined,
-      },
-      projectRoot,
-    );
+    AethelHarnessSettings.writeOverlay(parseHarnessSettingsOverlay(body), projectRoot);
     const resolved = AethelHarnessSettings.resolveForProject(projectRoot);
     return yield* HttpServerResponse.json({ resolved }, { headers: NO_STORE });
   }),
@@ -130,6 +123,7 @@ const threadGetRoute = HttpRouter.add("GET", `${PREFIX}/threads/:threadId`, () =
     const { threadId } = yield* HttpRouter.params;
     if (!threadId) return HttpServerResponse.empty({ status: 400 });
     const projectRoot = projectRootFromRequest(request);
+    if (!projectRoot) return HttpServerResponse.empty({ status: 400 });
     const record = HarnessThreadState.getThreadRecord(projectRoot, threadId);
     const resolved = AethelHarnessSettings.resolveForProject(projectRoot);
     return yield* HttpServerResponse.json({ threadId, record, resolved }, { headers: NO_STORE });
@@ -143,6 +137,7 @@ const ownerMarkRoute = HttpRouter.add("POST", `${PREFIX}/threads/:threadId/owner
     const { threadId } = yield* HttpRouter.params;
     if (!threadId) return HttpServerResponse.empty({ status: 400 });
     const projectRoot = projectRootFromRequest(request);
+    if (!projectRoot) return HttpServerResponse.empty({ status: 400 });
     const body = yield* request.json.pipe(Effect.catch(() => Effect.succeed(null)));
     if (
       typeof body !== "object" || body === null || !("mark" in body) ||
@@ -150,11 +145,19 @@ const ownerMarkRoute = HttpRouter.add("POST", `${PREFIX}/threads/:threadId/owner
     ) {
       return HttpServerResponse.empty({ status: 400 });
     }
+    const current = HarnessThreadState.getThreadRecord(projectRoot, threadId);
+    if (!("runId" in body) || typeof body.runId !== "string" ||
+        current.activity.phase !== "review" || current.activity.runId !== body.runId ||
+        current.pendingReview?.runId !== body.runId) {
+      return HttpServerResponse.empty({ status: 409 });
+    }
     const record = HarnessTurnHooks.submitOwnerMark({
       projectRoot,
       threadId,
       mark: body.mark,
-      lessonBody: "lessonBody" in body && typeof body.lessonBody === "string" ? body.lessonBody : undefined,
+      ...("lessonBody" in body && typeof body.lessonBody === "string"
+        ? { lessonBody: body.lessonBody }
+        : {}),
     });
     return yield* HttpServerResponse.json({ record }, { headers: NO_STORE });
   }),

@@ -1,4 +1,4 @@
-import { harnessActivityChipLabel, harnessActivityTooltipLines } from "@aethel/harness";
+import { harnessActivityChipLabel, harnessActivityTooltipLines } from "@aethel/harness/harnessActivity";
 import type { HarnessAspects, HarnessThreadActivity, ResolvedHarnessSettings } from "@aethel/harness";
 import { useGT } from "gt-react";
 import { ShieldCheckIcon } from "lucide-react";
@@ -30,6 +30,7 @@ function AspectRow(props: {
 }
 
 export function AethelHarnessComposerControl(props: {
+  connected: boolean;
   size?: "sm" | "xs";
   resolved: ResolvedHarnessSettings;
   aspects: HarnessAspects;
@@ -40,7 +41,7 @@ export function AethelHarnessComposerControl(props: {
   const size = props.size ?? "sm";
   const composerMenuProps = useComposerMenuProps();
   const label = harnessActivityChipLabel(props.activity.phase, {
-    lessonCount: props.activity.lessonCount,
+    lessonCount: props.activity.lessonCount ?? 0,
   });
   const tooltipLines = harnessActivityTooltipLines({
     masterEnabled: props.resolved.masterEnabled,
@@ -59,7 +60,7 @@ export function AethelHarnessComposerControl(props: {
       <AspectRow
         label={gt`Harness`}
         checked={props.resolved.masterEnabled}
-        disabled={props.resolved.envForced}
+        disabled={!props.connected || props.resolved.envForced}
         onCheckedChange={(enabled) =>
           props.onSave({ enabled, aspects: props.aspects })
         }
@@ -69,7 +70,7 @@ export function AethelHarnessComposerControl(props: {
       <AspectRow
         label={gt`Protect`}
         checked={props.aspects.protect}
-        disabled={!props.resolved.masterEnabled || props.resolved.envForced}
+        disabled={!props.connected || !props.resolved.masterEnabled || props.resolved.envForced}
         onCheckedChange={(protect) =>
           props.onSave({
             enabled: props.resolved.masterEnabled,
@@ -80,7 +81,7 @@ export function AethelHarnessComposerControl(props: {
       <AspectRow
         label={gt`Remember`}
         checked={props.aspects.remember}
-        disabled={!props.resolved.masterEnabled || props.resolved.envForced}
+        disabled={!props.connected || !props.resolved.masterEnabled || props.resolved.envForced}
         onCheckedChange={(remember) =>
           props.onSave({
             enabled: props.resolved.masterEnabled,
@@ -91,7 +92,7 @@ export function AethelHarnessComposerControl(props: {
       <AspectRow
         label={gt`Check`}
         checked={props.aspects.check}
-        disabled={!props.resolved.masterEnabled || props.resolved.envForced}
+        disabled={!props.connected || !props.resolved.masterEnabled || props.resolved.envForced}
         onCheckedChange={(check) =>
           props.onSave({
             enabled: props.resolved.masterEnabled,
@@ -113,7 +114,7 @@ export function AethelHarnessComposerControl(props: {
                   <ComposerControl
                     size={size}
                     className="text-muted-foreground"
-                    aria-label={gt`Harness off`}
+                    aria-label={props.connected ? gt`Harness off` : gt`Harness unavailable`}
                   />
                 }
               />

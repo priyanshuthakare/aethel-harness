@@ -20,6 +20,7 @@
     "./constants": "./src/constants.ts",
     "./conversationalTask": "./src/conversationalTask.ts",
     "./turnValidator": "./src/turnValidator.ts",
+    "./harnessActivity": "./src/harnessActivity.ts",
     "./harnessLesson": "./src/harnessLesson.ts",
     "./harnessTurnLifecycle": "./src/harnessTurnLifecycle.ts"
   },

@@ -7,8 +7,9 @@ export function resolveHarnessProjectRoot(
   environmentId: string,
   scope: SettingsScope,
 ): string | null {
+  if (scope.kind !== "project" && scope.kind !== "checkout") return null;
   const forEnvironment =
-    scope.members.find((member) => member.environmentId === environmentId) ?? scope.members[0];
+    scope.members.find((member) => member.environmentId === environmentId);
   const root = forEnvironment?.workspaceRoot?.trim();
   return root ? root : null;
 }
