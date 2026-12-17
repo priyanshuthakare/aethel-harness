@@ -15,6 +15,7 @@ class TestHarnessWebApi(unittest.TestCase):
         self.assertNotIn("credentials: \"include\"", api)
         self.assertNotIn("@t3tools/client-runtime/rpc/http", api)
         self.assertIn("authorization/service", api)
+        self.assertIn("Cause.findErrorOption", api)
         self.assertNotIn(
             'import * as RemoteEnvironmentAuthorization from "@t3tools/client-runtime/authorization"',
             api,
@@ -30,6 +31,8 @@ class TestHarnessWebApi(unittest.TestCase):
     def test_hook_uses_prepared_connection(self) -> None:
         hook = (WEB_AETHEL / "useAethelHarnessDesktop.ts").read_text(encoding="utf-8")
         self.assertIn("usePreparedConnection", hook)
+        self.assertIn("useEnvironmentSessionState", hook)
+        self.assertIn("SETTINGS_LOAD_RETRY_MS", hook)
         self.assertIn("runEnvironmentHarness", hook)
         self.assertNotIn("useEnvironmentHttpBaseUrl", hook)
         self.assertIn("Could not load harness settings", hook)

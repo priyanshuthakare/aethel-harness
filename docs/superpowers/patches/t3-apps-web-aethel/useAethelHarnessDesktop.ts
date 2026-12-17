@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useGT } from "gt-react";
 
 import { toastManager } from "../ui/toast";
-import { usePreparedConnection } from "~/state/session";
+import { useEnvironmentSessionState, usePreparedConnection } from "~/state/session";
 import {
   fetchHarnessSettingsEffect,
   fetchHarnessThreadEffect,
@@ -19,6 +19,22 @@ const DEFAULT_RESOLVED: ResolvedHarnessSettings = {
   envForced: false,
   aspects: { protect: true, remember: true, check: true },
 };
+
+/** Desktop loopback HTTP needs Bearer (or a credentialed cookie session) before harness routes accept the call. */
+function harnessEnvironmentHttpReady(
+  prepared: Option.Option<import("@t3tools/client-runtime/connection").PreparedConnection>,
+  sessionAuthenticated: boolean,
+): boolean {
+  if (Option.isNone(prepared)) return false;
+  if (sessionAuthenticated) return true;
+  return prepared.value.httpAuthorization !== null;
+}
+
+const SETTINGS_LOAD_RETRY_MS = [0, 500, 1_500, 3_000] as const;
+
+function delay(ms: number): Promise<void> {
+  return new Promise((resolve) => window.setTimeout(resolve, ms));
+}
 
 async function runHarnessResult<T>(
   effect: Parameters<typeof runEnvironmentHarness<T, unknown>>[0],
@@ -38,6 +54,8 @@ export function useAethelHarnessDesktop(input: {
 }) {
   const gt = useGT();
   const prepared = usePreparedConnection(input.environmentId);
+  const sessionState = useEnvironmentSessionState(input.environmentId);
+  const sessionAuthenticated = sessionState.data?.authenticated === true;
   const settingsLoadErrorShown = useRef(false);
   const [resolved, setResolved] = useState<ResolvedHarnessSettings>(DEFAULT_RESOLVED);
   const [aspects, setAspects] = useState<HarnessAspects>(DEFAULT_RESOLVED.aspects);
@@ -50,34 +68,54 @@ export function useAethelHarnessDesktop(input: {
   const [refreshKey, setRefreshKey] = useState(0);
 
   useEffect(() => {
-    if (Option.isNone(prepared)) return;
+    if (!harnessEnvironmentHttpReady(prepared, sessionAuthenticated)) return;
     let cancelled = false;
-    void runHarnessResult(
-      fetchHarnessSettingsEffect(prepared.value, input.projectRoot),
-    ).then((result) => {
-      if (cancelled) return;
-      if (!result.ok) {
-        if (!settingsLoadErrorShown.current) {
-          settingsLoadErrorShown.current = true;
-          toastManager.add({
-            type: "error",
-            title: gt`Could not load harness settings`,
-            description: gt`The environment did not return harness state. Reconnect or update Aethel if this persists.`,
-          });
+    void (async () => {
+      let lastStatus: number | null = null;
+      for (const waitMs of SETTINGS_LOAD_RETRY_MS) {
+        if (cancelled) return;
+        if (waitMs > 0) await delay(waitMs);
+        const result = await runHarnessResult(
+          fetchHarnessSettingsEffect(prepared.value, input.projectRoot),
+        );
+        if (cancelled) return;
+        if (result.ok) {
+          settingsLoadErrorShown.current = false;
+          setResolved(result.data.resolved);
+          setAspects(result.data.resolved.aspects);
+          return;
         }
-        return;
+        lastStatus = result.status;
+        const retryable = result.status === null || result.status === 401;
+        if (!retryable) break;
       }
-      settingsLoadErrorShown.current = false;
-      setResolved(result.data.resolved);
-      setAspects(result.data.resolved.aspects);
-    });
+      if (!settingsLoadErrorShown.current) {
+        settingsLoadErrorShown.current = true;
+        const statusHint =
+          lastStatus === 401
+            ? gt`The environment rejected the request (not signed in yet). Try reconnecting.`
+            : lastStatus != null
+              ? gt`The environment returned HTTP ${{ status: String(lastStatus) }}.`
+              : gt`The environment did not return harness state. Reconnect or update Aethel if this persists.`;
+        toastManager.add({
+          type: "error",
+          title: gt`Could not load harness settings`,
+          description: statusHint,
+        });
+      }
+    })();
     return () => {
       cancelled = true;
     };
-  }, [prepared, input.projectRoot, refreshKey]);
+  }, [prepared, sessionAuthenticated, input.projectRoot, refreshKey, gt]);
 
   useEffect(() => {
-    if (Option.isNone(prepared) || !input.threadId) return;
+    if (
+      !harnessEnvironmentHttpReady(prepared, sessionAuthenticated) ||
+      !input.threadId
+    ) {
+      return;
+    }
     const pollMs = resolved.masterEnabled ? 1500 : 8000;
     let cancelled = false;
     const tick = () => {
@@ -96,7 +134,14 @@ export function useAethelHarnessDesktop(input: {
       cancelled = true;
       window.clearInterval(id);
     };
-  }, [prepared, input.projectRoot, input.threadId, resolved.masterEnabled, refreshKey]);
+  }, [
+    prepared,
+    sessionAuthenticated,
+    input.projectRoot,
+    input.threadId,
+    resolved.masterEnabled,
+    refreshKey,
+  ]);
 
   const saveSettings = async (next: {
     enabled: boolean;

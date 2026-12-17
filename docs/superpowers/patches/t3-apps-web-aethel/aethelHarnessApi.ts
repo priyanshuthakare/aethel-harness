@@ -7,7 +7,9 @@ import {
   executeAuthenticatedEnvironmentHttpRequest,
   withOrchestrationProtocolHeader,
 } from "@t3tools/client-runtime/state/environmentHttpAuth";
+import * as Cause from "effect/Cause";
 import * as Effect from "effect/Effect";
+import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import { HttpClient, HttpClientRequest } from "effect/http";
 
@@ -98,6 +100,12 @@ function harnessJsonEffect<T>(input: {
 export function harnessHttpStatusFromCause(cause: unknown): number | null {
   if (isUndeclaredStatus(cause)) {
     return cause.status;
+  }
+  if (Cause.isCause(cause)) {
+    return Option.match(Cause.findErrorOption(cause, isUndeclaredStatus), {
+      onSome: (error) => error.status,
+      onNone: () => null,
+    });
   }
   return null;
 }
