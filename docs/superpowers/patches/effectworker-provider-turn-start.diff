@@ -1,5 +1,5 @@
---- a/apps/server/src/orchestration-v2/EffectWorker.ts	2026-12-17 10:52:18.397835062 +0000
-+++ b/apps/server/src/orchestration-v2/EffectWorker.ts	2026-12-17 10:52:18.393835009 +0000
+--- a/apps/server/src/orchestration-v2/EffectWorker.ts
++++ b/apps/server/src/orchestration-v2/EffectWorker.ts
 @@ -36,6 +36,9 @@
  import * as ThreadManagementService from "./ThreadManagementService.ts";
  import * as ServerSettings from "../serverSettings.ts";

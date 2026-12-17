@@ -1,9 +1,6 @@
 --- a/apps/server/src/orchestration-v2/EffectWorker.ts
-
 +++ b/apps/server/src/orchestration-v2/EffectWorker.ts
-
 @@ -37,10 +37,12 @@
-
  import * as ServerSettings from "../serverSettings.ts";
  import { continueRestartedRun } from "./RestartContinuation.ts";
  import { isT3RuntimeMode } from "@aethel/harness";
@@ -17,7 +14,6 @@
  export class OrchestrationEffectExecutionError extends Schema.TaggedError<OrchestrationEffectExecutionError>()(
    "OrchestrationEffectExecutionError",
 @@ -302,14 +304,30 @@
-
                        runtimeMode = defaultMode;
                      }
                    }
@@ -50,7 +46,6 @@
                      runId,
                      admission,
 @@ -319,11 +337,33 @@
-
                      effectId: effect.id,
                      effectType: effect.request.type,
                      cause,

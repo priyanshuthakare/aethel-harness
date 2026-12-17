@@ -17,6 +17,11 @@ class TestEffectWorkerHarnessPatches(unittest.TestCase):
         self.assertIn("Effect.onExit", text)
         self.assertIn("HarnessTurnHooks.onTurnGateStart", text)
         self.assertNotIn("Effect.tapError(() =>", text)
+        self.assertNotIn("effect.thread.id", text)
+
+    def test_provider_patch_has_no_broken_diff_headers(self) -> None:
+        text = (PATCHES / "effectworker-provider-turn-start.diff").read_text(encoding="utf-8")
+        self.assertNotIn("EffectWorker.ts\n\n+++", text)
 
 
 if __name__ == "__main__":
