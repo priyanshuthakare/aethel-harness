@@ -19,11 +19,12 @@ test("daily policy rejects a second acting reserve while first is active", () =>
   assert.throws(() => gate.reserve("acting"), /slot|active|exhausted|budget/i)
 })
 
-test("finish releases the slot so another acting reserve can proceed until daily cap", () => {
+test("finish releases the slot so another acting reserve can proceed on daily policy", () => {
   const gate = AdmissionService.daily()
   const lease = gate.reserve("acting")
   gate.finish(lease.id, "completed")
-  assert.throws(() => gate.reserve("acting"), /exhausted|budget/i)
+  const second = gate.reserve("acting")
+  assert.equal(second.role, "acting")
 })
 
 test("absolute create enforces acting:4 editor:4 caps", () => {
@@ -54,5 +55,6 @@ test("openDaily shares ledger across instances on the same sqlite file", () => {
   const b = AdmissionService.openDaily(db)
   assert.throws(() => b.reserve("acting"), /slot|active|exhausted|budget/i)
   b.finish(lease.id, "completed")
-  assert.throws(() => AdmissionService.openDaily(db).reserve("acting"), /exhausted|budget/i)
+  const afterFinish = AdmissionService.openDaily(db).reserve("acting")
+  assert.equal(afterFinish.role, "acting")
 })

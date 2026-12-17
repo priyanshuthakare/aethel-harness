@@ -1,13 +1,16 @@
 import type { HarnessAspects, HarnessThreadActivity, ResolvedHarnessSettings } from "@aethel/harness";
+import * as Option from "effect/Option";
 import { useEffect, useState } from "react";
 
-import { useEnvironmentHttpBaseUrl } from "~/state/environments";
+import { usePreparedConnection } from "~/state/session";
 import {
-  fetchHarnessSettings,
-  fetchHarnessThread,
-  postHarnessOwnerMark,
-  putHarnessSettings,
+  fetchHarnessSettingsEffect,
+  fetchHarnessThreadEffect,
+  harnessHttpStatusFromCause,
+  postHarnessOwnerMarkEffect,
+  putHarnessSettingsEffect,
 } from "./aethelHarnessApi";
+import { runEnvironmentHarness } from "./runEnvironmentHarness";
 
 const DEFAULT_RESOLVED: ResolvedHarnessSettings = {
   masterEnabled: false,
@@ -15,12 +18,23 @@ const DEFAULT_RESOLVED: ResolvedHarnessSettings = {
   aspects: { protect: true, remember: true, check: true },
 };
 
+async function runHarnessResult<T>(
+  effect: Parameters<typeof runEnvironmentHarness<T, unknown>>[0],
+): Promise<{ ok: true; data: T } | { ok: false; status: number | null }> {
+  try {
+    const data = await runEnvironmentHarness(effect);
+    return { ok: true, data };
+  } catch (cause) {
+    return { ok: false, status: harnessHttpStatusFromCause(cause) };
+  }
+}
+
 export function useAethelHarnessDesktop(input: {
   environmentId: string | null;
   projectRoot: string | null;
   threadId: string | null;
 }) {
-  const baseUrl = useEnvironmentHttpBaseUrl(input.environmentId);
+  const prepared = usePreparedConnection(input.environmentId);
   const [resolved, setResolved] = useState<ResolvedHarnessSettings>(DEFAULT_RESOLVED);
   const [aspects, setAspects] = useState<HarnessAspects>(DEFAULT_RESOLVED.aspects);
   const [activity, setActivity] = useState<HarnessThreadActivity>({
@@ -32,9 +46,11 @@ export function useAethelHarnessDesktop(input: {
   const [refreshKey, setRefreshKey] = useState(0);
 
   useEffect(() => {
-    if (!baseUrl) return;
+    if (Option.isNone(prepared)) return;
     let cancelled = false;
-    void fetchHarnessSettings(baseUrl, input.projectRoot).then((result) => {
+    void runHarnessResult(
+      fetchHarnessSettingsEffect(prepared.value, input.projectRoot),
+    ).then((result) => {
       if (cancelled || !result.ok) return;
       setResolved(result.data.resolved);
       setAspects(result.data.resolved.aspects);
@@ -42,14 +58,16 @@ export function useAethelHarnessDesktop(input: {
     return () => {
       cancelled = true;
     };
-  }, [baseUrl, input.projectRoot, refreshKey]);
+  }, [prepared, input.projectRoot, refreshKey]);
 
   useEffect(() => {
-    if (!baseUrl || !input.threadId) return;
-  const pollMs = resolved.masterEnabled ? 1500 : 8000;
+    if (Option.isNone(prepared) || !input.threadId) return;
+    const pollMs = resolved.masterEnabled ? 1500 : 8000;
     let cancelled = false;
     const tick = () => {
-      void fetchHarnessThread(baseUrl, input.projectRoot, input.threadId!).then((result) => {
+      void runHarnessResult(
+        fetchHarnessThreadEffect(prepared.value, input.projectRoot, input.threadId!),
+      ).then((result) => {
         if (cancelled || !result.ok) return;
         setResolved(result.data.resolved);
         setActivity(result.data.record.activity);
@@ -62,14 +80,16 @@ export function useAethelHarnessDesktop(input: {
       cancelled = true;
       window.clearInterval(id);
     };
-  }, [baseUrl, input.projectRoot, input.threadId, resolved.masterEnabled, refreshKey]);
+  }, [prepared, input.projectRoot, input.threadId, resolved.masterEnabled, refreshKey]);
 
   const saveSettings = async (next: {
     enabled: boolean;
     aspects: HarnessAspects;
   }): Promise<{ ok: true } | { ok: false; reason: "offline" | "denied" | "error" }> => {
-    if (!baseUrl) return { ok: false, reason: "offline" };
-    const result = await putHarnessSettings(baseUrl, input.projectRoot, next);
+    if (Option.isNone(prepared)) return { ok: false, reason: "offline" };
+    const result = await runHarnessResult(
+      putHarnessSettingsEffect(prepared.value, input.projectRoot, next),
+    );
     if (result.ok) {
       setResolved(result.data.resolved);
       setAspects(result.data.resolved.aspects);
@@ -83,13 +103,15 @@ export function useAethelHarnessDesktop(input: {
   };
 
   const submitOwnerMark = async (mark: "successful" | "not_successful") => {
-    if (!baseUrl || !input.threadId) return;
-    await postHarnessOwnerMark(baseUrl, input.projectRoot, input.threadId, mark);
+    if (Option.isNone(prepared) || !input.threadId) return;
+    await runHarnessResult(
+      postHarnessOwnerMarkEffect(prepared.value, input.projectRoot, input.threadId, mark),
+    );
     setRefreshKey((k) => k + 1);
   };
 
   return {
-    baseUrl,
+    connected: Option.isSome(prepared),
     resolved,
     aspects,
     activity,

@@ -254,11 +254,26 @@ class InstallerTests(unittest.TestCase):
         self.assertTrue(st["posix"]["exists_unmanaged"])
 
 
+def _cleanup_temp_dir(tmp: tempfile.TemporaryDirectory) -> None:
+    """Windows CI sometimes keeps state.sqlite open briefly after async TUI tests."""
+    import gc
+    import shutil
+
+    gc.collect()
+    for _ in range(8):
+        try:
+            tmp.cleanup()
+            return
+        except PermissionError:
+            time.sleep(0.15)
+    shutil.rmtree(tmp.name, ignore_errors=True)
+
+
 @unittest.skipUnless(HAS_TEXTUAL, "textual not installed")
 class TextualTuiTests(unittest.IsolatedAsyncioTestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
-        self.addCleanup(tmp.cleanup)
+        self.addCleanup(_cleanup_temp_dir, tmp)
         self.root = Path(tmp.name)
         self.state = State(self.root / "state")
         self.workspace = self.root / "workspace"
@@ -501,11 +516,22 @@ class TextualTuiTests(unittest.IsolatedAsyncioTestCase):
                 # Submit slow prompt and cancel with Ctrl+C (when nothing is selected)
                 composer.text = "cancel_me long running task"
                 await pilot.press("enter")
-                await pilot.pause(0.1)
+                await pilot.pause(0.15)
                 await pilot.press("ctrl+c")
-                await pilot.pause(0.25)
+                deadline = time.monotonic() + 4.0
+                last_status = ""
+                while time.monotonic() < deadline:
+                    entries = list(app.query(AssistantEntry))
+                    last_status = entries[-1]._status if entries else ""
+                    if last_status == "cancelled" and not app._turn_active:
+                        break
+                    await pilot.pause(0.1)
                 entries = list(app.query(AssistantEntry))
-                self.assertEqual(entries[-1]._status, "cancelled")
+                self.assertEqual(
+                    entries[-1]._status,
+                    "cancelled",
+                    f"expected cancelled entry, got {last_status!r} turn_active={app._turn_active}",
+                )
 
     def test_clipboard_selection_shortcuts_and_modal_escape(self):
         if not HAS_TEXTUAL:
