@@ -1,73 +1,9 @@
---- a/apps/web/src/components/chat/ComposerControlsBar.tsx
-+++ b/apps/web/src/components/chat/ComposerControlsBar.tsx
-@@ -31,6 +31,8 @@ import {
- } from "./ComposerModelEffort";
- import type { useComposerProviderModel } from "./useComposerProviderModel";
- import { resolveComposerControlsOwnership } from "./composerControlsOwnership";
-+import { AethelHarnessComposerControl } from "../aethel/AethelHarnessComposerControl";
-+import type { HarnessAspects, HarnessThreadActivity, ResolvedHarnessSettings } from "@aethel/harness";
- 
- /**
-  * The composer footer controls: the model picker (which also holds effort, speed and
-@@ -88,6 +90,12 @@ export function ComposerControlsBar(props: {
-   modelPickerOpen: boolean;
-   onModelPickerOpenChange: (open: boolean) => void;
-   modelPickerIconClassName: string | undefined;
-   getModelDisabledReason: ChatComposerProps["getModelDisabledReason"];
-+  aethelHarness?: {
-+    resolved: ResolvedHarnessSettings;
-+    aspects: HarnessAspects;
-+    activity: HarnessThreadActivity;
-+    onSave: (next: { enabled: boolean; aspects: HarnessAspects }) => void;
-+  };
- }) {
-   const {
-     environmentId,
-@@ -168,6 +176,18 @@ export function ComposerControlsBar(props: {
-   const effort = describeComposerEffort(traitsInput, props.effortDisplay, controlSize, m);
-   const restingBlockDefs = showModeBlock
-     ? [
-+        ...(props.aethelHarness
-+          ? [
-+              {
-+                id: "aethel-harness",
-+                content: (
-+                  <AethelHarnessComposerControl size={controlSize} {...props.aethelHarness} />
-+                ),
-+              },
-+            ]
-+          : []),
-         {
-           id: "mode",
-           content: (
---- a/apps/web/src/components/chat/ChatComposer.tsx
-+++ b/apps/web/src/components/chat/ChatComposer.tsx
-@@ -493,6 +493,15 @@ export interface ChatComposerProps {
-   canSteer: boolean;
-   bannerItems: readonly ComposerBannerStackItem[];
-+  aethelHarness?: {
-+    readonly resolved: import("@aethel/harness").ResolvedHarnessSettings;
-+    readonly aspects: import("@aethel/harness").HarnessAspects;
-+    readonly activity: import("@aethel/harness").HarnessThreadActivity;
-+    readonly onSave: (next: {
-+      enabled: boolean;
-+      aspects: import("@aethel/harness").HarnessAspects;
-+    }) => void;
-+  };
-   /** The Scroll to end button is showing just above the composer, where the level pill floats. */
-   scrollToEndShown?: boolean;
-   resumeCompactionTokens: number | null;
-@@ -3228,6 +3237,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps
-         onModelPickerOpenChange={setIsComposerModelPickerOpen}
-         modelPickerIconClassName={composerProviderState.modelPickerIconClassName}
-         getModelDisabledReason={getModelDisabledReason}
-+        {...(props.aethelHarness ? { aethelHarness: props.aethelHarness } : {})}
-       />
-     </RuntimeModeLimitsTargetContext>
-   );
+diff --git a/apps/web/src/components/ChatView.tsx b/apps/web/src/components/ChatView.tsx
+index d231a23b..70af37ab 100644
 --- a/apps/web/src/components/ChatView.tsx
 +++ b/apps/web/src/components/ChatView.tsx
-@@ -72,6 +72,8 @@ import { visibleThreadPullRequests } from "@t3tools/shared/threadPullRequests";
+@@ -72,6 +72,8 @@ import { resolveWorktreeRepositorySelection } from "@t3tools/client-runtime/stat
+ import { visibleThreadPullRequests } from "@t3tools/shared/threadPullRequests";
  import type { UsageLimitSourceSnapshots } from "@t3tools/contracts";
  import { feedbackBannerItem } from "./chat/ComposerFeedback";
 +import { harnessReviewBannerItem } from "./aethel/aethelHarnessBanners";
@@ -75,7 +11,7 @@
  import { freshSessionBannerItem } from "./chat/ComposerFreshSession";
  import { heldComposerSendBannerItem } from "./chat/ComposerHeldSendBanner";
  import { armFreshSession, disarmFreshSession, useFreshSessionArmed } from "./chat/freshSessionArms";
-@@ -2125,6 +2127,11 @@ export function ChatView(props: ChatViewProps) {
+@@ -2123,6 +2125,11 @@ export default function ChatView(props: ChatViewProps) {
      : null;
    const hasTimelineTopBanner = Boolean(timelineThreadError) || visibleProviderStatus !== null;
    const activeProjectCwd = activeProject?.workspaceRoot ?? null;
@@ -87,7 +23,7 @@
    const activeThreadWorktreePath = activeThread?.worktreePath ?? null;
    const activeWorkspaceRoot = activeThreadWorktreePath ?? activeProjectCwd ?? undefined;
    const activeTerminalLaunchContext =
-@@ -3061,6 +3068,16 @@ export function ChatView(props: ChatViewProps) {
+@@ -3061,6 +3068,15 @@ export default function ChatView(props: ChatViewProps) {
      void handleSwitchCheckoutToThread();
    };
    const handleRestoreThreadBranchStable = useStableCallback(handleRestoreThreadBranch);
@@ -103,7 +39,7 @@
    const feedbackBannerItems = feedbackSubmissions.flatMap((submission) => {
      const item = feedbackBannerItem(
        submission,
-@@ -3172,6 +3189,7 @@ export function ChatView(props: ChatViewProps) {
+@@ -3172,6 +3188,7 @@ export default function ChatView(props: ChatViewProps) {
        : [];
      if (!localCheckoutBranchMismatch || !showBranchMismatchBanner || !activeBranchMismatchKey) {
        return [
@@ -111,7 +47,7 @@
          ...feedbackBannerItems,
          ...fallbackItems,
          ...limitRecoveryItems,
-@@ -3185,6 +3203,7 @@ export function ChatView(props: ChatViewProps) {
+@@ -3185,6 +3202,7 @@ export default function ChatView(props: ChatViewProps) {
        ];
      }
      return [
@@ -119,7 +55,7 @@
        ...feedbackBannerItems,
        ...fallbackItems,
        ...limitRecoveryItems,
-@@ -4445,6 +4464,12 @@ export function ChatView(props: ChatViewProps) {
+@@ -4445,6 +4463,12 @@ export default function ChatView(props: ChatViewProps) {
                                  pendingUserInputs={pendingUserInputs}
                                  activePendingIsResponding={activePendingIsResponding}
                                  respondingRequestIds={respondingRequestIds}
@@ -131,10 +67,121 @@
 +                                }}
                                  runtimeMode={runtimeMode}
                                  defaultRuntimeMode={defaultRuntimeMode}
-                                 permissionsShownInStrip={isDraftHeroState}
+                                 lockedProvider={modelPickerLockedProvider}
+diff --git a/apps/web/src/components/chat/ChatComposer.tsx b/apps/web/src/components/chat/ChatComposer.tsx
+index 196dce29..48c9cec4 100644
+--- a/apps/web/src/components/chat/ChatComposer.tsx
++++ b/apps/web/src/components/chat/ChatComposer.tsx
+@@ -493,6 +493,15 @@ export interface ChatComposerProps {
+   isPreparingWorktree: boolean;
+   canSteer: boolean;
+   bannerItems: readonly ComposerBannerStackItem[];
++  aethelHarness?: {
++    readonly resolved: import("@aethel/harness").ResolvedHarnessSettings;
++    readonly aspects: import("@aethel/harness").HarnessAspects;
++    readonly activity: import("@aethel/harness").HarnessThreadActivity;
++    readonly onSave: (next: {
++      enabled: boolean;
++      aspects: import("@aethel/harness").HarnessAspects;
++    }) => void;
++  };
+   /** The Scroll to end button is showing just above the composer, where the level pill floats. */
+   scrollToEndShown?: boolean;
+   resumeCompactionTokens: number | null;
+@@ -3226,6 +3235,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+         onModelPickerOpenChange={setIsComposerModelPickerOpen}
+         modelPickerIconClassName={composerProviderState.modelPickerIconClassName}
+         getModelDisabledReason={getModelDisabledReason}
++        {...(props.aethelHarness ? { aethelHarness: props.aethelHarness } : {})}
+       />
+     </RuntimeModeLimitsTargetContext>
+   );
+diff --git a/apps/web/src/components/chat/ComposerControlsBar.tsx b/apps/web/src/components/chat/ComposerControlsBar.tsx
+index a155da88..d58e275f 100644
+--- a/apps/web/src/components/chat/ComposerControlsBar.tsx
++++ b/apps/web/src/components/chat/ComposerControlsBar.tsx
+@@ -31,6 +31,8 @@ import {
+ } from "./ComposerModelEffort";
+ import type { useComposerProviderModel } from "./useComposerProviderModel";
+ import { resolveComposerControlsOwnership } from "./composerControlsOwnership";
++import { AethelHarnessComposerControl } from "../aethel/AethelHarnessComposerControl";
++import type { HarnessAspects, HarnessThreadActivity, ResolvedHarnessSettings } from "@aethel/harness";
+ 
+ /**
+  * The composer footer controls: the model picker (which also holds effort, speed and
+@@ -88,6 +90,12 @@ export function ComposerControlsBar(props: {
+   onModelPickerOpenChange: (open: boolean) => void;
+   modelPickerIconClassName: string | undefined;
+   getModelDisabledReason: ChatComposerProps["getModelDisabledReason"];
++  aethelHarness?: {
++    resolved: ResolvedHarnessSettings;
++    aspects: HarnessAspects;
++    activity: HarnessThreadActivity;
++    onSave: (next: { enabled: boolean; aspects: HarnessAspects }) => void;
++  };
+ }) {
+   const {
+     environmentId,
+@@ -167,24 +175,36 @@ export function ComposerControlsBar(props: {
+     onPromptEdit,
+   });
+   const effort = describeComposerEffort(traitsInput, props.effortDisplay, controlSize, m);
+-  const restingBlockDefs = showModeBlock
+-    ? [
+-        {
+-          id: "mode",
+-          content: (
+-            <ComposerFooterModeControls
+-              runtimeMode={compatibleRuntimeMode}
+-              runtimeModeOptions={compatibleRuntimeModeOptions}
+-              size={controlSize}
+-              hidden={composerControlsHidden || restingHiddenBlockCount > 0}
+-              accessDisplay={accessDisplay}
+-              emphasized={!accessMatchesDefault}
+-              onRuntimeModeChange={handleRuntimeModeChange}
+-            />
+-          ),
+-        },
+-      ]
+-    : [];
++  const restingBlockDefs = [
++    ...(props.aethelHarness
++      ? [
++          {
++            id: "aethel-harness",
++            content: (
++              <AethelHarnessComposerControl size={controlSize} {...props.aethelHarness} />
++            ),
++          },
++        ]
++      : []),
++    ...(showModeBlock
++      ? [
++          {
++            id: "mode",
++            content: (
++              <ComposerFooterModeControls
++                runtimeMode={compatibleRuntimeMode}
++                runtimeModeOptions={compatibleRuntimeModeOptions}
++                size={controlSize}
++                hidden={composerControlsHidden || restingHiddenBlockCount > 0}
++                accessDisplay={accessDisplay}
++                emphasized={!accessMatchesDefault}
++                onRuntimeModeChange={handleRuntimeModeChange}
++              />
++            ),
++          },
++        ]
++      : []),
++  ];
+   // Its own element, so typing (which rebuilds the controls around it) leaves it cached.
+   const composerModelPicker = (
+     <ComposerModelPicker
+diff --git a/apps/web/src/components/settings/ToolsSettingsPanel.tsx b/apps/web/src/components/settings/ToolsSettingsPanel.tsx
+index c0ad4d0f..c4cb396d 100644
 --- a/apps/web/src/components/settings/ToolsSettingsPanel.tsx
 +++ b/apps/web/src/components/settings/ToolsSettingsPanel.tsx
-@@ -56,6 +56,7 @@ import { toastManager } from "../ui/toast";
+@@ -55,6 +55,7 @@ import { toastManager } from "../ui/toast";
  import { useMcpServerDialog } from "./McpServerDialog";
  import { SettingsPageContainer, SettingsRow, SettingsSection } from "./settingsLayout";
  import { useSettingsScope } from "./SettingsScopeContext";
@@ -158,3 +205,15 @@
        {servers.dialog}
      </SettingsPageContainer>
    );
+diff --git a/apps/web/src/components/settings/useAvailableSettingsSearchItems.ts b/apps/web/src/components/settings/useAvailableSettingsSearchItems.ts
+index b94b9f92..967a80a0 100644
+--- a/apps/web/src/components/settings/useAvailableSettingsSearchItems.ts
++++ b/apps/web/src/components/settings/useAvailableSettingsSearchItems.ts
+@@ -33,6 +33,7 @@ export function useHasMcpGatewayEnvironment() {
+   const { environments } = useEnvironments();
+   const hasFailures = useAtomValue(hasMcpFailuresAtom);
+   return (
++    isElectron ||
+     hasFailures ||
+     environments.some(
+       ({ serverConfig }) =>
