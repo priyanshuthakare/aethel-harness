@@ -6,9 +6,28 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 T3_DIR="${AETHEL_T3_DIR:-$ROOT/vendor/t3code}"
 REF="${AETHEL_T3_REF:-c6ee9f783c3f941352473934e1237afbe90b15f9}"
 
-if [[ ! -d "$T3_DIR/.git" ]]; then
-  echo "error: $T3_DIR is not a git checkout" >&2
-  exit 1
+resolve_t3_git_root() {
+  if [[ -L "$T3_DIR" ]]; then
+    local target
+    target="$(readlink -f "$T3_DIR" 2>/dev/null || true)"
+    if [[ -n "$target" && -d "$target/.git" ]]; then
+      printf '%s\n' "$target"
+      return 0
+    fi
+  fi
+  if [[ -d "$T3_DIR/.git" ]]; then
+    (cd "$T3_DIR" && pwd)
+    return 0
+  fi
+  return 1
+}
+
+# CI may leave a non-git vendor/t3code directory; setup requires clone or symlink.
+if [[ -e "$T3_DIR" ]]; then
+  if ! resolve_t3_git_root >/dev/null; then
+    echo "removing non-git $T3_DIR so setup can clone T3"
+    rm -rf "$T3_DIR"
+  fi
 fi
 
 PATCHED_PATHS=(
@@ -23,10 +42,14 @@ PATCHED_PATHS=(
 )
 
 echo "verify desktop harness patches (T3 ref $REF)"
-for rel in "${PATCHED_PATHS[@]}"; do
-  git -C "$T3_DIR" checkout "$REF" -- "$rel"
-done
-find "$T3_DIR/apps/web" -name '*.rej' -delete 2>/dev/null || true
+if T3_GIT="$(resolve_t3_git_root)"; then
+  for rel in "${PATCHED_PATHS[@]}"; do
+    git -C "$T3_GIT" checkout "$REF" -- "$rel"
+  done
+  find "$T3_GIT/apps/web" -name '*.rej' -delete 2>/dev/null || true
+else
+  echo "no T3 git checkout yet — setup will clone pinned ref"
+fi
 
 AETHEL_T3_DIR="$T3_DIR" \
 AETHEL_APPLY_EFFECTWORKER_PATCH=1 \
