@@ -254,7 +254,6 @@ class InstallerTests(unittest.TestCase):
         self.assertTrue(st["posix"]["exists_unmanaged"])
 
 
-@unittest.skipUnless(HAS_TEXTUAL, "textual not installed")
 def _cleanup_temp_dir(tmp: tempfile.TemporaryDirectory) -> None:
     """Windows CI sometimes keeps state.sqlite open briefly after async TUI tests."""
     import gc
@@ -270,6 +269,7 @@ def _cleanup_temp_dir(tmp: tempfile.TemporaryDirectory) -> None:
     shutil.rmtree(tmp.name, ignore_errors=True)
 
 
+@unittest.skipUnless(HAS_TEXTUAL, "textual not installed")
 class TextualTuiTests(unittest.IsolatedAsyncioTestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
