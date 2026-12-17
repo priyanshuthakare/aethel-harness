@@ -1,7 +1,13 @@
 /**
  * REST routes for harness settings and per-thread activity (desktop UI).
  */
-import { AuthOrchestrationOperateScope, AuthOrchestrationReadScope } from "@t3tools/contracts";
+import {
+  AuthFilesystemWriteScope,
+  AuthOrchestrationOperateScope,
+  AuthOrchestrationReadScope,
+  AuthSettingsWriteScope,
+  sessionGrantsScope,
+} from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
@@ -22,26 +28,43 @@ const PREFIX = "/api/aethel/harness";
 
 const NO_STORE = { "cache-control": "no-store" };
 
+const authenticateSession = Effect.gen(function* () {
+  const request = yield* HttpServerRequest.HttpServerRequest;
+  const serverAuth = yield* EnvironmentAuth.EnvironmentAuth;
+  return yield* serverAuth.authenticateHttpRequest(request).pipe(
+    Effect.catchIf(EnvironmentAuth.isServerAuthCredentialError, (error) =>
+      failEnvironmentAuthInvalid(
+        EnvironmentAuth.serverAuthCredentialReason(error),
+        EnvironmentAuth.serverAuthDpopFailureReason(error),
+        EnvironmentAuth.serverAuthCredentialFailureReason(error),
+      ),
+    ),
+    Effect.catchIf(EnvironmentAuth.isServerAuthInternalError, (error) =>
+      failEnvironmentInternal("internal_error", error),
+    ),
+  );
+});
+
 const requireScope = (
   scope: typeof AuthOrchestrationReadScope | typeof AuthOrchestrationOperateScope,
 ) =>
   Effect.gen(function* () {
-    const request = yield* HttpServerRequest.HttpServerRequest;
-    const serverAuth = yield* EnvironmentAuth.EnvironmentAuth;
-    const session = yield* serverAuth.authenticateHttpRequest(request).pipe(
-      Effect.catchIf(EnvironmentAuth.isServerAuthCredentialError, (error) =>
-        failEnvironmentAuthInvalid(
-          EnvironmentAuth.serverAuthCredentialReason(error),
-          EnvironmentAuth.serverAuthDpopFailureReason(error),
-          EnvironmentAuth.serverAuthCredentialFailureReason(error),
-        ),
-      ),
-      Effect.catchIf(EnvironmentAuth.isServerAuthInternalError, (error) =>
-        failEnvironmentInternal("internal_error", error),
-      ),
-    );
-    if (!session.scopes.includes(scope)) {
+    const session = yield* authenticateSession;
+    if (!sessionGrantsScope(session, scope)) {
       return yield* failEnvironmentScopeRequired(scope);
+    }
+  });
+
+/** Persist harness overlay (settings file), not agent orchestration. */
+const requireHarnessSettingsWrite = () =>
+  Effect.gen(function* () {
+    const session = yield* authenticateSession;
+    const canWrite =
+      sessionGrantsScope(session, AuthSettingsWriteScope) ||
+      sessionGrantsScope(session, AuthOrchestrationOperateScope) ||
+      sessionGrantsScope(session, AuthFilesystemWriteScope);
+    if (!canWrite) {
+      return yield* failEnvironmentScopeRequired(AuthSettingsWriteScope);
     }
   });
 
@@ -75,7 +98,7 @@ const settingsGetRoute = HttpRouter.add("GET", `${PREFIX}/settings`, () =>
 
 const settingsPutRoute = HttpRouter.add("PUT", `${PREFIX}/settings`, () =>
   Effect.gen(function* () {
-    yield* requireScope(AuthOrchestrationOperateScope);
+    yield* requireHarnessSettingsWrite();
     const request = yield* HttpServerRequest.HttpServerRequest;
     const projectRoot = projectRootFromRequest(request);
     const body = yield* request.json.pipe(

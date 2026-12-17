@@ -34,10 +34,10 @@ export function useAethelHarnessDesktop(input: {
   useEffect(() => {
     if (!baseUrl) return;
     let cancelled = false;
-    void fetchHarnessSettings(baseUrl, input.projectRoot).then((data) => {
-      if (cancelled || !data) return;
-      setResolved(data.resolved);
-      setAspects(data.resolved.aspects);
+    void fetchHarnessSettings(baseUrl, input.projectRoot).then((result) => {
+      if (cancelled || !result.ok) return;
+      setResolved(result.data.resolved);
+      setAspects(result.data.resolved.aspects);
     });
     return () => {
       cancelled = true;
@@ -49,11 +49,11 @@ export function useAethelHarnessDesktop(input: {
   const pollMs = resolved.masterEnabled ? 1500 : 8000;
     let cancelled = false;
     const tick = () => {
-      void fetchHarnessThread(baseUrl, input.projectRoot, input.threadId!).then((data) => {
-        if (cancelled || !data) return;
-        setResolved(data.resolved);
-        setActivity(data.record.activity);
-        setPendingReview(data.record.pendingReview);
+      void fetchHarnessThread(baseUrl, input.projectRoot, input.threadId!).then((result) => {
+        if (cancelled || !result.ok) return;
+        setResolved(result.data.resolved);
+        setActivity(result.data.record.activity);
+        setPendingReview(result.data.record.pendingReview);
       });
     };
     tick();
@@ -64,14 +64,22 @@ export function useAethelHarnessDesktop(input: {
     };
   }, [baseUrl, input.projectRoot, input.threadId, resolved.masterEnabled, refreshKey]);
 
-  const saveSettings = async (next: { enabled: boolean; aspects: HarnessAspects }) => {
-    if (!baseUrl) return;
-    const data = await putHarnessSettings(baseUrl, input.projectRoot, next);
-    if (data) {
-      setResolved(data.resolved);
-      setAspects(data.resolved.aspects);
+  const saveSettings = async (next: {
+    enabled: boolean;
+    aspects: HarnessAspects;
+  }): Promise<{ ok: true } | { ok: false; reason: "offline" | "denied" | "error" }> => {
+    if (!baseUrl) return { ok: false, reason: "offline" };
+    const result = await putHarnessSettings(baseUrl, input.projectRoot, next);
+    if (result.ok) {
+      setResolved(result.data.resolved);
+      setAspects(result.data.resolved.aspects);
+      setRefreshKey((k) => k + 1);
+      return { ok: true };
     }
-    setRefreshKey((k) => k + 1);
+    if (result.status === 401 || result.status === 403) {
+      return { ok: false, reason: "denied" };
+    }
+    return { ok: false, reason: "error" };
   };
 
   const submitOwnerMark = async (mark: "successful" | "not_successful") => {

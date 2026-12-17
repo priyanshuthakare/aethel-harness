@@ -24,26 +24,33 @@ function q(projectRoot: string | null, extra?: string): string {
   return extra ? `${base}${base ? "&" : "?"}${extra}` : base;
 }
 
+export type HarnessFetchResult<T> =
+  | { readonly ok: true; readonly data: T }
+  | { readonly ok: false; readonly status: number | null };
+
 async function harnessFetch<T>(
   baseUrl: string,
   path: string,
   init?: RequestInit,
-): Promise<T | null> {
+): Promise<HarnessFetchResult<T>> {
   try {
     const res = await fetch(`${baseUrl.replace(/\/$/, "")}${path}`, {
       credentials: "include",
       ...init,
       headers: { "content-type": "application/json", ...(init?.headers ?? {}) },
     });
-    if (!res.ok) return null;
-    return (await res.json()) as T;
+    if (!res.ok) return { ok: false, status: res.status };
+    return { ok: true, data: (await res.json()) as T };
   } catch {
-    return null;
+    return { ok: false, status: null };
   }
 }
 
 export function fetchHarnessSettings(baseUrl: string, projectRoot: string | null) {
-  return harnessFetch<HarnessSettingsResponse>(baseUrl, `/api/aethel/harness/settings${q(projectRoot)}`);
+  return harnessFetch<HarnessSettingsResponse>(
+    baseUrl,
+    `/api/aethel/harness/settings${q(projectRoot)}`,
+  );
 }
 
 export function putHarnessSettings(
