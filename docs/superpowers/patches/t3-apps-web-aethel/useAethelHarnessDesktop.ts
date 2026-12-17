@@ -1,5 +1,5 @@
 import type { HarnessAspects, HarnessThreadActivity, ResolvedHarnessSettings } from "@aethel/harness";
-import { AuthOrchestrationReadScope } from "@t3tools/contracts";
+import { AuthOrchestrationReadScope, type EnvironmentId } from "@t3tools/contracts";
 import * as Option from "effect/Option";
 import { useEffect, useRef, useState } from "react";
 import { useGT } from "gt-react";
@@ -39,7 +39,7 @@ async function runHarnessResult<T>(
 }
 
 export function useAethelHarnessDesktop(input: {
-  environmentId: string | null;
+  environmentId: EnvironmentId | null;
   projectRoot: string | null;
   threadId: string | null;
 }) {
@@ -66,6 +66,7 @@ export function useAethelHarnessDesktop(input: {
       for (const waitMs of SETTINGS_LOAD_RETRY_MS) {
         if (cancelled) return;
         if (waitMs > 0) await delay(waitMs);
+        if (cancelled) return;
         const result = await runHarnessResult(
           fetchHarnessSettingsEffect(environmentId, input.projectRoot),
         );

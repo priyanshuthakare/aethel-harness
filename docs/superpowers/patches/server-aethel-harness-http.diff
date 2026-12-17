@@ -9,10 +9,18 @@
  import * as ExternalLauncher from "./process/externalLauncher.ts";
  import * as AsarSafeFileSystem from "./AsarSafeFileSystem.ts";
 @@ -1003,6 +1004,7 @@ const layerMakeRoutes = Layer.mergeAll(
++    AethelHarnessHttp.layer,
      ServerHttp.layerStaticAndDevRoute,
      Ws.layer,
      speechStreamRouteLayer,
-+    AethelHarnessHttp.layer,
      SpeechSynthesisStreams.speechSynthesisAudioRouteLayer,
    ),
    McpGatewayHttp.layer.pipe(
+--- a/apps/server/src/httpCors.ts
++++ b/apps/server/src/httpCors.ts
+@@ -3,4 +3,4 @@
+-export const browserApiCorsAllowedMethods = ["GET", "POST", "OPTIONS"] as const;
++export const browserApiCorsAllowedMethods = ["GET", "POST", "PUT", "OPTIONS"] as const;
+ export const browserApiCorsAllowedHeaders = [
+   "authorization",
+   "b3",

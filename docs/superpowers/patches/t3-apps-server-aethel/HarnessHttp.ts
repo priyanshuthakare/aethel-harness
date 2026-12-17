@@ -6,7 +6,6 @@ import {
   AuthOrchestrationOperateScope,
   AuthOrchestrationReadScope,
   AuthSettingsWriteScope,
-  sessionGrantsScope,
 } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -51,7 +50,7 @@ const requireScope = (
 ) =>
   Effect.gen(function* () {
     const session = yield* authenticateSession;
-    if (!sessionGrantsScope(session, scope)) {
+    if (!session.scopes.includes(scope)) {
       return yield* failEnvironmentScopeRequired(scope);
     }
   });
@@ -61,15 +60,15 @@ const requireHarnessSettingsWrite = () =>
   Effect.gen(function* () {
     const session = yield* authenticateSession;
     const canWrite =
-      sessionGrantsScope(session, AuthSettingsWriteScope) ||
-      sessionGrantsScope(session, AuthOrchestrationOperateScope) ||
-      sessionGrantsScope(session, AuthFilesystemWriteScope);
+      session.scopes.includes(AuthSettingsWriteScope) ||
+      session.scopes.includes(AuthOrchestrationOperateScope) ||
+      session.scopes.includes(AuthFilesystemWriteScope);
     if (!canWrite) {
       return yield* failEnvironmentScopeRequired(AuthSettingsWriteScope);
     }
   });
 
-function projectRootFromRequest(request: HttpServerRequest.HttpServerRequest.Service): string {
+function projectRootFromRequest(request: HttpServerRequest.HttpServerRequest): string {
   const url = requestUrl(request);
   if (Option.isNone(url)) return process.cwd();
   const cwd = url.value.searchParams.get("projectRoot")?.trim();
@@ -83,7 +82,7 @@ const settingsGetRoute = HttpRouter.add("GET", `${PREFIX}/settings`, () =>
     const projectRoot = projectRootFromRequest(request);
     const overlay = AethelHarnessSettings.readOverlay(projectRoot);
     const resolved = AethelHarnessSettings.resolveForProject(projectRoot);
-    return HttpServerResponse.json(
+    return yield* HttpServerResponse.json(
       {
         overlay,
         resolved: {
@@ -102,21 +101,25 @@ const settingsPutRoute = HttpRouter.add("PUT", `${PREFIX}/settings`, () =>
     yield* requireHarnessSettingsWrite();
     const request = yield* HttpServerRequest.HttpServerRequest;
     const projectRoot = projectRootFromRequest(request);
-    const body = yield* request.json.pipe(
-      Effect.catchAll(() => Effect.succeed({} as Record<string, unknown>)),
-    );
+    const body = yield* request.json.pipe(Effect.catch(() => Effect.succeed(null)));
+    if (
+      typeof body !== "object" || body === null || !("enabled" in body) ||
+      typeof body.enabled !== "boolean"
+    ) {
+      return HttpServerResponse.empty({ status: 400 });
+    }
     AethelHarnessSettings.writeOverlay(
       {
-        enabled: body.enabled === true,
+        enabled: body.enabled,
         aspects:
-          body.aspects && typeof body.aspects === "object"
+          "aspects" in body && body.aspects && typeof body.aspects === "object"
             ? (body.aspects as NonNullable<AethelHarnessSettings.HarnessSettingsOverlay["aspects"]>)
             : undefined,
       },
       projectRoot,
     );
     const resolved = AethelHarnessSettings.resolveForProject(projectRoot);
-    return HttpServerResponse.json({ resolved }, { headers: NO_STORE });
+    return yield* HttpServerResponse.json({ resolved }, { headers: NO_STORE });
   }),
 );
 
@@ -125,10 +128,11 @@ const threadGetRoute = HttpRouter.add("GET", `${PREFIX}/threads/:threadId`, () =
     yield* requireScope(AuthOrchestrationReadScope);
     const request = yield* HttpServerRequest.HttpServerRequest;
     const { threadId } = yield* HttpRouter.params;
+    if (!threadId) return HttpServerResponse.empty({ status: 400 });
     const projectRoot = projectRootFromRequest(request);
     const record = HarnessThreadState.getThreadRecord(projectRoot, threadId);
     const resolved = AethelHarnessSettings.resolveForProject(projectRoot);
-    return HttpServerResponse.json({ threadId, record, resolved }, { headers: NO_STORE });
+    return yield* HttpServerResponse.json({ threadId, record, resolved }, { headers: NO_STORE });
   }),
 );
 
@@ -137,18 +141,22 @@ const ownerMarkRoute = HttpRouter.add("POST", `${PREFIX}/threads/:threadId/owner
     yield* requireScope(AuthOrchestrationOperateScope);
     const request = yield* HttpServerRequest.HttpServerRequest;
     const { threadId } = yield* HttpRouter.params;
+    if (!threadId) return HttpServerResponse.empty({ status: 400 });
     const projectRoot = projectRootFromRequest(request);
-    const body = yield* request.json.pipe(
-      Effect.catchAll(() => Effect.succeed({ mark: "not_successful" } as Record<string, unknown>)),
-    );
-    const mark = body.mark === "successful" ? ("successful" as const) : ("not_successful" as const);
+    const body = yield* request.json.pipe(Effect.catch(() => Effect.succeed(null)));
+    if (
+      typeof body !== "object" || body === null || !("mark" in body) ||
+      (body.mark !== "successful" && body.mark !== "not_successful")
+    ) {
+      return HttpServerResponse.empty({ status: 400 });
+    }
     const record = HarnessTurnHooks.submitOwnerMark({
       projectRoot,
       threadId,
-      mark,
-      lessonBody: typeof body.lessonBody === "string" ? body.lessonBody : undefined,
+      mark: body.mark,
+      lessonBody: "lessonBody" in body && typeof body.lessonBody === "string" ? body.lessonBody : undefined,
     });
-    return HttpServerResponse.json({ record }, { headers: NO_STORE });
+    return yield* HttpServerResponse.json({ record }, { headers: NO_STORE });
   }),
 );
 

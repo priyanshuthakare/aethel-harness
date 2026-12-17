@@ -1,7 +1,7 @@
 import type { HarnessAspects, HarnessThreadActivity, ResolvedHarnessSettings } from "@aethel/harness";
-import type { EnvironmentId } from "@t3tools/contracts";
+import { EnvironmentAuthInvalidError, type EnvironmentId } from "@t3tools/contracts";
 import { RemoteEnvironmentAuthUndeclaredStatusError } from "@t3tools/client-runtime/authorization";
-import * as EnvironmentRegistry from "@t3tools/client-runtime/connection/registry";
+import { EnvironmentRegistry } from "@t3tools/client-runtime/connection";
 import {
   executeConnectedEnvironmentHttpRequest,
   withOrchestrationProtocolHeader,
@@ -10,7 +10,7 @@ import * as Cause from "effect/Cause";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
-import { HttpClient, HttpClientRequest } from "effect/http";
+import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
 
 export type HarnessSettingsResponse = {
   overlay: { enabled: boolean; aspects?: HarnessAspects };
@@ -80,37 +80,35 @@ function harnessConnectedJsonEffect<T>(input: {
               }),
             );
             if (input.body !== undefined) {
-              req = HttpClientRequest.bodyJson(req, input.body);
+              req = yield* HttpClientRequest.bodyJson(req, input.body);
             }
             const response = yield* client.execute(req);
-            if (response.status >= 200 && response.status < 300) {
-              return (yield* response.json) as T;
+            // Preserve T3's typed invalid-credential response for DPoP renewal.
+            if (response.status === 401) {
+              const error = yield* HttpClientResponse.schemaBodyJson(EnvironmentAuthInvalidError)(
+                response,
+              ).pipe(Effect.option);
+              if (Option.isSome(error)) return yield* error.value;
             }
-            return yield* Effect.fail(
-              new RemoteEnvironmentAuthUndeclaredStatusError({ status: response.status }),
-            );
+            yield* HttpClientResponse.filterStatusOk(response);
+            return (yield* response.json) as T;
           }),
       }),
     );
   });
 }
 
-function extractUndeclaredStatus(cause: unknown): RemoteEnvironmentAuthUndeclaredStatusError | null {
-  if (isUndeclaredStatus(cause)) return cause;
-  if (Cause.isCause(cause)) {
-    return Option.getOrNull(Cause.findErrorOption(cause, isUndeclaredStatus));
-  }
-  if (typeof cause === "object" && cause !== null && "cause" in cause) {
-    const nested = (cause as { cause: unknown }).cause;
-    if (nested !== cause) return extractUndeclaredStatus(nested);
-  }
-  return null;
-}
-
 /** Map environment HTTP failures to status for UI toasts. */
 export function harnessHttpStatusFromCause(cause: unknown): number | null {
-  const error = extractUndeclaredStatus(cause);
-  return error === null ? null : error.status;
+  if (Schema.is(EnvironmentAuthInvalidError)(cause)) return 401;
+  if (isUndeclaredStatus(cause)) return cause.status;
+  if (Cause.isCause(cause)) {
+    return harnessHttpStatusFromCause(Option.getOrNull(Cause.findErrorOption(cause)));
+  }
+  if (typeof cause === "object" && cause !== null && "cause" in cause && cause.cause !== cause) {
+    return harnessHttpStatusFromCause(cause.cause);
+  }
+  return null;
 }
 
 export function fetchHarnessSettingsEffect(environmentId: EnvironmentId, projectRoot: string | null) {

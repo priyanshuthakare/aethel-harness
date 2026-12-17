@@ -34,6 +34,7 @@ PATCHED_PATHS=(
   apps/server/src/orchestration-v2/EffectWorker.ts
   apps/server/src/orchestration-v2/ProviderSessionManager.ts
   apps/server/src/server.ts
+  apps/server/src/httpCors.ts
   apps/web/src/components/ChatView.tsx
   apps/web/src/components/chat/ChatComposer.tsx
   apps/web/src/components/chat/ComposerControlsBar.tsx

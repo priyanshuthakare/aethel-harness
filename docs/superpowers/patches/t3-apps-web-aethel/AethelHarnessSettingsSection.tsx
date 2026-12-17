@@ -1,3 +1,4 @@
+import type { EnvironmentId } from "@t3tools/contracts";
 import type { HarnessAspects } from "@aethel/harness";
 import { T, useGT } from "gt-react";
 import { ShieldCheckIcon } from "lucide-react";
@@ -10,7 +11,7 @@ import { useAethelHarnessDesktop } from "./useAethelHarnessDesktop";
 import { resolveHarnessProjectRoot } from "./harnessProjectRoot";
 
 export function AethelHarnessSettingsSection(props: {
-  environmentId: string;
+  environmentId: EnvironmentId;
   projectRoot?: string | null;
 }) {
   const gt = useGT();

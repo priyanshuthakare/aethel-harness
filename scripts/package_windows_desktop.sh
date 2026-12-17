@@ -193,6 +193,7 @@ build_linux_cli() {
   mkdir -p "$OUT"
   (
     cd "$T3_DIR"
+    (cd apps/web && node --input-type=module < "$ROOT/tests/desktop_harness_runtime.mjs")
     cargo build --locked --release --manifest-path native/resource-monitor/Cargo.toml --target x86_64-unknown-linux-gnu
     vp run --filter t3 build
     node apps/server/scripts/cli.ts build-exe --verbose
