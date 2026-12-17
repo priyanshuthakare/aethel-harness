@@ -15,7 +15,7 @@ When `AethelHarnessSettings.isEnabled()`:
 3. Call `assertCanStartTurn` — **no WSL / isolate-status**.
 4. Allow all T3 built-in drivers; block unknown drivers.
 5. Finish lease after `startRun` settles.
-6. `createAdmissionFromEnv()` uses a **process-scoped** in-memory daily singleton when `AETHEL_ADMISSION_DB` is unset (so acting:1 spans turns). Set `AETHEL_ADMISSION_DB` for a durable SQLite ledger across processes.
+6. `createAdmissionFromEnv()` uses a **process-scoped** in-memory daily singleton when `AETHEL_ADMISSION_DB` is unset (**one concurrent acting lease**; finish the lease after each turn so the next message can start). Set `AETHEL_ADMISSION_DB` for a durable SQLite ledger across processes.
 
 ## Apply
 

@@ -144,15 +144,17 @@ test("createAdmissionFromEnv memoizes process-scoped daily() without DB", () => 
     const a = createAdmissionFromEnv({})
     const b = createAdmissionFromEnv({ AETHEL_ADMISSION_DB: "  " })
     assert.equal(a, b)
-    a.reserve("acting")
-    // Second call must share the same acting:1 budget (sequential span across turns).
+    const lease = a.reserve("acting")
+    // One concurrent acting slot until the lease finishes.
     assert.throws(() => b.reserve("acting"), /exhausted|budget|slot|active/i)
+    a.finish(lease.id, "completed")
+    assert.ok(b.reserve("acting"))
   } finally {
     resetProcessScopedAdmissionForTests()
   }
 })
 
-test("createAdmissionFromEnv process singleton blocks second assertCanStartTurn", async () => {
+test("createAdmissionFromEnv process singleton blocks concurrent assertCanStartTurn", async () => {
   resetProcessScopedAdmissionForTests()
   try {
     const admission = createAdmissionFromEnv({})
@@ -175,6 +177,15 @@ test("createAdmissionFromEnv process singleton blocks second assertCanStartTurn"
         }),
       HarnessBlocked,
     )
+    finishTurnLease(admission, first, "completed")
+    const second = await assertCanStartTurn({
+      aethelHarnessEnabled: true,
+      providerDriver: "codex",
+      threadId: "t2",
+      runId: "r2",
+      admission: createAdmissionFromEnv({}),
+    })
+    assert.ok(second)
   } finally {
     resetProcessScopedAdmissionForTests()
   }
@@ -185,9 +196,11 @@ test("createAdmissionFromEnv shares SQLite ledger via AETHEL_ADMISSION_DB", () =
   const db = join(dir, "admissions.sqlite")
   try {
     const a = createAdmissionFromEnv({ AETHEL_ADMISSION_DB: db })
-    a.reserve("acting")
+    const lease = a.reserve("acting")
     const b = createAdmissionFromEnv({ AETHEL_ADMISSION_DB: db })
-    assert.throws(() => b.reserve("acting"), /exhausted|budget/i)
+    assert.throws(() => b.reserve("acting"), /exhausted|budget|slot|active/i)
+    b.finish(lease.id, "completed")
+    assert.ok(AdmissionService.openDaily(db).reserve("acting"))
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
@@ -205,15 +218,12 @@ test("finishTurnLease no-ops on null and finishes reserved lease", async () => {
   })
   assert.ok(lease)
   finishTurnLease(admission, lease, "completed")
-  await assert.rejects(
-    () =>
-      assertCanStartTurn({
-        aethelHarnessEnabled: true,
-        providerDriver: "codex",
-        threadId: "t2",
-        runId: "r2",
-        admission,
-      }),
-    HarnessBlocked,
-  )
+  const again = await assertCanStartTurn({
+    aethelHarnessEnabled: true,
+    providerDriver: "codex",
+    threadId: "t2",
+    runId: "r2",
+    admission,
+  })
+  assert.ok(again)
 })

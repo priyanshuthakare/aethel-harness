@@ -170,14 +170,25 @@ export class AdmissionService {
     return new AdmissionService(mem.#caps, new SqliteStore(dbPath))
   }
 
+  /** Daily turn policy (acting:1 / editor:0): one concurrent acting lease; not one turn per process lifetime. */
+  #isDailyTurnPolicy(): boolean {
+    return (
+      this.#caps.acting === DAILY_CAPS.acting && this.#caps.editor === DAILY_CAPS.editor
+    )
+  }
+
   reserve(role: Role): Lease {
     if (role !== "acting" && role !== "editor") {
       throw new Error("Unknown session role")
     }
     const cap = this.#caps[role]
-    const used = this.#store.list(role).length
-    if (used >= cap) {
-      throw new AdmissionDenied(`The ${role} session budget is exhausted`)
+    if (!this.#isDailyTurnPolicy()) {
+      const used = this.#store.list(role).length
+      if (used >= cap) {
+        throw new AdmissionDenied(`The ${role} session budget is exhausted`)
+      }
+    } else if (role === "editor" && cap === 0) {
+      throw new AdmissionDenied("The editor session budget is exhausted")
     }
     if (this.#store.list().some((r) => !r.ended)) {
       throw new AdmissionDenied("Another session still holds the execution slot")
